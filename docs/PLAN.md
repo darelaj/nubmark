@@ -420,7 +420,8 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 
 #### Phase 1 — Collection + Wishlist
 - [x] Add kit and expense entities, DAOs, and Room persistence tests.
-- [ ] Add kit and expense repositories, use cases, and tests.
+- [x] Add Room-backed collection reads and spend totals, create-kit and wishlist purchase use cases, and transaction tests.
+- [ ] Add edit/remove use cases and update the existing purchase expense when editing its price.
 - [ ] Create/edit/delete kit, image placeholder, manual grade/scale/series input.
 - [ ] Collection grid with combined search, status filters, grade sorting.
 - [ ] Wishlist screen and purchase → Backlog flow; price creates **one** expense.
@@ -567,4 +568,4 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** connect the Room kit and expense tables to Local MVP repositories and use cases. Build the Collection and Wishlist forms and lists on top of those use cases. Keep cloud integration in Milestone B.
+**Next actionable step:** wire the collection use cases into Android and build the Collection and Wishlist forms and lists. Keep cloud integration in Milestone B.
