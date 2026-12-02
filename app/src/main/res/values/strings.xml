@@ -1,3 +1,17 @@
 <resources>
-    <string name="app_name">nubmark</string>
+    <string name="app_name" translatable="false">nubmark</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_collection">Collection</string>
+    <string name="tab_wishlist">Wishlist</string>
+    <string name="tab_builds">Builds</string>
+    <string name="tab_profile">Profile</string>
+    <string name="title_collection">My collection</string>
+    <string name="title_wishlist">My wishlist</string>
+    <string name="title_builds">On your workbench</string>
+    <string name="title_profile">Your profile</string>
+    <string name="empty_home">Make room for your next build.</string>
+    <string name="empty_collection">No kits yet.</string>
+    <string name="empty_wishlist">Your wishlist is empty.</string>
+    <string name="empty_builds">No active builds yet.</string>
+    <string name="empty_profile">Collection settings are coming soon.</string>
 </resources>

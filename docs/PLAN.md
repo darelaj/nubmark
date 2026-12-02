@@ -410,7 +410,8 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [ ] Confirm Android project layout and tooling; configure Compose, Hilt, Room, DataStore, version catalog.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
 - [ ] Add reusable cards, status badges, progress indicators, and accessible labels.
-- [ ] Implement five-tab NavigationBar and empty/loaded/loading/error screen skeletons.
+- [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
+- [ ] Connect feature routes to real empty, loaded, loading, and error states.
 - [ ] Set up Gradle lint, JVM tests, formatting, CI; ensure `AGENTS.md` is current.
 - [ ] Establish UUID-based schema and Room migrations/schema export from the start.
 

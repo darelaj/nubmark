@@ -1,0 +1,16 @@
+<resources>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_collection">Koleksi</string>
+    <string name="tab_wishlist">Incaran</string>
+    <string name="tab_builds">Rakitan</string>
+    <string name="tab_profile">Profil</string>
+    <string name="title_collection">Koleksi saya</string>
+    <string name="title_wishlist">Kit incaran</string>
+    <string name="title_builds">Di meja rakit</string>
+    <string name="title_profile">Profil Anda</string>
+    <string name="empty_home">Siapkan ruang untuk rakitan berikutnya.</string>
+    <string name="empty_collection">Belum ada kit.</string>
+    <string name="empty_wishlist">Daftar incaran masih kosong.</string>
+    <string name="empty_builds">Belum ada rakitan aktif.</string>
+    <string name="empty_profile">Pengaturan koleksi akan segera tersedia.</string>
+</resources>
