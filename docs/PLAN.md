@@ -408,7 +408,8 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 0 — Repository and UI foundation
 - [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
 - [ ] Confirm Android project layout and tooling; configure Compose, Hilt, Room, DataStore, version catalog.
-- [ ] Apply `DESIGN.md` light theme, reusable cards, status badges, progress indicators, accessible labels.
+- [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
+- [ ] Add reusable cards, status badges, progress indicators, and accessible labels.
 - [ ] Implement five-tab NavigationBar and empty/loaded/loading/error screen skeletons.
 - [ ] Set up Gradle lint, JVM tests, formatting, CI; ensure `AGENTS.md` is current.
 - [ ] Establish UUID-based schema and Room migrations/schema export from the start.
