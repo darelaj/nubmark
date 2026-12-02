@@ -406,7 +406,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 ### Milestone A — Local MVP (approximately 9–12 part-time weeks)
 
 #### Phase 0 — Repository and UI foundation
-- [ ] Set project name and package ID to `id.my.chromazone.nubmark`.
+- [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
 - [ ] Confirm Android project layout and tooling; configure Compose, Hilt, Room, DataStore, version catalog.
 - [ ] Apply `DESIGN.md` light theme, reusable cards, status badges, progress indicators, accessible labels.
 - [ ] Implement five-tab NavigationBar and empty/loaded/loading/error screen skeletons.
