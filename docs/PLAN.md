@@ -407,18 +407,20 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 
 #### Phase 0 — Repository and UI foundation
 - [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
-- [ ] Confirm Android project layout and tooling; configure Compose, Hilt, Room, DataStore, version catalog.
+- [x] Confirm the Android Gradle layout, Compose, the version catalog, and Room with KSP.
+- [ ] Configure Hilt and DataStore when wiring feature state and preferences.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
 - [ ] Add reusable cards, status badges, progress indicators, and accessible labels.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
 - [ ] Connect feature routes to real empty, loaded, loading, and error states.
 - [ ] Set up Gradle lint, JVM tests, formatting, CI; ensure `AGENTS.md` is current.
-- [ ] Establish UUID-based schema and Room migrations/schema export from the start.
+- [x] Establish the UUID-based Room v1 schema and export it under `app/schemas/`. Add migration tests when the schema changes.
 
 **Exit:** App builds; five destinations navigate; theme and CI work; no backend required.
 
 #### Phase 1 — Collection + Wishlist
-- [ ] Kit/expense entities, DAO, repositories, use cases and tests.
+- [x] Add kit and expense entities, DAOs, and Room persistence tests.
+- [ ] Add kit and expense repositories, use cases, and tests.
 - [ ] Create/edit/delete kit, image placeholder, manual grade/scale/series input.
 - [ ] Collection grid with combined search, status filters, grade sorting.
 - [ ] Wishlist screen and purchase → Backlog flow; price creates **one** expense.
@@ -565,4 +567,4 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** align existing repository naming and navigation to Nubmark / `DESIGN.md`; begin Phase 0. Backend foundation and API contract are explicitly scheduled for Phase 6, with schema compatibility (UUIDs, timestamps, outbox-ready models) considered from Phase 0 onward.
+**Next actionable step:** connect the Room kit and expense tables to Local MVP repositories and use cases. Build the Collection and Wishlist forms and lists on top of those use cases. Keep cloud integration in Milestone B.
