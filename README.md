@@ -48,5 +48,6 @@ Tampilannya menggunakan latar putih, aksen biru, dan kartu yang menonjolkan foto
 ## Dokumentasi proyek
 
 - [PLAN.md](docs/PLAN.md): cakupan produk, aturan data, dan roadmap.
+- [Progres implementasi](docs/IMPLEMENTATION_PROGRESS.md) mencatat fitur yang sudah berjalan, riwayat commit, dan hasil verifikasi.
 - [DESIGN.md](docs/DESIGN.md): panduan tampilan dan pengalaman pengguna.
 - [AGENTS.md](AGENTS.md): panduan kontribusi dan alur kerja pengembangan.

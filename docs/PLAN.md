@@ -401,6 +401,8 @@ This is a **nontrivial feature**, with its own planned milestone and tests. Do n
 
 ## 10. Roadmap and Checklists
 
+See [Implementation progress](IMPLEMENTATION_PROGRESS.md) for completed work, commit history, and recorded verification.
+
 Estimates are **rough solo-developer planning effort**, not promises. Implement in small verifiable increments; update dates only after measuring actual progress.
 
 ### Milestone A — Local MVP (approximately 9–12 part-time weeks)
@@ -411,10 +413,10 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Configure Hilt for the local database, repository, and feature ViewModels.
 - [ ] Configure DataStore when wiring preferences and timer state.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
-- [ ] Add reusable cards, status badges, progress indicators, and accessible labels.
+- [~] Add reusable cards, status badges, progress indicators, and accessible labels. Collection and Wishlist have cards and accessible list actions.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
-- [ ] Connect feature routes to real empty, loaded, loading, and error states.
-- [ ] Set up Gradle lint, JVM tests, formatting, CI; ensure `AGENTS.md` is current.
+- [~] Connect feature routes to real empty, loaded, loading, and error states. Collection and Wishlist are connected to Room.
+- [~] Set up Gradle lint, JVM tests, formatting, and CI. Gradle lint and JVM tests are available. Formatting automation and CI are pending.
 - [x] Establish the UUID-based Room v1 schema and export it under `app/schemas/`. Add migration tests when the schema changes.
 
 **Exit:** App builds; five destinations navigate; theme and CI work; no backend required.
@@ -451,7 +453,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 **Exit:** Sessions and accumulated time are correct; reboot anomalies can be reviewed and corrected.
 
 #### Phase 4 — Costs, statistics and local recovery
-- [ ] Per-kit and overall expense ledger with no double counting.
+- [~] Per-kit and overall expense ledger with no double counting. Room totals and purchase recording are implemented. Ledger UI is pending.
 - [ ] Basic statistics in Home/Profile and grade/status counts.
 - [ ] ZIP export/restore with validation, image recovery, failure tests.
 - [ ] Consistent currency formatting, accessibility, empty/loading/error states.
@@ -472,7 +474,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
 - [ ] Set up PostgreSQL, SQLAlchemy, Alembic/Flask-Migrate and reproducible migrations.
 - [~] Set up Docker dev environment, DB health check and production WSGI entrypoint.
-- [ ] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format.
+- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. The health and error contract is documented.
 - [ ] Add API CI using an ephemeral PostgreSQL test DB.
 
 **Exit:** Backend boots reproducibly; `/api/v1/health` and migration/test checks pass.

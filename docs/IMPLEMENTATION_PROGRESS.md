@@ -1,0 +1,67 @@
+# Nubmark implementation progress
+
+Snapshot recorded on **2026-12-04**, covering implementation on `main` through `bc641ca`.
+Android is in **Milestone A, Phase 1**. The optional Flask backend has a separate Phase 6 foundation.
+See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md) for the UI contract.
+
+## What works today
+
+| Area | Implemented behavior | Open work |
+| --- | --- | --- |
+| Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Home, Builds, and Profile are starter screens. DataStore, CI, and release QA are pending. |
+| Add a kit | Add Kit and Add to Wishlist save to Room. The forms accept name, grade, scale, series, notes, and the applicable price. For an owned kit, an optional paid amount creates a purchase expense and may include a purchase date. | Edit and remove flows, photos, and additional Figma fields such as Wishlist priority and store link. |
+| Collection | The grid shows owned kits only, with a photo placeholder, status badges, combined search and status filters, and sorting by recent update, name, or grade. It handles loading, empty, no-results, and read-error states. | Kit Detail, editing, removal, and build status actions. |
+| Wishlist | The list shows wanted kits and target prices. It supports search and sorting by target price. A wishlist kit is excluded from owned totals. | The Move to Collection screen still needs to call the existing purchase use case. |
+| Room and expenses | Room v1 stores kit and expense records with UUIDs and integer rupiah. A purchase can move a kit from Wishlist to Backlog and record its expense in one transaction. A retry cannot charge the same move again. Tests cover persistence across reopen, rollback, totals, and retained expenses when a kit is removed through the DAO. | Edit an existing purchase expense from the edit form, expose the ledger and statistics in the UI, and add migration tests when the schema changes. |
+| Flask foundation | The application factory registers `GET /api/v1/health`. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP liveness check. | PostgreSQL, migrations, database readiness, accounts, resource APIs, photo storage, and sync. Android works independently of this service. |
+
+The current Android tab order follows the repository requirement to place Wishlist before Builds.
+New owned kits start as Backlog, and the forms expose fields supported by the Local MVP model.
+
+## Implementation history
+
+| Date (WIB) | Commit | Completed task |
+| --- | --- | --- |
+| 2026-11-16 | `0f0c159` | Set up the single-module Android Studio project with Gradle, Compose, and starter tests. |
+| 2026-11-16 | `710c17c` | Checked in the product plan, light UI specification, Android Studio project settings, and the branch and commit workflow. |
+| 2026-11-16 | `c11e83c` | Added the initial product README. |
+| 2026-11-16 | `999e265` | Revised the README around the app's purpose and the kit lifecycle. |
+| 2026-11-17 | `bd6b910` | Added Flask configuration, versioned health endpoint, JSON errors and request IDs, WSGI entrypoint, OpenAPI health contract, and backend tests. |
+| 2026-11-17 | `a591dde` | Added the Docker image and local Compose service with Gunicorn, a loopback port, and a container health check. |
+| 2026-11-17 | `8bbfe61`, `2428d15` | Merged Flask and Docker into `main` through PRs #1 and #2. |
+| 2026-12-02 | `8248609` | Added repository skills shared by Codex and Claude Code for Android, Compose, and engineering workflow. |
+| 2026-12-02 | `37329db` | Aligned the app's minimum SDK with API 26 in the Local MVP plan. |
+| 2026-12-02 | `ca126d3` | Applied the Figma light palette, typography, and shape scale to Material 3. |
+| 2026-12-02 | `ef8f861` | Replaced the starter greeting with five typed destinations, translated navigation labels, and the original Figma navigation icons. |
+| 2026-12-02 | `1685891` | Configured Room and KSP, added the kit and expense tables and DAOs, and committed the generated v1 schema. |
+| 2026-12-02 | `30d7ced` | Added collection reads, totals, kit creation rules, and transactional Wishlist purchase handling. Tested that concurrent attempts record a single purchase and a failed expense insert leaves the status unchanged. |
+| 2026-12-03 | `98e5f3c` | Added Hilt wiring and the Add Kit and Add to Wishlist forms, with validation and offline saves. |
+| 2026-12-03 | `942f9bc` | Connected Collection and Wishlist screens to Room. Added search, filters and sorting, placeholders, and list states. |
+| 2026-12-03 | `bc641ca` | Merged the Android and shared-skill work through PR #3, preserving the individual task commits. Resolved the branch-naming wording in `AGENTS.md` and deleted the merged feature branches. |
+
+## Recorded verification
+
+| Checkpoint | Checks that passed |
+| --- | --- |
+| Flask foundation, `bd6b910` | 8 pytest tests, Ruff lint and format, Flask route discovery, WSGI health smoke check, and Python package build. |
+| Docker, `a591dde` | Compose configuration and image build. The container reported healthy, the host health request returned HTTP 200, and the running process was verified to use a non-root user with development dependencies absent. |
+| Android UI, `ef8f861` | Debug build, JVM tests, lint, and 2 Android 17 emulator tests. Checked navigation visually at normal and 200% font scale. |
+| Room, `1685891` | Debug build, JVM tests, lint, and 4 emulator tests. Inspected the generated v1 schema. |
+| Collection rules, `30d7ced` | Debug build, JVM tests, lint, and 9 emulator tests covering storage and purchase behavior. |
+| Forms, `98e5f3c` | Debug build, JVM tests, lint, and 11 emulator tests, including form validation and a Room save with purchase cost. Checked Add Kit visually in the emulator. |
+| Lists and combined `main`, `942f9bc` and `bc641ca` | Debug build, JVM tests, lint, and 13 emulator tests, including search with status filtering and Wishlist price order. Checked both empty lists visually on the feature branch. The combined branch also passed 8 backend tests, Ruff lint and format, and Compose configuration validation. |
+
+## Next implementation tasks
+
+1. Add edit and remove use cases, including updating the same purchase expense when the paid amount changes.
+2. Connect Edit and Delete in the UI with confirmation and clear success or error feedback.
+3. Connect Move to Collection in Wishlist to the existing purchase transaction.
+4. Populate Home from actual owned-kit counts and recently updated records, then continue to Kit Detail, checklist, journal, and photos.
+
+Build sessions, timer recovery, expense and statistics screens, and ZIP backup and restore remain in later Local MVP phases. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
+
+## How to keep this log current
+
+For each completed task, add a dated entry with its outcome and related commit or PR when available.
+Update the status table if the work changes what users can do. Record the checks that ran and any
+remaining investigation. Keep the entry with the task's code and roadmap update.

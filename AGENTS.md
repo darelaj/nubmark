@@ -270,7 +270,7 @@ Blueprint / request validation → Auth + ownership → Service → SQLAlchemy �
 4. **Make focused changes:** small, reviewable patches and commits; preserve working functionality.
 5. **Add tests:** new behavior + relevant regression checks; maintain schema/migration tests.
 6. **Verify honestly:** run accessible commands; record exact success, failure, or environment limitations.
-7. **Keep docs updated:** reflect completed roadmap items in `docs/PLAN.md` and evolving conventions/contracts in the appropriate doc.
+7. **Keep docs updated:** record each completed task and its verification in [Implementation progress](docs/IMPLEMENTATION_PROGRESS.md), update the checklist in `docs/PLAN.md`, and reflect evolving conventions and contracts in the appropriate doc.
 8. **Commit each completed task:** after verification, create a separate Conventional Commit for each task, including its related code, tests, and documentation changes (including `docs/PLAN.md` and `docs/DESIGN.md` when changed). Do not accumulate unrelated completed tasks into one commit. This is standing authorization to commit completed tasks unless the user instructs otherwise; push only when requested.
 
 Conventional commits:
