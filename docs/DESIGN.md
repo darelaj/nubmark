@@ -53,6 +53,11 @@ Nubmark is an Android application for managing a **Gunpla / plastic model kit co
 
 The following values are **initial design tokens** based on the approved mockup. Small adjustments are acceptable during implementation to preserve accessibility contrast and Material 3 consistency.
 
+The Android foundation uses the current Figma values for its shared theme:
+`#2463EB` primary, `#EAF1FF` selected container, `#16243A` ink, `#EEF2F7` soft
+surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
+24 dp radii. The primary button in Figma uses a 16 dp radius.
+
 | Token | Hex | Usage |
 |---|---|---|
 | `brandBlue` | `#3B82F6` | Primary CTA, selected tabs, links, progress indicators |
@@ -188,6 +193,10 @@ Use the order shown in the approved mockup:
 5. **Profile** — `person` icon.
 
 Use Material 3 `NavigationBar`. Active items should use blue icon/label styling with a soft blue selection indicator; inactive items use secondary coloring. Never nest two bottom navigation bars on one screen.
+
+The Android shell follows the tab order above. The current Figma canvas places
+Builds before Wishlist. Android uses the Figma navigation palette and the five
+24 dp icons from the [navigation component](https://www.figma.com/design/bFClgupa4BKpWsVHin7Yj5/Nubmark?node-id=10-467).
 
 ---
 

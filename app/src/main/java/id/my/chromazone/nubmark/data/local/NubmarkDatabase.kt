@@ -1,0 +1,33 @@
+package id.my.chromazone.nubmark.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import java.util.UUID
+
+@Database(entities = [KitEntity::class, ExpenseEntity::class], version = 1, exportSchema = true)
+@TypeConverters(UuidConverters::class)
+internal abstract class NubmarkDatabase : RoomDatabase() {
+    abstract fun kits(): KitDao
+    abstract fun expenses(): ExpenseDao
+
+    companion object {
+        fun open(context: Context): NubmarkDatabase =
+            Room.databaseBuilder(
+                context.applicationContext,
+                NubmarkDatabase::class.java,
+                "nubmark.db",
+            ).build()
+    }
+}
+
+internal class UuidConverters {
+    @TypeConverter
+    fun fromUuid(value: UUID?): String? = value?.toString()
+
+    @TypeConverter
+    fun toUuid(value: String?): UUID? = value?.let(UUID::fromString)
+}

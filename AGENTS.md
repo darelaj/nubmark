@@ -290,6 +290,9 @@ docs: align PLAN and AGENTS with Flask roadmap
 - Do not bypass failing checks using unjustified suppression or disabled tests.
 - Use explicit approval before external deployments, account migrations, data deletion or infrastructure spending.
 
+See [Agent skills](docs/AGENT_SKILLS.md) for the shared skill catalog. Agents with
+no skill discovery can read the relevant `SKILL.md` under `.agents/skills/`.
+
 ---
 
 ## 12. Definition of Done per Task

@@ -406,20 +406,28 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 ### Milestone A — Local MVP (approximately 9–12 part-time weeks)
 
 #### Phase 0 — Repository and UI foundation
-- [ ] Set project name and package ID to `id.my.chromazone.nubmark`.
-- [ ] Confirm Android project layout and tooling; configure Compose, Hilt, Room, DataStore, version catalog.
-- [ ] Apply `DESIGN.md` light theme, reusable cards, status badges, progress indicators, accessible labels.
-- [ ] Implement five-tab NavigationBar and empty/loaded/loading/error screen skeletons.
+- [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
+- [x] Confirm the Android Gradle layout, Compose, the version catalog, and Room with KSP.
+- [x] Configure Hilt for the local database, repository, and feature ViewModels.
+- [ ] Configure DataStore when wiring preferences and timer state.
+- [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
+- [ ] Add reusable cards, status badges, progress indicators, and accessible labels.
+- [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
+- [ ] Connect feature routes to real empty, loaded, loading, and error states.
 - [ ] Set up Gradle lint, JVM tests, formatting, CI; ensure `AGENTS.md` is current.
-- [ ] Establish UUID-based schema and Room migrations/schema export from the start.
+- [x] Establish the UUID-based Room v1 schema and export it under `app/schemas/`. Add migration tests when the schema changes.
 
 **Exit:** App builds; five destinations navigate; theme and CI work; no backend required.
 
 #### Phase 1 — Collection + Wishlist
-- [ ] Kit/expense entities, DAO, repositories, use cases and tests.
-- [ ] Create/edit/delete kit, image placeholder, manual grade/scale/series input.
-- [ ] Collection grid with combined search, status filters, grade sorting.
-- [ ] Wishlist screen and purchase → Backlog flow; price creates **one** expense.
+- [x] Add kit and expense entities, DAOs, and Room persistence tests.
+- [x] Add Room-backed collection reads and spend totals, create-kit and wishlist purchase use cases, and transaction tests.
+- [ ] Add edit/remove use cases and update the existing purchase expense when editing its price.
+- [x] Add the Add Kit and Add to Wishlist forms with Room saves and manual grade, scale, and series.
+- [ ] Add edit and delete kit flows.
+- [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
+- [x] Show the Room-backed Wishlist list with search and target-price sorting.
+- [ ] Wire the Wishlist purchase → Backlog UI to the existing transaction.
 - [ ] Home summary with real counts and recently updated items.
 - [ ] Status transitions, confirmations, snackbar/undo where safe.
 
@@ -579,4 +587,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** align existing repository naming and navigation to Nubmark / `DESIGN.md`; begin Phase 0. Backend foundation and API contract are explicitly scheduled for Phase 6, with schema compatibility (UUIDs, timestamps, outbox-ready models) considered from Phase 0 onward.
+**Next actionable step:** add edit and remove kit flows, then wire the Wishlist purchase action to the existing transaction. Keep cloud integration in Milestone B.
