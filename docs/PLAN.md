@@ -408,7 +408,8 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 0 — Repository and UI foundation
 - [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
 - [x] Confirm the Android Gradle layout, Compose, the version catalog, and Room with KSP.
-- [ ] Configure Hilt and DataStore when wiring feature state and preferences.
+- [x] Configure Hilt for the local database, repository, and feature ViewModels.
+- [ ] Configure DataStore when wiring preferences and timer state.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
 - [ ] Add reusable cards, status badges, progress indicators, and accessible labels.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
@@ -422,7 +423,8 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Add kit and expense entities, DAOs, and Room persistence tests.
 - [x] Add Room-backed collection reads and spend totals, create-kit and wishlist purchase use cases, and transaction tests.
 - [ ] Add edit/remove use cases and update the existing purchase expense when editing its price.
-- [ ] Create/edit/delete kit, image placeholder, manual grade/scale/series input.
+- [x] Add the Add Kit and Add to Wishlist forms with Room saves and manual grade, scale, and series.
+- [ ] Add edit/delete kit and the kit image placeholder.
 - [ ] Collection grid with combined search, status filters, grade sorting.
 - [ ] Wishlist screen and purchase → Backlog flow; price creates **one** expense.
 - [ ] Home summary with real counts and recently updated items.

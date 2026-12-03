@@ -4,12 +4,14 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -32,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import kotlinx.serialization.Serializable
 
@@ -42,6 +45,9 @@ private sealed interface TabRoute {
     @Serializable data object Builds : TabRoute
     @Serializable data object Profile : TabRoute
 }
+
+@Serializable
+internal data class AddKitDestination(val wishlist: Boolean)
 
 private enum class Tab(
     val route: TabRoute,
@@ -61,6 +67,7 @@ private enum class Tab(
 internal fun NubmarkApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val currentEntry by navController.currentBackStackEntryAsState()
+    val formVisible = currentEntry?.destination?.hasRoute<AddKitDestination>() == true
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
     } ?: Tab.Home
@@ -68,27 +75,39 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         bottomBar = {
-            NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
-                if (tab != selected) {
-                    navController.navigate(tab.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+            if (!formVisible) {
+                NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
+                    if (tab != selected) {
+                        navController.navigate(tab.route) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
-                }
-            })
+                })
+            }
         },
     ) { insets ->
         NavHost(
             navController = navController,
             startDestination = TabRoute.Home,
-            modifier = Modifier.padding(insets),
+            modifier = Modifier.padding(insets).consumeWindowInsets(insets),
         ) {
             composable<TabRoute.Home> { TabLanding(Tab.Home) }
-            composable<TabRoute.Collection> { TabLanding(Tab.Collection) }
-            composable<TabRoute.Wishlist> { TabLanding(Tab.Wishlist) }
+            composable<TabRoute.Collection> {
+                TabLanding(Tab.Collection, onAdd = { navController.navigate(AddKitDestination(false)) })
+            }
+            composable<TabRoute.Wishlist> {
+                TabLanding(Tab.Wishlist, onAdd = { navController.navigate(AddKitDestination(true)) })
+            }
             composable<TabRoute.Builds> { TabLanding(Tab.Builds) }
             composable<TabRoute.Profile> { TabLanding(Tab.Profile) }
+            composable<AddKitDestination> {
+                AddKitRoute(
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.popBackStack() },
+                )
+            }
         }
     }
 }
@@ -129,7 +148,7 @@ private fun NubmarkNavigationBar(selected: Tab, onTabSelected: (Tab) -> Unit) {
 }
 
 @Composable
-private fun TabLanding(tab: Tab, modifier: Modifier = Modifier) {
+private fun TabLanding(tab: Tab, modifier: Modifier = Modifier, onAdd: (() -> Unit)? = null) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -143,6 +162,11 @@ private fun TabLanding(tab: Tab, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (onAdd != null) {
+            Button(onClick = onAdd) {
+                Text(stringResource(if (tab == Tab.Wishlist) R.string.form_title_wishlist else R.string.form_title_collection))
+            }
+        }
     }
 }
 
