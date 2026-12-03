@@ -424,9 +424,10 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Add Room-backed collection reads and spend totals, create-kit and wishlist purchase use cases, and transaction tests.
 - [ ] Add edit/remove use cases and update the existing purchase expense when editing its price.
 - [x] Add the Add Kit and Add to Wishlist forms with Room saves and manual grade, scale, and series.
-- [ ] Add edit/delete kit and the kit image placeholder.
-- [ ] Collection grid with combined search, status filters, grade sorting.
-- [ ] Wishlist screen and purchase → Backlog flow; price creates **one** expense.
+- [ ] Add edit and delete kit flows.
+- [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
+- [x] Show the Room-backed Wishlist list with search and target-price sorting.
+- [ ] Wire the Wishlist purchase → Backlog UI to the existing transaction.
 - [ ] Home summary with real counts and recently updated items.
 - [ ] Status transitions, confirmations, snackbar/undo where safe.
 
@@ -570,4 +571,4 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** wire the collection use cases into Android and build the Collection and Wishlist forms and lists. Keep cloud integration in Milestone B.
+**Next actionable step:** add edit and remove kit flows, then wire the Wishlist purchase action to the existing transaction. Keep cloud integration in Milestone B.

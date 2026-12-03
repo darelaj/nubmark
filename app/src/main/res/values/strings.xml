@@ -49,4 +49,30 @@
     <string name="form_validation_body">Check the fields marked below.</string>
     <string name="wishlist_intro_title">Your next build starts here</string>
     <string name="wishlist_intro_body">Save the kits you love, then bring them home when the time is right.</string>
+    <string name="collection_empty_title">Your first kit belongs here.</string>
+    <string name="collection_empty_detail">Add a kit to keep its details, build progress, and memories in one place.</string>
+    <string name="collection_first_kit">Add your first kit</string>
+    <string name="wishlist_caption">A place for your next obsession.</string>
+    <string name="search_collection">Search your collection</string>
+    <string name="search_wishlist">Search your wishlist</string>
+    <string name="kit_list_clear_search">Clear search</string>
+    <string name="kit_list_all">All %1$d</string>
+    <string name="kit_list_sort">Sort collection</string>
+    <string name="sort_recent">Recently updated</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_grade">Grade</string>
+    <string name="sort_target_price">Lowest target price</string>
+    <string name="status_building">Building</string>
+    <string name="status_completed">Completed</string>
+    <string name="kit_target_amount">Target Rp%1$s</string>
+    <string name="kit_grade_scale">%1$s · %2$s</string>
+    <string name="kit_list_loading">Loading kits…</string>
+    <string name="kit_list_error_title">Couldn’t load your kits.</string>
+    <string name="kit_list_error_detail">Try loading the list again.</string>
+    <string name="kit_list_retry">Try again</string>
+    <string name="kit_list_no_results">No kits found.</string>
+    <string name="kit_list_no_results_detail">Try another name or clear your filters.</string>
+    <string name="kit_list_clear">Clear search and filters</string>
+    <plurals name="collection_kit_count"><item quantity="one">%1$d kit in your collection</item><item quantity="other">%1$d kits in your collection</item></plurals>
+    <plurals name="wishlist_kit_count"><item quantity="one">%1$d kit on your wishlist</item><item quantity="other">%1$d kits on your wishlist</item></plurals>
 </resources>

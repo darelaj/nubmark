@@ -36,7 +36,7 @@ class AddKitTest {
     @Test
     fun collectionOpensFormThroughHiltAndShowsRequiredFieldErrors() {
         compose.onNodeWithText(string(R.string.tab_collection)).performClick()
-        compose.onNodeWithText(string(R.string.form_title_collection)).performClick()
+        compose.onNodeWithContentDescription(string(R.string.form_title_collection)).performClick()
         compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.form_name_error)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()

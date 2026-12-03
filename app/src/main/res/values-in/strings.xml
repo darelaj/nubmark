@@ -48,4 +48,30 @@
     <string name="form_validation_body">Periksa kolom yang ditandai di bawah.</string>
     <string name="wishlist_intro_title">Rakitan berikutnya dimulai di sini</string>
     <string name="wishlist_intro_body">Simpan kit incaran dan tambahkan ke koleksi saat sudah dibeli.</string>
+    <string name="collection_empty_title">Kit pertamamu mulai dari sini.</string>
+    <string name="collection_empty_detail">Tambahkan kit untuk menyimpan detail, progres, dan catatannya di satu tempat.</string>
+    <string name="collection_first_kit">Tambah kit pertama</string>
+    <string name="wishlist_caption">Simpan kit yang ingin kamu rakit berikutnya.</string>
+    <string name="search_collection">Cari di koleksi</string>
+    <string name="search_wishlist">Cari di incaran</string>
+    <string name="kit_list_clear_search">Hapus pencarian</string>
+    <string name="kit_list_all">Semua %1$d</string>
+    <string name="kit_list_sort">Urutkan koleksi</string>
+    <string name="sort_recent">Terakhir diperbarui</string>
+    <string name="sort_name">Nama</string>
+    <string name="sort_grade">Grade</string>
+    <string name="sort_target_price">Harga target terendah</string>
+    <string name="status_building">Sedang dirakit</string>
+    <string name="status_completed">Selesai</string>
+    <string name="kit_target_amount">Target Rp%1$s</string>
+    <string name="kit_grade_scale">%1$s · %2$s</string>
+    <string name="kit_list_loading">Memuat kit…</string>
+    <string name="kit_list_error_title">Kit gagal dimuat.</string>
+    <string name="kit_list_error_detail">Coba muat ulang daftar.</string>
+    <string name="kit_list_retry">Coba lagi</string>
+    <string name="kit_list_no_results">Tidak ada kit yang cocok.</string>
+    <string name="kit_list_no_results_detail">Coba nama lain atau hapus filter.</string>
+    <string name="kit_list_clear">Hapus pencarian dan filter</string>
+    <plurals name="collection_kit_count"><item quantity="other">%1$d kit di koleksi</item></plurals>
+    <plurals name="wishlist_kit_count"><item quantity="other">%1$d kit di incaran</item></plurals>
 </resources>

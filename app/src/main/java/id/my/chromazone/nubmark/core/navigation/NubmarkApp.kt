@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -34,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.feature.collection.KitListRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import kotlinx.serialization.Serializable
@@ -95,10 +95,16 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
         ) {
             composable<TabRoute.Home> { TabLanding(Tab.Home) }
             composable<TabRoute.Collection> {
-                TabLanding(Tab.Collection, onAdd = { navController.navigate(AddKitDestination(false)) })
+                KitListRoute(
+                    wishlist = false,
+                    onAdd = { navController.navigate(AddKitDestination(false)) { launchSingleTop = true } },
+                )
             }
             composable<TabRoute.Wishlist> {
-                TabLanding(Tab.Wishlist, onAdd = { navController.navigate(AddKitDestination(true)) })
+                KitListRoute(
+                    wishlist = true,
+                    onAdd = { navController.navigate(AddKitDestination(true)) { launchSingleTop = true } },
+                )
             }
             composable<TabRoute.Builds> { TabLanding(Tab.Builds) }
             composable<TabRoute.Profile> { TabLanding(Tab.Profile) }
@@ -148,7 +154,7 @@ private fun NubmarkNavigationBar(selected: Tab, onTabSelected: (Tab) -> Unit) {
 }
 
 @Composable
-private fun TabLanding(tab: Tab, modifier: Modifier = Modifier, onAdd: (() -> Unit)? = null) {
+private fun TabLanding(tab: Tab, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -162,11 +168,6 @@ private fun TabLanding(tab: Tab, modifier: Modifier = Modifier, onAdd: (() -> Un
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (onAdd != null) {
-            Button(onClick = onAdd) {
-                Text(stringResource(if (tab == Tab.Wishlist) R.string.form_title_wishlist else R.string.form_title_collection))
-            }
-        }
     }
 }
 
