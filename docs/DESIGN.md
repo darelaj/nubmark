@@ -221,6 +221,11 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 
 **Empty state:** `Your hangar is empty` with an **Add Your First Kit** CTA. Do not display fabricated counts or charts.
 
+The first Home increment shows owned totals, status tiles, and up to three recent
+owned kits. Wishlist stays outside the summary. Status tiles open the matching
+Collection filter, and recent kits open Edit Kit while Kit Detail is pending.
+Photos and stage-based progress follow their respective Local MVP tasks.
+
 ### 7.2 Collection — Grid & Filters
 
 **Purpose:** Browse and manage all owned kits.

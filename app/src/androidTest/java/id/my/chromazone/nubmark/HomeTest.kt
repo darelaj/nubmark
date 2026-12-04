@@ -1,0 +1,143 @@
+package id.my.chromazone.nubmark
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.data.local.KitEntity
+import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.KitGrade
+import id.my.chromazone.nubmark.domain.model.KitStatus
+import java.util.UUID
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HomeTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun wishlistOnlyHomeOffersFirstKitAndUpdatesWhenItIsSaved() {
+        val wish = kit("Wishlisted kit", KitStatus.WISHLIST, 1)
+        val newName = "First owned kit ${UUID.randomUUID().toString().take(8)}"
+        withKits(wish, cleanupName = newName) {
+            waitForText(string(R.string.home_empty_title))
+            compose.onNodeWithText(string(R.string.home_total_kits)).assertDoesNotExist()
+            compose.onNodeWithText(wish.name).assertDoesNotExist()
+            compose.onNodeWithText(string(R.string.collection_first_kit)).performScrollTo().performClick()
+
+            compose.onNodeWithContentDescription(string(R.string.form_name)).performScrollTo().performTextInput(newName)
+            compose.onNodeWithContentDescription(string(R.string.form_grade)).performScrollTo().performClick()
+            compose.onNodeWithText("HG").performClick()
+            compose.onNodeWithContentDescription(string(R.string.form_scale)).performScrollTo().performTextInput("1/144")
+            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performClick()
+
+            waitForText(newName)
+            assertCount(R.string.home_total_kits, "1")
+            assertCount(R.string.status_backlog, "1")
+            assertCount(R.string.status_building, "0")
+            assertCount(R.string.status_completed, "0")
+            compose.onNodeWithText(wish.name).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun homeCountsAllOwnedKitsAndLinksRecentKitsAndStatusFilters() {
+        val old = kit("Old backlog kit", KitStatus.BACKLOG, 100)
+        val backlog = kit("Recent backlog kit", KitStatus.BACKLOG, 200)
+        val building = kit("Current build", KitStatus.BUILDING, 300)
+        val completed = kit("Latest completed kit", KitStatus.COMPLETED, 400)
+        val wish = kit("Newer Wishlist kit", KitStatus.WISHLIST, 500)
+        withKits(old, backlog, building, completed, wish) {
+            waitForText(string(R.string.home_total_kits))
+            assertCount(R.string.home_total_kits, "4")
+            assertCount(R.string.status_backlog, "2")
+            assertCount(R.string.status_building, "1")
+            assertCount(R.string.status_completed, "1")
+
+            compose.onNodeWithText(completed.name).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(building.name).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(backlog.name).performScrollTo().assertIsDisplayed()
+            assertTrue(positionOf(completed.name) < positionOf(building.name))
+            assertTrue(positionOf(building.name) < positionOf(backlog.name))
+            compose.onNodeWithText(old.name).assertDoesNotExist()
+            compose.onNodeWithText(wish.name).assertDoesNotExist()
+
+            compose.onNodeWithText(completed.name).performScrollTo().performClick()
+            waitForText(string(R.string.form_title_edit))
+            compose.onNodeWithText(completed.name).assertExists()
+            compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
+
+            compose.onNode(hasText(string(R.string.status_building)) and hasText("1") and hasClickAction())
+                .performScrollTo().performClick()
+            waitForText(building.name)
+            compose.onNodeWithText(string(R.string.tab_collection)).assertIsSelected()
+            compose.onNode(hasText(string(R.string.status_building)) and hasClickAction()).assertIsSelected()
+            compose.onNodeWithText(backlog.name).assertDoesNotExist()
+        }
+    }
+
+    private fun assertCount(label: Int, count: String) {
+        compose.onNode(hasText(string(label)) and hasText(count) and hasClickAction())
+            .performScrollTo().assertIsDisplayed()
+    }
+
+    private fun positionOf(text: String) =
+        compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    private fun waitForText(text: String) {
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun kit(name: String, status: KitStatus, updatedAt: Long) = KitEntity(
+        id = UUID.randomUUID(),
+        name = name,
+        grade = KitGrade.HG,
+        scale = "1/144",
+        status = status,
+        createdAt = updatedAt,
+        updatedAt = updatedAt,
+    )
+
+    private fun withKits(vararg kits: KitEntity, cleanupName: String? = null, action: () -> Unit) {
+        // Launch the normal activity against its Room database on a fresh debug installation.
+        val database = NubmarkDatabase.open(context)
+        try {
+            runBlocking { kits.forEach { database.kits().insert(it) } }
+            ActivityScenario.launch(MainActivity::class.java).use { action() }
+        } finally {
+            try {
+                runBlocking {
+                    kits.forEach { database.kits().delete(it) }
+                    if (cleanupName != null) {
+                        database.kits().observeAll().first().firstOrNull { it.name == cleanupName }
+                            ?.let { database.kits().delete(it) }
+                    }
+                }
+            } finally {
+                database.close()
+            }
+        }
+    }
+
+    private fun string(id: Int) = context.getString(id)
+}

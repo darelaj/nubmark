@@ -1,0 +1,261 @@
+package id.my.chromazone.nubmark.feature.home
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.KitMetadata
+import id.my.chromazone.nubmark.core.ui.KitPlaceholder
+import id.my.chromazone.nubmark.core.ui.KitStatusBadge
+import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.label
+import id.my.chromazone.nubmark.domain.model.Kit
+import id.my.chromazone.nubmark.domain.model.KitGrade
+import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.domain.usecase.HomeSummary
+import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
+import java.text.NumberFormat
+import java.util.UUID
+
+private val summaryStatuses = listOf(KitStatus.BACKLOG, KitStatus.BUILDING, KitStatus.COMPLETED)
+
+@Composable
+internal fun HomeRoute(
+    onAdd: () -> Unit,
+    onOpenCollection: (KitStatus?) -> Unit,
+    onOpenKit: (Kit) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    HomeScreen(state, viewModel::onEvent, onAdd, onOpenCollection, onOpenKit)
+}
+
+@Composable
+internal fun HomeScreen(
+    state: HomeState,
+    onEvent: (HomeEvent) -> Unit,
+    onAdd: () -> Unit,
+    onOpenCollection: (KitStatus?) -> Unit,
+    onOpenKit: (Kit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.app_name),
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            if (state is HomeState.Ready && state.summary.totalOwned > 0) {
+                IconButton(onClick = onAdd) {
+                    Icon(
+                        painterResource(R.drawable.ic_collection_plus),
+                        contentDescription = stringResource(R.string.form_title_collection),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        when (state) {
+            HomeState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val label = stringResource(R.string.kit_list_loading)
+                CircularProgressIndicator(Modifier.semantics { contentDescription = label })
+            }
+            HomeState.Failed -> ListMessage(
+                icon = R.drawable.ic_collection_info,
+                title = R.string.kit_list_error_title,
+                detail = R.string.home_error_detail,
+                action = R.string.kit_list_retry,
+                onAction = { onEvent(HomeEvent.RETRY) },
+            )
+            is HomeState.Ready -> if (state.summary.totalOwned == 0) {
+                ListMessage(
+                    icon = R.drawable.ic_collection_box,
+                    title = R.string.home_empty_title,
+                    detail = R.string.home_empty_detail,
+                    action = R.string.collection_first_kit,
+                    onAction = onAdd,
+                )
+            } else {
+                HomeDashboard(state.summary, onOpenCollection, onOpenKit)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeDashboard(
+    summary: HomeSummary,
+    onOpenCollection: (KitStatus?) -> Unit,
+    onOpenKit: (Kit) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val numberFormat = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Surface(
+            onClick = { onOpenCollection(null) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = colors.primaryContainer,
+            contentColor = colors.onSurface,
+        ) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.title_collection),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    numberFormat.format(summary.totalOwned),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.primary,
+                )
+                Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 3,
+        ) {
+            summaryStatuses.forEach { status ->
+                StatusTile(
+                    label = status.label(),
+                    count = numberFormat.format(summary.statusCounts.getOrDefault(status, 0)),
+                    onClick = { onOpenCollection(status) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.sort_recent),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            summary.recentKits.forEach { kit ->
+                key(kit.id) { RecentKitCard(kit, onClick = { onOpenKit(kit) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusTile(
+    @StringRes label: Int,
+    count: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(onClick = onClick, modifier = modifier) {
+        Column(
+            Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(count, style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentKitCard(kit: Kit, onClick: () -> Unit) {
+    val actionLabel = stringResource(R.string.kit_edit_named, kit.name)
+    OutlinedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().semantics { this.onClick(label = actionLabel, action = null) },
+    ) {
+        Row(
+            Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KitPlaceholder(Modifier.size(56.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(kit.name, style = MaterialTheme.typography.titleMedium)
+                KitMetadata(kit)
+                KitStatusBadge(kit.status)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeEmptyPreview() = NubmarkTheme {
+    HomeScreen(HomeState.Ready(HomeSummary(0, emptyMap(), emptyList())), {}, {}, {}, {})
+}
+
+@Preview(showBackground = true, fontScale = 2f)
+@Composable
+private fun HomeDashboardPreview() = NubmarkTheme {
+    val kit = Kit(
+        id = UUID(0, 1),
+        name = "Model kit",
+        grade = KitGrade.HG,
+        scale = "1/144",
+        status = KitStatus.BUILDING,
+        createdAt = 0,
+        updatedAt = 0,
+    )
+    val summary = HomeSummary(1, mapOf(kit.status to 1), listOf(kit))
+    HomeScreen(HomeState.Ready(summary), {}, {}, {}, {})
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeErrorPreview() = NubmarkTheme {
+    HomeScreen(HomeState.Failed, {}, {}, {}, {})
+}

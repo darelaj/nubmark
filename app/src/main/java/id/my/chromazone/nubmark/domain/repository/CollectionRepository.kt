@@ -17,6 +17,7 @@ internal enum class WishlistPurchaseResult { MOVED, NOT_FOUND, NOT_ON_WISHLIST }
 internal data class KitEditRecord(val kit: Kit, val purchase: PurchaseExpense?)
 
 internal interface CollectionRepository {
+    /** Kits ordered by last update, newest first, with a stable ID tie-breaker. */
     fun observeKits(): Flow<List<Kit>>
     suspend fun findKit(id: UUID): Kit?
     fun observeKitSpend(id: UUID): Flow<Long>
