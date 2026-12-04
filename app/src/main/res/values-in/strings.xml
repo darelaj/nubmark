@@ -8,8 +8,10 @@
     <string name="title_wishlist">Kit incaran</string>
     <string name="title_builds">Di meja rakit</string>
     <string name="title_profile">Profil Anda</string>
-    <string name="empty_home">Siapkan ruang untuk rakitan berikutnya.</string>
-    <string name="empty_collection">Belum ada kit.</string>
+    <string name="home_empty_title">Hanggar masih kosong</string>
+    <string name="home_empty_detail">Tambahkan kit untuk mulai mencatat koleksimu.</string>
+    <string name="home_total_kits">Jumlah kit</string>
+    <string name="home_error_detail">Coba muat ulang ringkasan koleksi.</string>
     <string name="empty_wishlist">Daftar incaran masih kosong.</string>
     <string name="empty_builds">Belum ada rakitan aktif.</string>
     <string name="empty_profile">Pengaturan koleksi akan segera tersedia.</string>

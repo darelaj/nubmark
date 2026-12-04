@@ -9,8 +9,10 @@
     <string name="title_wishlist">My wishlist</string>
     <string name="title_builds">On your workbench</string>
     <string name="title_profile">Your profile</string>
-    <string name="empty_home">Make room for your next build.</string>
-    <string name="empty_collection">No kits yet.</string>
+    <string name="home_empty_title">Your hangar is empty</string>
+    <string name="home_empty_detail">Add a kit to start tracking your collection.</string>
+    <string name="home_total_kits">Total kits</string>
+    <string name="home_error_detail">Try loading the collection summary again.</string>
     <string name="empty_wishlist">Your wishlist is empty.</string>
     <string name="empty_builds">No active builds yet.</string>
     <string name="empty_profile">Collection settings are coming soon.</string>

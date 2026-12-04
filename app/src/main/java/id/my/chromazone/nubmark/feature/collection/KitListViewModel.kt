@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.collection
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -71,9 +72,15 @@ private fun List<Kit>.displayedKits(filters: ListFilters, wishlist: Boolean): Di
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-internal class KitListViewModel @Inject constructor(collection: CollectionUseCases) : ViewModel() {
+internal class KitListViewModel @Inject constructor(
+    collection: CollectionUseCases,
+    savedStateHandle: SavedStateHandle,
+) : ViewModel() {
     private val reload = MutableStateFlow(0)
-    private val filters = MutableStateFlow(ListFilters())
+    private val initialStatus = savedStateHandle.get<String>("status")
+    private val filters = MutableStateFlow(
+        ListFilters(status = KitStatus.entries.firstOrNull { it.name == initialStatus }),
+    )
     private val data = reload.flatMapLatest {
         collection.observeCollection()
             .map<KitCollection, Result<KitCollection>?> { Result.success(it) }

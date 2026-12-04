@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -39,15 +38,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
+import id.my.chromazone.nubmark.feature.home.HomeRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
-import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 private sealed interface TabRoute {
     @Serializable data object Home : TabRoute
-    @Serializable data object Collection : TabRoute
+    @Serializable data class Collection(val status: String? = null) : TabRoute
     @Serializable data object Wishlist : TabRoute
     @Serializable data object Builds : TabRoute
     @Serializable data object Profile : TabRoute
@@ -64,14 +63,12 @@ private enum class Tab(
     val route: TabRoute,
     @get:StringRes val label: Int,
     @get:DrawableRes val icon: Int,
-    @get:StringRes val title: Int,
-    @get:StringRes val description: Int,
 ) {
-    Home(TabRoute.Home, R.string.tab_home, R.drawable.ic_nav_home, R.string.app_name, R.string.empty_home),
-    Collection(TabRoute.Collection, R.string.tab_collection, R.drawable.ic_nav_collection, R.string.title_collection, R.string.empty_collection),
-    Wishlist(TabRoute.Wishlist, R.string.tab_wishlist, R.drawable.ic_nav_wishlist, R.string.title_wishlist, R.string.empty_wishlist),
-    Builds(TabRoute.Builds, R.string.tab_builds, R.drawable.ic_nav_builds, R.string.title_builds, R.string.empty_builds),
-    Profile(TabRoute.Profile, R.string.tab_profile, R.drawable.ic_nav_profile, R.string.title_profile, R.string.empty_profile),
+    Home(TabRoute.Home, R.string.tab_home, R.drawable.ic_nav_home),
+    Collection(TabRoute.Collection(), R.string.tab_collection, R.drawable.ic_nav_collection),
+    Wishlist(TabRoute.Wishlist, R.string.tab_wishlist, R.drawable.ic_nav_wishlist),
+    Builds(TabRoute.Builds, R.string.tab_builds, R.drawable.ic_nav_builds),
+    Profile(TabRoute.Profile, R.string.tab_profile, R.drawable.ic_nav_profile),
 }
 
 @Composable
@@ -108,7 +105,15 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
             startDestination = TabRoute.Home,
             modifier = Modifier.padding(insets).consumeWindowInsets(insets),
         ) {
-            composable<TabRoute.Home> { TabLanding(Tab.Home) }
+            composable<TabRoute.Home> {
+                HomeRoute(
+                    onAdd = { navController.navigate(AddKitDestination(false)) { launchSingleTop = true } },
+                    onOpenCollection = { status ->
+                        navController.navigate(TabRoute.Collection(status?.name)) { launchSingleTop = true }
+                    },
+                    onOpenKit = { navController.navigate(AddKitDestination(false, it.id.toString())) },
+                )
+            }
             composable<TabRoute.Collection> {
                 KitListRoute(
                     wishlist = false,
@@ -128,8 +133,8 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
                     },
                 )
             }
-            composable<TabRoute.Builds> { TabLanding(Tab.Builds) }
-            composable<TabRoute.Profile> { TabLanding(Tab.Profile) }
+            composable<TabRoute.Builds> { TabLanding(R.string.title_builds, R.string.empty_builds) }
+            composable<TabRoute.Profile> { TabLanding(R.string.title_profile, R.string.empty_profile) }
             composable<AddKitDestination> {
                 AddKitRoute(
                     onBack = { navController.popBackStack() },
@@ -184,7 +189,7 @@ private fun NubmarkNavigationBar(selected: Tab, onTabSelected: (Tab) -> Unit) {
 }
 
 @Composable
-private fun TabLanding(tab: Tab, modifier: Modifier = Modifier) {
+private fun TabLanding(@StringRes title: Int, @StringRes description: Int, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -192,17 +197,11 @@ private fun TabLanding(tab: Tab, modifier: Modifier = Modifier) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(tab.title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
         Text(
-            stringResource(tab.description),
+            stringResource(description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NubmarkHomePreview() {
-    NubmarkTheme { NubmarkApp() }
 }

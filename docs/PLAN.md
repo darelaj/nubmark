@@ -415,7 +415,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
 - [~] Add reusable cards, status badges, progress indicators, and accessible labels. Collection and Wishlist have cards and accessible list actions.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
-- [~] Connect feature routes to real empty, loaded, loading, and error states. Collection and Wishlist are connected to Room.
+- [~] Connect feature routes to real empty, loaded, loading, and error states. Home, Collection, and Wishlist are connected to Room.
 - [~] Set up Gradle lint, JVM tests, formatting, and CI. Gradle lint and JVM tests are available. Formatting automation and CI are pending.
 - [x] Establish the UUID-based Room v1 schema and export it under `app/schemas/`. Add migration tests when the schema changes.
 
@@ -430,7 +430,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
 - [x] Show the Room-backed Wishlist list with search and target-price sorting.
 - [x] Wire the Wishlist purchase → Backlog UI to the existing transaction, with optional price, date, and store.
-- [ ] Home summary with real counts and recently updated items.
+- [x] Home summary with Room-backed owned totals, status counts, and up to three recently updated owned kits.
 - [ ] Status transitions, confirmations, snackbar/undo where safe.
 
 **Exit:** Collection and wishlist work fully offline with accurate owned totals.
@@ -589,4 +589,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** populate Home from Room with owned-kit totals and recently updated kits. Keep cloud integration in Milestone B.
+**Next actionable step:** link owned kits to a Room-backed Kit Detail overview. Keep cloud integration in Milestone B.
