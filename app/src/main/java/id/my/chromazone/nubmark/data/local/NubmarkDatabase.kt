@@ -10,16 +10,17 @@ import androidx.room.TypeConverters
 import java.util.UUID
 
 @Database(
-    entities = [KitEntity::class, ExpenseEntity::class, BuildStageEntity::class],
-    version = 2,
+    entities = [KitEntity::class, ExpenseEntity::class, BuildStageEntity::class, BuildLogEntity::class],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(UuidConverters::class)
 internal abstract class NubmarkDatabase : RoomDatabase() {
     abstract fun kits(): KitDao
     abstract fun expenses(): ExpenseDao
     abstract fun buildStages(): BuildStageDao
+    abstract fun buildLogs(): BuildLogDao
 
     companion object {
         fun open(context: Context): NubmarkDatabase =

@@ -436,9 +436,9 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 **Exit:** Collection and wishlist work fully offline with accurate owned totals.
 
 #### Phase 2 — Kit Detail, checklist and journal
-- [~] Kit Detail Overview / Build Log / Photos / Notes UI. The Room-backed overview includes metadata and notes, with an action to edit the kit.
+- [~] Kit Detail Overview / Build Log / Photos / Notes UI. Overview, Build Log, and Notes are available. Photos is pending.
 - [x] Stage model and default template; done/skip/edit/reorder; progress calculation tests.
-- [ ] Build log entries and notes; optional linkage to photos.
+- [~] Add, edit, and remove dated build log entries. Notes are available. Optional linkage to photos follows the photo gallery.
 - [ ] Build list with progress ring and contextual actions.
 - [ ] Gallery import, compression, thumbnails, cover photo and safe cleanup.
 
@@ -589,4 +589,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** add the per-kit build journal and dated entries. Keep cloud integration in Milestone B.
+**Next actionable step:** add the local photo gallery, Photo Picker import, thumbnails, and recoverable file cleanup. Keep cloud integration in Milestone B.

@@ -50,4 +50,32 @@ class NubmarkMigrationTest {
             }
         }
     }
+
+    @Test
+    fun versionThreeAddsAnEmptyJournalAndPreservesExistingBuildStages() {
+        val name = "migration-2-3"
+        val kitId = "00000000-0000-0000-0000-000000000001"
+        val stageId = "00000000-0000-0000-0000-000000000002"
+        helper.createDatabase(name, 2).use { database ->
+            database.execSQL(
+                "INSERT INTO kits (id, name, grade, status, startedAt, createdAt, updatedAt) VALUES (?, 'Test kit', 'HG', 'BUILDING', 10, 10, 20)",
+                arrayOf(kitId),
+            )
+            database.execSQL(
+                "INSERT INTO build_stages (id, kitId, template, position, state, completedAt, createdAt, updatedAt) VALUES (?, ?, 'UNBOXING', 0, 'DONE', 20, 10, 20)",
+                arrayOf(stageId, kitId),
+            )
+        }
+        helper.runMigrationsAndValidate(name, 3, true).use { database ->
+            database.query("SELECT state, completedAt FROM build_stages WHERE id = ?", arrayOf(stageId)).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("DONE", cursor.getString(0))
+                assertEquals(20L, cursor.getLong(1))
+            }
+            database.query("SELECT COUNT(*) FROM build_logs").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
 }
