@@ -23,6 +23,9 @@ internal class RoomCollectionRepository(private val database: NubmarkDatabase) :
     override fun observeKits(): Flow<List<Kit>> =
         kits.observeAll().map { rows -> rows.map(KitEntity::toDomain) }
 
+    override fun observeKit(id: UUID): Flow<Kit?> =
+        kits.observeById(id).map { it?.toDomain() }
+
     override suspend fun findKit(id: UUID): Kit? = kits.findById(id)?.toDomain()
 
     override fun observeKitSpend(id: UUID): Flow<Long> = expenses.observeKitSpend(id)

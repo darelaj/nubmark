@@ -55,6 +55,10 @@ internal class CollectionUseCases(
         )
     }
 
+    fun observeOwnedKit(id: UUID): Flow<Kit?> = repository.observeKit(id).map { kit ->
+        kit?.takeUnless { it.status == KitStatus.WISHLIST }
+    }
+
     suspend fun findKit(id: UUID): Kit? = repository.findKit(id)
 
     fun observeKitSpend(id: UUID): Flow<Long> = repository.observeKitSpend(id)

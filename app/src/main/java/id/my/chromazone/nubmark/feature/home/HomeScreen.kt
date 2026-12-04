@@ -31,7 +31,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -212,10 +211,9 @@ private fun StatusTile(
 
 @Composable
 private fun RecentKitCard(kit: Kit, onClick: () -> Unit) {
-    val actionLabel = stringResource(R.string.kit_edit_named, kit.name)
     OutlinedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().semantics { this.onClick(label = actionLabel, action = null) },
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             Modifier.padding(12.dp),

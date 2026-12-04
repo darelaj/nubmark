@@ -39,6 +39,7 @@ import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
 import id.my.chromazone.nubmark.feature.home.HomeRoute
+import id.my.chromazone.nubmark.feature.kitdetail.KitDetailRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
 import kotlinx.coroutines.launch
@@ -59,6 +60,9 @@ internal data class AddKitDestination(
     val moveToCollection: Boolean = false,
 )
 
+@Serializable
+internal data class KitDetailDestination(val kitId: String)
+
 private enum class Tab(
     val route: TabRoute,
     @get:StringRes val label: Int,
@@ -78,7 +82,9 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val currentEntry by navController.currentBackStackEntryAsState()
-    val formVisible = currentEntry?.destination?.hasRoute<AddKitDestination>() == true
+    val hideNavigationBar = currentEntry?.destination?.let {
+        it.hasRoute<AddKitDestination>() || it.hasRoute<KitDetailDestination>()
+    } == true
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
     } ?: Tab.Home
@@ -87,7 +93,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!formVisible) {
+            if (!hideNavigationBar) {
                 NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
                     if (tab != selected) {
                         navController.navigate(tab.route) {
@@ -111,21 +117,25 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
                     onOpenCollection = { status ->
                         navController.navigate(TabRoute.Collection(status?.name)) { launchSingleTop = true }
                     },
-                    onOpenKit = { navController.navigate(AddKitDestination(false, it.id.toString())) },
+                    onOpenKit = {
+                        navController.navigate(KitDetailDestination(it.id.toString())) { launchSingleTop = true }
+                    },
                 )
             }
             composable<TabRoute.Collection> {
                 KitListRoute(
                     wishlist = false,
                     onAdd = { navController.navigate(AddKitDestination(false)) { launchSingleTop = true } },
-                    onEdit = { navController.navigate(AddKitDestination(false, it.id.toString())) },
+                    onKitClick = {
+                        navController.navigate(KitDetailDestination(it.id.toString())) { launchSingleTop = true }
+                    },
                 )
             }
             composable<TabRoute.Wishlist> {
                 KitListRoute(
                     wishlist = true,
                     onAdd = { navController.navigate(AddKitDestination(true)) { launchSingleTop = true } },
-                    onEdit = { navController.navigate(AddKitDestination(true, it.id.toString())) },
+                    onKitClick = { navController.navigate(AddKitDestination(true, it.id.toString())) },
                     onMove = {
                         navController.navigate(
                             AddKitDestination(wishlist = true, kitId = it.id.toString(), moveToCollection = true),
@@ -135,11 +145,20 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
             }
             composable<TabRoute.Builds> { TabLanding(R.string.title_builds, R.string.empty_builds) }
             composable<TabRoute.Profile> { TabLanding(R.string.title_profile, R.string.empty_profile) }
+            composable<KitDetailDestination> {
+                KitDetailRoute(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate(AddKitDestination(false, it.toString())) },
+                )
+            }
             composable<AddKitDestination> {
                 AddKitRoute(
                     onBack = { navController.popBackStack() },
                     onSaved = { effect ->
+                        val deletedFromDetail = effect == AddKitEffect.DELETED &&
+                            navController.previousBackStackEntry?.destination?.hasRoute<KitDetailDestination>() == true
                         navController.popBackStack()
+                        if (deletedFromDetail) navController.popBackStack()
                         val message = when (effect) {
                             AddKitEffect.SAVED -> R.string.kit_saved
                             AddKitEffect.DELETED -> R.string.kit_deleted

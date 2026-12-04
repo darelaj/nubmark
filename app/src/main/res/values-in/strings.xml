@@ -27,6 +27,12 @@
     <string name="form_delete_expenses">Pengeluaran yang tercatat akan tetap tersimpan di riwayat.</string>
     <string name="form_confirm_delete">Hapus</string>
     <string name="form_delete_error">Kit gagal dihapus. Coba lagi.</string>
+    <string name="kit_detail_title">Detail kit</string>
+    <string name="kit_detail_loading">Memuat kit…</string>
+    <string name="kit_detail_missing_title">Kit tidak tersedia</string>
+    <string name="kit_detail_missing_body">Kit ini sudah tidak ada di koleksimu.</string>
+    <string name="kit_detail_error_body">Coba muat ulang kit ini.</string>
+    <string name="kit_detail_notes">Catatan</string>
     <string name="kit_edit">Edit</string>
     <string name="kit_edit_named">Edit %1$s</string>
     <string name="kit_saved">Kit disimpan</string>

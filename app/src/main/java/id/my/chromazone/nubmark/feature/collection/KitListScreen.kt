@@ -70,12 +70,12 @@ private val ownedStatuses = listOf(KitStatus.BACKLOG, KitStatus.BUILDING, KitSta
 internal fun KitListRoute(
     wishlist: Boolean,
     onAdd: () -> Unit,
-    onEdit: (Kit) -> Unit,
+    onKitClick: (Kit) -> Unit,
     onMove: (Kit) -> Unit = {},
     viewModel: KitListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    KitListScreen(wishlist, state, viewModel::onEvent, onAdd, onEdit, onMove)
+    KitListScreen(wishlist, state, viewModel::onEvent, onAdd, onKitClick, onMove)
 }
 
 @Composable
@@ -84,7 +84,7 @@ internal fun KitListScreen(
     state: KitListState,
     onEvent: (KitListEvent) -> Unit,
     onAdd: () -> Unit,
-    onEdit: (Kit) -> Unit,
+    onKitClick: (Kit) -> Unit,
     onMove: (Kit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -120,7 +120,7 @@ internal fun KitListScreen(
                 action = R.string.kit_list_retry,
                 onAction = { onEvent(KitListEvent.Retry) },
             )
-            is KitListState.Ready -> ReadyKitList(wishlist, state, onEvent, onAdd, onEdit, onMove)
+            is KitListState.Ready -> ReadyKitList(wishlist, state, onEvent, onAdd, onKitClick, onMove)
         }
     }
 }
@@ -131,7 +131,7 @@ private fun ReadyKitList(
     state: KitListState.Ready,
     onEvent: (KitListEvent) -> Unit,
     onAdd: () -> Unit,
-    onEdit: (Kit) -> Unit,
+    onKitClick: (Kit) -> Unit,
     onMove: (Kit) -> Unit,
 ) {
     val data = if (wishlist) state.wishlist else state.owned
@@ -183,7 +183,7 @@ private fun ReadyKitList(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(data.matching, key = { it.id.toString() }) { kit ->
-                        WishlistCard(kit, onEdit = { onEdit(kit) }, onMove = { onMove(kit) })
+                        WishlistCard(kit, onEdit = { onKitClick(kit) }, onMove = { onMove(kit) })
                     }
                 }
             } else {
@@ -196,7 +196,7 @@ private fun ReadyKitList(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(data.matching, key = { it.id.toString() }) { kit ->
-                        CollectionCard(kit, onEdit = { onEdit(kit) })
+                        CollectionCard(kit, onOpen = { onKitClick(kit) })
                     }
                 }
             }
@@ -318,14 +318,13 @@ private fun SortMenu(wishlist: Boolean, onSort: (KitSort) -> Unit) {
 }
 
 @Composable
-private fun CollectionCard(kit: Kit, onEdit: () -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+private fun CollectionCard(kit: Kit, onOpen: () -> Unit) {
+    OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             KitPlaceholder(Modifier.fillMaxWidth().height(100.dp))
             Text(kit.name, style = MaterialTheme.typography.titleMedium)
             KitMetadata(kit)
             KitStatusBadge(kit.status)
-            EditKitButton(kit, onEdit)
         }
     }
 }
@@ -387,11 +386,11 @@ private fun KitSort.label(): Int = when (this) {
 @Composable
 private fun CollectionEmptyPreview() = NubmarkTheme {
     val empty = DisplayedKits(0, emptyList())
-    KitListScreen(false, KitListState.Ready(empty, empty, ListFilters()), onEvent = {}, onAdd = {}, onEdit = {}, onMove = {})
+    KitListScreen(false, KitListState.Ready(empty, empty, ListFilters()), onEvent = {}, onAdd = {}, onKitClick = {}, onMove = {})
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun CollectionErrorPreview() = NubmarkTheme {
-    KitListScreen(false, KitListState.Failed, onEvent = {}, onAdd = {}, onEdit = {}, onMove = {})
+    KitListScreen(false, KitListState.Failed, onEvent = {}, onAdd = {}, onKitClick = {}, onMove = {})
 }

@@ -9,9 +9,10 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Area | Implemented behavior | Open work |
 | --- | --- | --- |
 | Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Builds and Profile are starter screens. DataStore, CI, and release QA are pending. |
-| Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits open Edit Kit. | Link recent kits to Kit Detail when available. Add photos and build progress with their respective features. |
+| Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits open Kit Detail. | Add photos and build progress with their respective features. |
 | Kit forms | Add and edit forms save to Room. Editing loads the current details and purchase data where available. Removing a kit requires confirmation and keeps its linked expenses in spending history. | Photos and additional Figma fields such as Wishlist priority and store link. |
-| Collection | The grid shows owned kits, with a photo placeholder, status badges, combined search and status filters, and sorting by recent update, name, or grade. A card links to its edit form. | Kit Detail and build status actions. |
+| Collection | The grid shows owned kits, with a photo placeholder, status badges, combined search and status filters, and sorting by recent update, name, or grade. A card opens Kit Detail. | Build status actions. |
+| Kit Detail | The overview shows the kit's saved metadata, status, and notes. Edits update the same screen through Room, and deleting a kit returns to its originating list or Home. | Build checklist, journal, photo gallery, and contextual status actions. |
 | Wishlist | The list shows wanted kits and target prices. Users can search, sort by target price, edit, delete, or move a kit to Backlog. The move form allows an optional actual price, date, and store. | Priority, store links, and photos. |
 | Room and expenses | Room v1 stores kit and expense records with UUIDs and integer rupiah. Changing a paid amount updates the same purchase entry. Clearing an existing price removes that purchase entry. Moving a wishlist item to Backlog records an optional expense in one transaction. | Expose the ledger and statistics in the UI, and add migration tests when the schema changes. |
 | Flask foundation | The application factory registers `GET /api/v1/health`. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP liveness check. | PostgreSQL, migrations, database readiness, accounts, resource APIs, photo storage, and sync. Android works independently of this service. |
@@ -42,6 +43,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-05 | `feat(android): add kit editing and removal` | Connected both lists to an edit form and added confirmed removal. Kept existing purchase identities on edits and retained spending history when deleting kits. |
 | 2026-12-05 | `feat(android): move wishlist kits to the collection` | Added the Wishlist purchase form and connected it to the transactional move to Backlog. Users can move a kit without creating an expense or record the actual purchase details. |
 | 2026-12-05 | `feat(android): show the owned collection on Home` | Replaced the Home placeholder with Room-backed totals, status filters, recent owned kits, and a first-kit action. Added launcher tests for a Wishlist-only collection and a mixed-status collection. |
+| 2026-12-05 | `feat(android): add a Room-backed kit detail overview` | Linked Home and Collection cards to an owned kit's overview and kept the existing edit and remove flow available from the overview. |
 
 ## Recorded verification
 
@@ -56,11 +58,12 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Lists and combined `main`, `942f9bc` and `bc641ca` | Debug build, JVM tests, lint, and 13 emulator tests, including search with status filtering and Wishlist price order. Checked both empty lists visually on the feature branch. The combined branch also passed 8 backend tests, Ruff lint and format, and Compose configuration validation. |
 | Edit, remove, and move kits | `assembleDebug`, `testDebugUnitTest` (1 test), `lintDebug` (0 errors, 29 warnings), and `assembleDebugAndroidTest` passed. Kotlin domain and SQLite v1 smoke checks passed, along with the patch and localized string checks. ADB found no attached device or emulator, so the instrumented Room and Compose tests were compiled and await a device run. |
 | Room-backed Home | `assembleDebug`, `testDebugUnitTest` (4 tests, including 3 Home summary tests), `lintDebug` (0 errors, 30 warnings), and `assembleDebugAndroidTest` passed. The English and Indonesian resource names match. The cloud Android 15 software emulator connected over ADB but did not finish booting. APK installation failed in the emulator's Package Manager before app launch, so device execution remains pending. |
+| Kit Detail overview | `assembleDebug`, `testDebugUnitTest` (4 tests), `lintDebug` (0 errors, 30 warnings), and `assembleDebugAndroidTest` passed. The launcher test covers both entry points, refreshing after an edit, and returning to Collection after removal. A Room test covers observation across purchase, edit, and removal. Device execution is pending while the cloud emulator boots. |
 
 ## Next implementation tasks
 
-1. Add the Kit Detail overview and link it from Home and Collection.
-2. Continue with the build-stage checklist, journal, and photos.
+1. Add persisted build stages and the owned-kit status transitions that initialize and use them.
+2. Continue with the build journal and photos.
 
 Build sessions, timer recovery, expense and statistics screens, and ZIP backup and restore remain in later Local MVP phases. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
