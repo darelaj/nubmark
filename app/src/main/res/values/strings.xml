@@ -28,6 +28,12 @@
     <string name="form_delete_expenses">Any recorded expenses will stay in your spending history.</string>
     <string name="form_confirm_delete">Delete</string>
     <string name="form_delete_error">Couldn’t delete the kit. Try again.</string>
+    <string name="kit_detail_title">Kit details</string>
+    <string name="kit_detail_loading">Loading kit…</string>
+    <string name="kit_detail_missing_title">Kit unavailable</string>
+    <string name="kit_detail_missing_body">This kit is no longer in your collection.</string>
+    <string name="kit_detail_error_body">Try loading the kit again.</string>
+    <string name="kit_detail_notes">Notes</string>
     <string name="kit_edit">Edit</string>
     <string name="kit_edit_named">Edit %1$s</string>
     <string name="kit_saved">Kit saved</string>

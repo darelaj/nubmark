@@ -100,7 +100,7 @@ class KitListTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             compose.activity.setContent {
                 NubmarkTheme {
-                    KitListRoute(wishlist, onAdd = {}, onEdit = {}, onMove = onMove, viewModel = viewModel)
+                    KitListRoute(wishlist, onAdd = {}, onKitClick = {}, onMove = onMove, viewModel = viewModel)
                 }
             }
         }

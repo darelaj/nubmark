@@ -1,0 +1,173 @@
+package id.my.chromazone.nubmark.feature.kitdetail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.KitMetadata
+import id.my.chromazone.nubmark.core.ui.KitPlaceholder
+import id.my.chromazone.nubmark.core.ui.KitStatusBadge
+import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.domain.model.Kit
+import id.my.chromazone.nubmark.domain.model.KitGrade
+import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
+import java.util.UUID
+
+@Composable
+internal fun KitDetailRoute(
+    onBack: () -> Unit,
+    onEdit: (UUID) -> Unit,
+    viewModel: KitDetailViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    KitDetailScreen(state, viewModel::onEvent, onBack, onEdit)
+}
+
+@Composable
+internal fun KitDetailScreen(
+    state: KitDetailState,
+    onEvent: (KitDetailEvent) -> Unit,
+    onBack: () -> Unit,
+    onEdit: (UUID) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_collection_back), stringResource(R.string.form_back))
+            }
+            Text(
+                stringResource(R.string.kit_detail_title),
+                modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (state is KitDetailState.Ready) {
+                TextButton(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = { onEdit(state.kit.id) },
+                ) {
+                    Text(stringResource(R.string.kit_edit))
+                }
+            }
+        }
+        when (state) {
+            KitDetailState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val label = stringResource(R.string.kit_detail_loading)
+                CircularProgressIndicator(Modifier.semantics { contentDescription = label })
+            }
+            KitDetailState.Missing -> ListMessage(
+                icon = R.drawable.ic_collection_box,
+                title = R.string.kit_detail_missing_title,
+                detail = R.string.kit_detail_missing_body,
+                action = R.string.form_back,
+                onAction = onBack,
+            )
+            KitDetailState.Failed -> ListMessage(
+                icon = R.drawable.ic_collection_info,
+                title = R.string.form_load_error,
+                detail = R.string.kit_detail_error_body,
+                action = R.string.kit_list_retry,
+                onAction = { onEvent(KitDetailEvent.RETRY) },
+            )
+            is KitDetailState.Ready -> KitOverview(state.kit)
+        }
+    }
+}
+
+@Composable
+private fun KitOverview(kit: Kit) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        KitPlaceholder(Modifier.fillMaxWidth().aspectRatio(4f / 3f))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                kit.name,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            KitMetadata(kit)
+            kit.series?.let { series ->
+                Text(
+                    series,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            KitStatusBadge(kit.status)
+        }
+        kit.notes?.let { notes ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.kit_detail_notes),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(notes, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun KitDetailPreview() = NubmarkTheme {
+    val kit = Kit(
+        id = UUID(0, 1),
+        name = "Model kit",
+        grade = KitGrade.HG,
+        scale = "1/144",
+        series = "Series",
+        status = KitStatus.BUILDING,
+        notes = "Panel lines are ready for cleanup.",
+        createdAt = 0,
+        updatedAt = 0,
+    )
+    KitDetailScreen(KitDetailState.Ready(kit), {}, {}, {})
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MissingKitPreview() = NubmarkTheme {
+    KitDetailScreen(KitDetailState.Missing, {}, {}, {})
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun KitDetailErrorPreview() = NubmarkTheme {
+    KitDetailScreen(KitDetailState.Failed, {}, {}, {})
+}

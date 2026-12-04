@@ -70,6 +70,7 @@ class HomeSummaryTest {
 
     private class OrderedKits(private val kits: List<Kit>) : CollectionRepository {
         override fun observeKits() = flowOf(kits)
+        override fun observeKit(id: UUID) = error("Unexpected read")
         override suspend fun findKit(id: UUID): Kit? = error("Unexpected read")
         override fun observeKitSpend(id: UUID) = error("Unexpected read")
         override fun observeTotalSpend() = error("Unexpected read")

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -59,11 +60,12 @@ class HomeTest {
     }
 
     @Test
-    fun homeCountsAllOwnedKitsAndLinksRecentKitsAndStatusFilters() {
+    fun homeCountsAllOwnedKitsAndOpensKitDetailAndStatusFilters() {
         val old = kit("Old backlog kit", KitStatus.BACKLOG, 100)
         val backlog = kit("Recent backlog kit", KitStatus.BACKLOG, 200)
         val building = kit("Current build", KitStatus.BUILDING, 300)
         val completed = kit("Latest completed kit", KitStatus.COMPLETED, 400)
+            .copy(series = "Test series", notes = "Test finishing notes")
         val wish = kit("Newer Wishlist kit", KitStatus.WISHLIST, 500)
         withKits(old, backlog, building, completed, wish) {
             waitForText(string(R.string.home_total_kits))
@@ -81,8 +83,19 @@ class HomeTest {
             compose.onNodeWithText(wish.name).assertDoesNotExist()
 
             compose.onNodeWithText(completed.name).performScrollTo().performClick()
+            waitForText(string(R.string.kit_detail_title))
+            compose.onNodeWithText(completed.name).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Test series").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Test finishing notes").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.kit_edit)).performClick()
             waitForText(string(R.string.form_title_edit))
-            compose.onNodeWithText(completed.name).assertExists()
+            val editedName = "Renamed completed kit"
+            compose.onNodeWithContentDescription(string(R.string.form_name))
+                .performScrollTo().performTextReplacement(editedName)
+            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performClick()
+            waitForText(string(R.string.kit_detail_title))
+            waitForText(editedName)
+            compose.onNodeWithText(editedName).performScrollTo().assertIsDisplayed()
             compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
 
             compose.onNode(hasText(string(R.string.status_building)) and hasText("1") and hasClickAction())
@@ -91,6 +104,15 @@ class HomeTest {
             compose.onNodeWithText(string(R.string.tab_collection)).assertIsSelected()
             compose.onNode(hasText(string(R.string.status_building)) and hasClickAction()).assertIsSelected()
             compose.onNodeWithText(backlog.name).assertDoesNotExist()
+
+            compose.onNodeWithText(building.name).performClick()
+            waitForText(string(R.string.kit_detail_title))
+            compose.onNodeWithText(building.name).assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.kit_edit)).performClick()
+            compose.onNodeWithText(string(R.string.form_delete_kit)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_confirm_delete)).performClick()
+            waitForText(string(R.string.kit_list_no_results))
+            compose.onNodeWithText(string(R.string.tab_collection)).assertIsSelected()
         }
     }
 

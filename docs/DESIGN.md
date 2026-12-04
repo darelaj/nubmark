@@ -221,10 +221,9 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 
 **Empty state:** `Your hangar is empty` with an **Add Your First Kit** CTA. Do not display fabricated counts or charts.
 
-The first Home increment shows owned totals, status tiles, and up to three recent
-owned kits. Wishlist stays outside the summary. Status tiles open the matching
-Collection filter, and recent kits open Edit Kit while Kit Detail is pending.
-Photos and stage-based progress follow their respective Local MVP tasks.
+Home shows owned totals, status tiles, and up to three recent owned kits.
+Wishlist stays outside the summary. Status tiles open the matching Collection
+filter, and recent kits open the Kit Detail overview.
 
 ### 7.2 Collection — Grid & Filters
 
@@ -262,6 +261,11 @@ Photos and stage-based progress follow their respective Local MVP tasks.
 **Notes:** Free-form notes about tools, paint colors, modifications, and building experience.
 
 **Interactions:** Edit kit data, change status, and open photos in full screen. Prefer bottom sheets for lightweight actions instead of stacking dialogs.
+
+The first Kit Detail increment shows the persisted name, grade, scale, series,
+status, and notes in a single overview. The existing edit form updates the
+overview on return. The overview uses the photo placeholder until local photos
+are available. The build checklist, journal, and photo views follow in Phase 2.
 
 ### 7.4 Build Progress — Checklist
 
