@@ -1,24 +1,30 @@
 package id.my.chromazone.nubmark.feature.kitdetail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -50,7 +56,15 @@ internal fun KitDetailRoute(
     viewModel: KitDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    KitDetailScreen(state, viewModel::onEvent, onBack, onEdit)
+    val editor by viewModel.journalEditor.collectAsStateWithLifecycle()
+    KitDetailScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onBack = onBack,
+        onEdit = onEdit,
+        journalEditor = editor,
+        onJournalEvent = viewModel::onJournalEvent,
+    )
 }
 
 @Composable
@@ -60,6 +74,8 @@ internal fun KitDetailScreen(
     onBack: () -> Unit,
     onEdit: (UUID) -> Unit,
     modifier: Modifier = Modifier,
+    journalEditor: JournalEditor? = null,
+    onJournalEvent: (JournalEvent) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         Row(
@@ -104,18 +120,60 @@ internal fun KitDetailScreen(
                 action = R.string.kit_list_retry,
                 onAction = { onEvent(KitDetailEvent.Retry) },
             )
-            is KitDetailState.Ready -> KitOverview(state, onEvent)
+            is KitDetailState.Ready -> {
+                KitDetailContent(state, onEvent, onJournalEvent)
+                journalEditor?.let { JournalEditorDialog(it, onJournalEvent) }
+            }
+        }
+    }
+}
+
+private enum class KitDetailTab(@get:StringRes val label: Int) {
+    OVERVIEW(R.string.kit_detail_overview),
+    JOURNAL(R.string.kit_detail_journal),
+    NOTES(R.string.kit_detail_notes),
+}
+
+@Composable
+private fun KitDetailContent(
+    state: KitDetailState.Ready,
+    onEvent: (KitDetailEvent) -> Unit,
+    onJournalEvent: (JournalEvent) -> Unit,
+) {
+    var tab by rememberSaveable { mutableStateOf(KitDetailTab.OVERVIEW) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item(key = "kitHeader") { KitDetailHeader(state.kit) }
+        item(key = "detailTabs") {
+            SecondaryTabRow(selectedTabIndex = tab.ordinal) {
+                KitDetailTab.entries.forEach { option ->
+                    Tab(
+                        selected = tab == option,
+                        onClick = { tab = option },
+                        text = { Text(stringResource(option.label)) },
+                    )
+                }
+            }
+        }
+        when (tab) {
+            KitDetailTab.OVERVIEW -> item(key = "kitOverview") { KitOverview(state, onEvent) }
+            KitDetailTab.JOURNAL -> buildJournal(state.entries, onJournalEvent)
+            KitDetailTab.NOTES -> item(key = "kitNotes") {
+                Text(
+                    state.kit.notes ?: stringResource(R.string.kit_detail_notes_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -> Unit) {
-    val kit = state.kit
-    val enabled = state.mutation != BuildMutation.SAVING
+private fun KitDetailHeader(kit: Kit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         KitPlaceholder(Modifier.fillMaxWidth().aspectRatio(4f / 3f))
@@ -135,6 +193,14 @@ private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -
             }
             KitStatusBadge(kit.status)
         }
+    }
+}
+
+@Composable
+private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -> Unit) {
+    val kit = state.kit
+    val enabled = state.mutation != BuildMutation.SAVING
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         BuildStatusActions(kit, enabled, onEvent)
         if (state.mutation == BuildMutation.FAILED) {
             Text(
@@ -143,16 +209,6 @@ private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
-        }
-        kit.notes?.let { notes ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.kit_detail_notes),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(notes, style = MaterialTheme.typography.bodyMedium)
-            }
         }
         if (kit.status != KitStatus.BACKLOG || kit.startedAt != null || state.stages.isNotEmpty()) {
             BuildChecklist(state.stages, state.progress, kit.status == KitStatus.BUILDING, enabled, onEvent)

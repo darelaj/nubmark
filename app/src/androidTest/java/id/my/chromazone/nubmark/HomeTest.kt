@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -89,6 +90,7 @@ class HomeTest {
             waitForText(string(R.string.kit_detail_title))
             compose.onNodeWithText(completed.name).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Test series").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.kit_detail_notes)).performScrollTo().performClick()
             compose.onNodeWithText("Test finishing notes").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(string(R.string.kit_edit)).performClick()
             waitForText(string(R.string.form_title_edit))
@@ -105,13 +107,14 @@ class HomeTest {
                 .performScrollTo().performClick()
             waitForText(building.name)
             compose.onNodeWithText(string(R.string.tab_collection)).assertIsSelected()
-            compose.onNode(hasText(string(R.string.status_building)) and hasClickAction()).assertIsSelected()
+            compose.onNode(hasText(string(R.string.status_building)) and isSelectable()).assertIsSelected()
             compose.onNodeWithText(backlog.name).assertDoesNotExist()
 
             compose.onNodeWithText(building.name).performClick()
             waitForText(string(R.string.kit_detail_title))
             compose.onNodeWithText(building.name).assertIsDisplayed()
             compose.onNodeWithText(string(R.string.kit_edit)).performClick()
+            waitForText(string(R.string.form_delete_kit))
             compose.onNodeWithText(string(R.string.form_delete_kit)).performScrollTo().performClick()
             compose.onNodeWithText(string(R.string.form_confirm_delete)).performClick()
             waitForText(string(R.string.kit_list_no_results))
@@ -144,6 +147,34 @@ class HomeTest {
             compose.onNodeWithText(backlog.name).performScrollTo().performClick()
             waitForText(expected)
             compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun journalCanSaveAndDeleteAnEntryFromKitDetail() {
+        val backlog = kit("Journal kit", KitStatus.BACKLOG, 100)
+        withKits(backlog) {
+            waitForText(backlog.name)
+            compose.onNodeWithText(backlog.name).performScrollTo().performClick()
+            waitForText(string(R.string.kit_detail_journal))
+            compose.onNodeWithText(string(R.string.kit_detail_journal)).performScrollTo().performClick()
+            waitForText(string(R.string.journal_empty))
+            compose.onNodeWithText(string(R.string.journal_add)).performScrollTo().performClick()
+
+            val title = "First coat"
+            val body = "Painted the inner frame."
+            compose.onNodeWithContentDescription(string(R.string.journal_title)).performTextReplacement(title)
+            compose.onNodeWithContentDescription(string(R.string.journal_body)).performTextReplacement(body)
+            compose.onNodeWithText(string(R.string.journal_save)).performClick()
+            val entry = hasText(title) and hasText(body) and hasClickAction()
+            compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(entry).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(entry).performScrollTo().assertIsDisplayed().performClick()
+
+            waitForText(string(R.string.journal_edit))
+            compose.onNodeWithText(string(R.string.journal_remove)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_confirm_delete)).performClick()
+            waitForText(string(R.string.journal_empty))
+            compose.onNode(entry).assertDoesNotExist()
         }
     }
 
