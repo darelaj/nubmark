@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import id.my.chromazone.nubmark.core.navigation.AddKitDestination
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.domain.repository.WishlistPurchaseResult
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
 import id.my.chromazone.nubmark.domain.usecase.KitInput
 import id.my.chromazone.nubmark.domain.usecase.PurchaseDetails
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-internal enum class KitField { NAME, SCALE, SERIES, PRICE, NOTES }
+internal enum class KitField { NAME, SCALE, SERIES, PRICE, SHOP, NOTES }
 
 internal sealed interface AddKitEvent {
     data class TextChanged(val field: KitField, val value: String) : AddKitEvent
@@ -37,6 +38,7 @@ internal enum class KitFormLoad { READY, LOADING, FAILED, MISSING }
 internal data class AddKitState(
     val wishlist: Boolean,
     val editing: Boolean = false,
+    val movingToCollection: Boolean = false,
     val load: KitFormLoad = KitFormLoad.READY,
     val status: KitStatus = if (wishlist) KitStatus.WISHLIST else KitStatus.BACKLOG,
     val name: String = "",
@@ -44,6 +46,7 @@ internal data class AddKitState(
     val scale: String = "",
     val series: String = "",
     val price: String = "",
+    val shop: String = "",
     val notes: String = "",
     val purchaseDate: Long? = null,
     val showErrors: Boolean = false,
@@ -60,7 +63,7 @@ internal data class AddKitState(
     val amountError: Boolean get() = showErrors && price.isNotBlank() && amount == null
 }
 
-internal enum class AddKitEffect { SAVED, DELETED }
+internal enum class AddKitEffect { SAVED, DELETED, MOVED }
 
 @HiltViewModel
 internal class AddKitViewModel @Inject constructor(
@@ -72,7 +75,8 @@ internal class AddKitViewModel @Inject constructor(
     private val mutableState = MutableStateFlow(
         AddKitState(
             wishlist = destination.wishlist,
-            editing = kitId != null,
+            editing = kitId != null && !destination.moveToCollection,
+            movingToCollection = destination.moveToCollection,
             load = if (kitId != null) KitFormLoad.LOADING else KitFormLoad.READY,
         ),
     )
@@ -98,6 +102,7 @@ internal class AddKitViewModel @Inject constructor(
                 KitField.SCALE -> current.copy(scale = event.value)
                 KitField.SERIES -> current.copy(series = event.value)
                 KitField.PRICE -> current.copy(price = event.value)
+                KitField.SHOP -> current.copy(shop = event.value)
                 KitField.NOTES -> current.copy(notes = event.value)
             }
             is AddKitEvent.GradeSelected -> current.copy(grade = event.grade)
@@ -107,7 +112,7 @@ internal class AddKitViewModel @Inject constructor(
                 return
             }
             AddKitEvent.Delete -> {
-                if (kitId != null) delete(kitId, current)
+                if (kitId != null && current.editing) delete(kitId, current)
                 return
             }
             AddKitEvent.Retry -> return
@@ -118,8 +123,17 @@ internal class AddKitViewModel @Inject constructor(
         mutableState.value = mutableState.value.copy(load = KitFormLoad.LOADING)
         viewModelScope.launch {
             try {
-                val record = collection.findKitForEdit(id)
                 val current = mutableState.value
+                if (current.movingToCollection) {
+                    val kit = collection.findKit(id)
+                    mutableState.value = if (kit?.status == KitStatus.WISHLIST) {
+                        current.copy(name = kit.name, load = KitFormLoad.READY)
+                    } else {
+                        current.copy(load = KitFormLoad.MISSING)
+                    }
+                    return@launch
+                }
+                val record = collection.findKitForEdit(id)
                 mutableState.value = if (record == null) {
                     current.copy(load = KitFormLoad.MISSING)
                 } else {
@@ -150,7 +164,8 @@ internal class AddKitViewModel @Inject constructor(
     private fun save(current: AddKitState) {
         val checked = current.copy(showErrors = true, saveFailed = false, deleteFailed = false)
         val grade = checked.grade
-        if (checked.nameError || grade == null || checked.scaleError || checked.amountError) {
+        val invalidKit = !checked.movingToCollection && (checked.nameError || grade == null || checked.scaleError)
+        if (checked.amountError || invalidKit) {
             mutableState.value = checked
             return
         }
@@ -159,19 +174,31 @@ internal class AddKitViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val amount = checked.amount
+                val purchase = amount?.let {
+                    PurchaseDetails(
+                        amount = it,
+                        shop = checked.shop,
+                        purchasedAt = checked.purchaseDate?.let(Instant::ofEpochMilli),
+                    )
+                }
+                if (checked.movingToCollection) {
+                    val result = collection.purchaseWishlistKit(checkNotNull(kitId), purchase)
+                    if (result == WishlistPurchaseResult.MOVED) {
+                        effect.send(AddKitEffect.MOVED)
+                    } else {
+                        mutableState.value = checked.copy(load = KitFormLoad.MISSING)
+                    }
+                    return@launch
+                }
                 val input = KitInput(
                     name = checked.name,
-                    grade = grade,
+                    grade = checkNotNull(grade),
                     status = checked.status,
                     series = checked.series,
                     scale = checked.scale,
                     notes = checked.notes,
                     targetPrice = amount.takeIf { checked.wishlist },
-                    purchase = if (!checked.wishlist && amount != null) {
-                        PurchaseDetails(amount, purchasedAt = checked.purchaseDate?.let(Instant::ofEpochMilli))
-                    } else {
-                        null
-                    },
+                    purchase = purchase.takeUnless { checked.wishlist },
                 )
                 if (kitId == null) {
                     collection.createKit(input)

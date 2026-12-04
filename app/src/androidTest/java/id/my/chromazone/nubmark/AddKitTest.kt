@@ -137,6 +137,48 @@ class AddKitTest {
         }
     }
 
+    @Test
+    fun moveFormRecordsTheActualPriceAndStoreOnTheSameKit() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java).build()
+        try {
+            val collection = CollectionUseCases(RoomCollectionRepository(database), Clock.systemUTC())
+            val id = runBlocking {
+                collection.createKit(KitInput("Wanted Zaku", KitGrade.HG, KitStatus.WISHLIST, targetPrice = 185_000L))
+            }
+            val route = SavedStateHandle(mapOf("wishlist" to true, "kitId" to id.toString(), "moveToCollection" to true))
+            val viewModel = AddKitViewModel(route, collection)
+            val effect = AtomicReference<AddKitEffect>()
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                compose.activity.setContent {
+                    NubmarkTheme { AddKitRoute(onBack = {}, onSaved = effect::set, viewModel = viewModel) }
+                }
+            }
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Wanted Zaku").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("185000").assertDoesNotExist()
+            fill(R.string.form_paid_price, "210000")
+            fill(R.string.form_shop, "Kit shop")
+            compose.onNodeWithText(string(R.string.wishlist_confirm_move)).performScrollTo().performClick()
+            compose.waitUntil(timeoutMillis = 5_000) { effect.get() == AddKitEffect.MOVED }
+
+            runBlocking {
+                val snapshot = collection.observeCollection().first()
+                val kit = snapshot.owned.single()
+                assertEquals(0, snapshot.wishlist.size)
+                assertEquals(id, kit.id)
+                assertEquals(KitStatus.BACKLOG, kit.status)
+                assertNull(kit.targetPrice)
+                assertEquals("Kit shop", collection.findKitForEdit(id)?.purchase?.shop)
+                assertEquals(210_000L, collection.observeTotalSpend().first())
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     private fun fill(label: Int, text: String) {
         compose.onNodeWithContentDescription(string(label)).performScrollTo().performTextInput(text)
     }

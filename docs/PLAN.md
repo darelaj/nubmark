@@ -429,7 +429,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Add edit and delete kit flows, with confirmation and retained spend history on kit removal.
 - [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
 - [x] Show the Room-backed Wishlist list with search and target-price sorting.
-- [ ] Wire the Wishlist purchase → Backlog UI to the existing transaction.
+- [x] Wire the Wishlist purchase → Backlog UI to the existing transaction, with optional price, date, and store.
 - [ ] Home summary with real counts and recently updated items.
 - [ ] Status transitions, confirmations, snackbar/undo where safe.
 
@@ -589,4 +589,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** wire the Wishlist purchase action to the existing transaction, then populate Home from Room. Keep cloud integration in Milestone B.
+**Next actionable step:** populate Home from Room with owned-kit totals and recently updated kits. Keep cloud integration in Milestone B.

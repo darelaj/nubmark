@@ -90,6 +90,7 @@ internal fun AddKitScreen(
     Column(modifier.fillMaxSize().imePadding()) {
         AddKitHeader(
             title = when {
+                state.movingToCollection -> R.string.wishlist_move
                 state.editing -> R.string.form_title_edit
                 state.wishlist -> R.string.form_title_wishlist
                 else -> R.string.form_title_collection
@@ -104,7 +105,24 @@ internal fun AddKitScreen(
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
+        ) content@{
+            if (state.movingToCollection) {
+                Text(state.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.wishlist_move_details),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PurchaseFields(state, onEvent)
+                KitTextField(
+                    label = R.string.form_shop,
+                    value = state.shop,
+                    onChange = { onEvent(AddKitEvent.TextChanged(KitField.SHOP, it)) },
+                    enabled = !state.saving && state.amount != null,
+                )
+                KitFormSubmit(state, onEvent)
+                return@content
+            }
             if (state.wishlist && !state.editing) {
                 FormNotice(R.drawable.ic_collection_heart, R.string.wishlist_intro_title, R.string.wishlist_intro_body)
             }
@@ -165,17 +183,7 @@ internal fun AddKitScreen(
                         )
                     }
                 }
-                FormPair(
-                    first = { PriceField(state, onEvent, it) },
-                    second = { width ->
-                        PurchaseDateField(
-                            value = state.purchaseDate,
-                            enabled = !state.saving && state.amount != null,
-                            onSelected = { onEvent(AddKitEvent.DateSelected(it)) },
-                            modifier = width,
-                        )
-                    },
-                )
+                PurchaseFields(state, onEvent)
                 if (state.hasPurchase) FieldLabel(R.string.form_remove_purchase_hint)
             }
             KitTextField(
@@ -185,25 +193,8 @@ internal fun AddKitScreen(
                 enabled = !state.saving,
                 singleLine = false,
             )
-            if (state.saveFailed) FieldError(R.string.form_save_error)
             if (state.deleteFailed) FieldError(R.string.form_delete_error)
-            Button(
-                onClick = { onEvent(AddKitEvent.Save) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                enabled = !state.saving,
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                Text(
-                    stringResource(
-                        when {
-                            state.saving -> R.string.form_saving
-                            state.editing -> R.string.form_save_edit
-                            state.wishlist -> R.string.form_save_wishlist
-                            else -> R.string.form_save_collection
-                        },
-                    ),
-                )
-            }
+            KitFormSubmit(state, onEvent)
             FieldLabel(R.string.form_required)
             if (state.editing) {
                 TextButton(
@@ -238,6 +229,31 @@ internal fun AddKitScreen(
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.form_cancel)) }
             },
+        )
+    }
+}
+
+@Composable
+private fun KitFormSubmit(state: AddKitState, onEvent: (AddKitEvent) -> Unit) {
+    if (state.saveFailed) {
+        FieldError(if (state.movingToCollection) R.string.wishlist_move_error else R.string.form_save_error)
+    }
+    Button(
+        onClick = { onEvent(AddKitEvent.Save) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        enabled = !state.saving,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Text(
+            stringResource(
+                when {
+                    state.saving -> R.string.form_saving
+                    state.movingToCollection -> R.string.wishlist_confirm_move
+                    state.editing -> R.string.form_save_edit
+                    state.wishlist -> R.string.form_save_wishlist
+                    else -> R.string.form_save_collection
+                },
+            ),
         )
     }
 }
@@ -287,9 +303,24 @@ private fun AddKitHeader(@StringRes title: Int, saving: Boolean, onBack: () -> U
 }
 
 @Composable
+private fun PurchaseFields(state: AddKitState, onEvent: (AddKitEvent) -> Unit) {
+    FormPair(
+        first = { PriceField(state, onEvent, it) },
+        second = { width ->
+            PurchaseDateField(
+                value = state.purchaseDate,
+                enabled = !state.saving && state.amount != null,
+                onSelected = { onEvent(AddKitEvent.DateSelected(it)) },
+                modifier = width,
+            )
+        },
+    )
+}
+
+@Composable
 private fun PriceField(state: AddKitState, onEvent: (AddKitEvent) -> Unit, modifier: Modifier) {
     KitTextField(
-        label = if (state.wishlist) R.string.form_target_price else R.string.form_paid_price,
+        label = if (state.wishlist && !state.movingToCollection) R.string.form_target_price else R.string.form_paid_price,
         placeholder = R.string.form_price_example,
         value = state.price,
         onChange = { onEvent(AddKitEvent.TextChanged(KitField.PRICE, it)) },
@@ -502,6 +533,16 @@ private fun AddKitValidationPreview() = NubmarkTheme {
 private fun EditKitPreview() = NubmarkTheme {
     AddKitScreen(
         AddKitState(wishlist = false, editing = true, name = "Zaku II", grade = KitGrade.HG, scale = "1/144"),
+        onEvent = {},
+        onBack = {},
+    )
+}
+
+@Preview(showBackground = true, fontScale = 1.5f)
+@Composable
+private fun WishlistPurchasePreview() = NubmarkTheme {
+    AddKitScreen(
+        AddKitState(wishlist = true, movingToCollection = true, name = "Zaku II"),
         onEvent = {},
         onBack = {},
     )

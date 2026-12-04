@@ -54,7 +54,11 @@ private sealed interface TabRoute {
 }
 
 @Serializable
-internal data class AddKitDestination(val wishlist: Boolean, val kitId: String? = null)
+internal data class AddKitDestination(
+    val wishlist: Boolean,
+    val kitId: String? = null,
+    val moveToCollection: Boolean = false,
+)
 
 private enum class Tab(
     val route: TabRoute,
@@ -117,6 +121,11 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
                     wishlist = true,
                     onAdd = { navController.navigate(AddKitDestination(true)) { launchSingleTop = true } },
                     onEdit = { navController.navigate(AddKitDestination(true, it.id.toString())) },
+                    onMove = {
+                        navController.navigate(
+                            AddKitDestination(wishlist = true, kitId = it.id.toString(), moveToCollection = true),
+                        )
+                    },
                 )
             }
             composable<TabRoute.Builds> { TabLanding(Tab.Builds) }
@@ -129,6 +138,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
                         val message = when (effect) {
                             AddKitEffect.SAVED -> R.string.kit_saved
                             AddKitEffect.DELETED -> R.string.kit_deleted
+                            AddKitEffect.MOVED -> R.string.kit_moved
                         }
                         scope.launch { snackbar.showSnackbar(resources.getString(message)) }
                     },

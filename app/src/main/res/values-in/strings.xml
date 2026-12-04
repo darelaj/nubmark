@@ -29,6 +29,13 @@
     <string name="kit_edit_named">Edit %1$s</string>
     <string name="kit_saved">Kit disimpan</string>
     <string name="kit_deleted">Kit dihapus</string>
+    <string name="kit_moved">Kit dipindah ke koleksi</string>
+    <string name="wishlist_move">Pindah ke koleksi</string>
+    <string name="wishlist_move_named">Pindahkan %1$s ke koleksi</string>
+    <string name="wishlist_confirm_move">Pindahkan kit</string>
+    <string name="wishlist_move_details">Kit akan masuk ke Backlog. Isi harga jika ingin mencatat pembelian.</string>
+    <string name="wishlist_move_error">Kit gagal dipindah ke koleksi. Coba lagi.</string>
+    <string name="form_shop">Toko (opsional)</string>
     <string name="form_back">Kembali</string>
     <string name="form_close">Tutup</string>
     <string name="form_name">Nama kit *</string>

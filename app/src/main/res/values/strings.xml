@@ -30,6 +30,13 @@
     <string name="kit_edit_named">Edit %1$s</string>
     <string name="kit_saved">Kit saved</string>
     <string name="kit_deleted">Kit deleted</string>
+    <string name="kit_moved">Kit moved to collection</string>
+    <string name="wishlist_move">Move to collection</string>
+    <string name="wishlist_move_named">Move %1$s to collection</string>
+    <string name="wishlist_confirm_move">Move kit</string>
+    <string name="wishlist_move_details">The kit will move to Backlog. Enter the price if you want to record the purchase.</string>
+    <string name="wishlist_move_error">Couldn’t move the kit to your collection. Try again.</string>
+    <string name="form_shop">Store (optional)</string>
     <string name="form_back">Back</string>
     <string name="form_close">Close</string>
     <string name="form_name">Kit name *</string>

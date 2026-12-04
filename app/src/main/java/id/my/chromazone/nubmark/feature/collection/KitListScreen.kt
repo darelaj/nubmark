@@ -74,10 +74,11 @@ internal fun KitListRoute(
     wishlist: Boolean,
     onAdd: () -> Unit,
     onEdit: (Kit) -> Unit,
+    onMove: (Kit) -> Unit = {},
     viewModel: KitListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    KitListScreen(wishlist, state, viewModel::onEvent, onAdd, onEdit)
+    KitListScreen(wishlist, state, viewModel::onEvent, onAdd, onEdit, onMove)
 }
 
 @Composable
@@ -87,6 +88,7 @@ internal fun KitListScreen(
     onEvent: (KitListEvent) -> Unit,
     onAdd: () -> Unit,
     onEdit: (Kit) -> Unit,
+    onMove: (Kit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().imePadding()) {
@@ -121,7 +123,7 @@ internal fun KitListScreen(
                 action = R.string.kit_list_retry,
                 onAction = { onEvent(KitListEvent.Retry) },
             )
-            is KitListState.Ready -> ReadyKitList(wishlist, state, onEvent, onAdd, onEdit)
+            is KitListState.Ready -> ReadyKitList(wishlist, state, onEvent, onAdd, onEdit, onMove)
         }
     }
 }
@@ -133,6 +135,7 @@ private fun ReadyKitList(
     onEvent: (KitListEvent) -> Unit,
     onAdd: () -> Unit,
     onEdit: (Kit) -> Unit,
+    onMove: (Kit) -> Unit,
 ) {
     val data = if (wishlist) state.wishlist else state.owned
     if (data.total == 0) {
@@ -183,7 +186,7 @@ private fun ReadyKitList(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(data.matching, key = { it.id.toString() }) { kit ->
-                        WishlistCard(kit, onEdit = { onEdit(kit) })
+                        WishlistCard(kit, onEdit = { onEdit(kit) }, onMove = { onMove(kit) })
                     }
                 }
             } else {
@@ -331,10 +334,10 @@ private fun CollectionCard(kit: Kit, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun WishlistCard(kit: Kit, onEdit: () -> Unit) {
+private fun WishlistCard(kit: Kit, onEdit: () -> Unit, onMove: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Row(
-            Modifier.padding(12.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -350,8 +353,16 @@ private fun WishlistCard(kit: Kit, onEdit: () -> Unit) {
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                EditKitButton(kit, onEdit)
             }
+            EditKitButton(kit, onEdit)
+        }
+        val moveLabel = stringResource(R.string.wishlist_move_named, kit.name)
+        TextButton(
+            onClick = onMove,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                .heightIn(min = 48.dp).semantics { contentDescription = moveLabel },
+        ) {
+            Text(stringResource(R.string.wishlist_move))
         }
     }
 }
@@ -465,11 +476,11 @@ private fun KitSort.label(): Int = when (this) {
 @Composable
 private fun CollectionEmptyPreview() = NubmarkTheme {
     val empty = DisplayedKits(0, emptyList())
-    KitListScreen(false, KitListState.Ready(empty, empty, ListFilters()), onEvent = {}, onAdd = {}, onEdit = {})
+    KitListScreen(false, KitListState.Ready(empty, empty, ListFilters()), onEvent = {}, onAdd = {}, onEdit = {}, onMove = {})
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun CollectionErrorPreview() = NubmarkTheme {
-    KitListScreen(false, KitListState.Failed, onEvent = {}, onAdd = {}, onEdit = {})
+    KitListScreen(false, KitListState.Failed, onEvent = {}, onAdd = {}, onEdit = {}, onMove = {})
 }
