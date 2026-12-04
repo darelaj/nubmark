@@ -8,6 +8,7 @@ import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.repository.CollectionRepository
+import id.my.chromazone.nubmark.domain.repository.KitEditRecord
 import id.my.chromazone.nubmark.domain.repository.PurchaseExpense
 import id.my.chromazone.nubmark.domain.repository.WishlistPurchaseResult
 import java.util.UUID
@@ -34,6 +35,49 @@ internal class RoomCollectionRepository(private val database: NubmarkDatabase) :
             if (purchase != null) expenses.insert(purchase.toEntity(kit.id))
         }
     }
+
+    override suspend fun findKitForEdit(id: UUID): KitEditRecord? = database.withTransaction {
+        val kit = kits.findById(id) ?: return@withTransaction null
+        val purchase = expenses.findKitPurchase(id)?.let {
+            PurchaseExpense(it.id, it.amount, it.date, it.shop, it.createdAt)
+        }
+        KitEditRecord(kit.toDomain(), purchase)
+    }
+
+    override suspend fun updateKit(kit: Kit, purchase: PurchaseExpense?): Boolean =
+        database.withTransaction {
+            val current = kits.findById(kit.id) ?: return@withTransaction false
+            if (current.status != kit.status) return@withTransaction false
+
+            kits.update(
+                current.copy(
+                    name = kit.name,
+                    grade = kit.grade,
+                    series = kit.series,
+                    scale = kit.scale,
+                    targetPrice = kit.targetPrice,
+                    notes = kit.notes,
+                    updatedAt = maxOf(current.updatedAt, kit.updatedAt),
+                ),
+            )
+            if (current.status != KitStatus.WISHLIST) {
+                val recorded = expenses.findKitPurchase(kit.id)
+                when {
+                    recorded == null && purchase != null -> expenses.insert(purchase.toEntity(kit.id))
+                    recorded != null && purchase == null -> expenses.delete(recorded)
+                    recorded != null && purchase != null -> expenses.update(
+                        recorded.copy(
+                            amount = purchase.amount,
+                            date = purchase.date,
+                            updatedAt = maxOf(recorded.updatedAt, purchase.recordedAt),
+                        ),
+                    )
+                }
+            }
+            true
+        }
+
+    override suspend fun removeKit(id: UUID): Boolean = kits.deleteById(id) > 0
 
     override suspend fun purchaseWishlistKit(
         id: UUID,

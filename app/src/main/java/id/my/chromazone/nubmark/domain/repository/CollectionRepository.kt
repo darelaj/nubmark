@@ -14,6 +14,8 @@ internal data class PurchaseExpense(
 
 internal enum class WishlistPurchaseResult { MOVED, NOT_FOUND, NOT_ON_WISHLIST }
 
+internal data class KitEditRecord(val kit: Kit, val purchase: PurchaseExpense?)
+
 internal interface CollectionRepository {
     fun observeKits(): Flow<List<Kit>>
     suspend fun findKit(id: UUID): Kit?
@@ -21,6 +23,9 @@ internal interface CollectionRepository {
     fun observeTotalSpend(): Flow<Long>
 
     suspend fun addKit(kit: Kit, purchase: PurchaseExpense?)
+    suspend fun findKitForEdit(id: UUID): KitEditRecord?
+    suspend fun updateKit(kit: Kit, purchase: PurchaseExpense?): Boolean
+    suspend fun removeKit(id: UUID): Boolean
 
     // Verify the source status and record the purchase in the same transaction.
     suspend fun purchaseWishlistKit(

@@ -18,7 +18,7 @@ import id.my.chromazone.nubmark.data.repository.RoomCollectionRepository
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
-import id.my.chromazone.nubmark.domain.usecase.NewKit
+import id.my.chromazone.nubmark.domain.usecase.KitInput
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
 import id.my.chromazone.nubmark.feature.collection.KitListViewModel
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
@@ -38,8 +38,8 @@ class KitListTest {
     @Test
     fun ownedKitsAppearFromRoomAndSearchCombinesWithStatus() = withDatabase { database, collection ->
         runBlocking {
-            collection.createKit(NewKit("Backlog Zaku", KitGrade.HG, KitStatus.BACKLOG, scale = "1/144"))
-            collection.createKit(NewKit("Wishlist Zaku", KitGrade.RG, KitStatus.WISHLIST))
+            collection.createKit(KitInput("Backlog Zaku", KitGrade.HG, KitStatus.BACKLOG, scale = "1/144"))
+            collection.createKit(KitInput("Wishlist Zaku", KitGrade.RG, KitStatus.WISHLIST))
             database.kits().insert(
                 KitEntity(
                     id = UUID.randomUUID(),
@@ -72,9 +72,9 @@ class KitListTest {
     @Test
     fun wishlistShowsItsOwnKitsAndSortsByTargetPrice() = withDatabase { _, collection ->
         runBlocking {
-            collection.createKit(NewKit("Owned Test Kit", KitGrade.HG, KitStatus.BACKLOG))
-            collection.createKit(NewKit("Higher Target", KitGrade.MG, KitStatus.WISHLIST, targetPrice = 600_000L))
-            collection.createKit(NewKit("Lower Target", KitGrade.HG, KitStatus.WISHLIST, targetPrice = 200_000L))
+            collection.createKit(KitInput("Owned Test Kit", KitGrade.HG, KitStatus.BACKLOG))
+            collection.createKit(KitInput("Higher Target", KitGrade.MG, KitStatus.WISHLIST, targetPrice = 600_000L))
+            collection.createKit(KitInput("Lower Target", KitGrade.HG, KitStatus.WISHLIST, targetPrice = 200_000L))
         }
         openList(collection, wishlist = true)
         compose.onNodeWithText("Owned Test Kit").assertDoesNotExist()
@@ -88,7 +88,7 @@ class KitListTest {
         val viewModel = KitListViewModel(collection)
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             compose.activity.setContent {
-                NubmarkTheme { KitListRoute(wishlist, onAdd = {}, viewModel = viewModel) }
+                NubmarkTheme { KitListRoute(wishlist, onAdd = {}, onEdit = {}, viewModel = viewModel) }
             }
         }
     }

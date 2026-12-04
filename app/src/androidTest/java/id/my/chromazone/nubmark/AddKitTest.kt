@@ -3,27 +3,35 @@ package id.my.chromazone.nubmark
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.repository.RoomCollectionRepository
+import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
+import id.my.chromazone.nubmark.domain.usecase.KitInput
+import id.my.chromazone.nubmark.domain.usecase.PurchaseDetails
+import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitViewModel
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.time.Clock
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,6 +82,56 @@ class AddKitTest {
                 assertEquals("Universal Century", kit.series)
                 assertEquals(185_000L, useCases.observeKitSpend(kit.id).first())
             }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun editFormLoadsExistingPriceAndRequiresConfirmationToDelete() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java).build()
+        try {
+            val collection = CollectionUseCases(RoomCollectionRepository(database), Clock.systemUTC())
+            val id = runBlocking {
+                collection.createKit(
+                    KitInput("Owned Zaku", KitGrade.HG, KitStatus.BACKLOG, purchase = PurchaseDetails(185_000L)),
+                )
+            }
+            val effect = AtomicReference<AddKitEffect>()
+
+            fun openEditor() {
+                val viewModel = AddKitViewModel(SavedStateHandle(mapOf("wishlist" to false, "kitId" to id.toString())), collection)
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    compose.activity.setContent {
+                        NubmarkTheme { AddKitRoute(onBack = {}, onSaved = effect::set, viewModel = viewModel) }
+                    }
+                }
+            }
+
+            openEditor()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("185000").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription(string(R.string.form_paid_price))
+                .performScrollTo().performTextReplacement("200000")
+            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performClick()
+            compose.waitUntil(timeoutMillis = 5_000) { effect.get() == AddKitEffect.SAVED }
+            assertEquals(200_000L, runBlocking { collection.observeKitSpend(id).first() })
+
+            openEditor()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText(string(R.string.form_delete_kit)).fetchSemanticsNodes().isNotEmpty()
+            }
+            val delete = compose.onNodeWithText(string(R.string.form_delete_kit))
+            delete.performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_cancel)).performClick()
+            assertEquals("Owned Zaku", runBlocking { collection.findKit(id)?.name })
+            delete.performClick()
+            compose.onNodeWithText(string(R.string.form_confirm_delete)).performClick()
+            compose.waitUntil(timeoutMillis = 5_000) { effect.get() == AddKitEffect.DELETED }
+            assertNull(runBlocking { collection.findKit(id) })
+            assertEquals(200_000L, runBlocking { collection.observeTotalSpend().first() })
         } finally {
             database.close()
         }
