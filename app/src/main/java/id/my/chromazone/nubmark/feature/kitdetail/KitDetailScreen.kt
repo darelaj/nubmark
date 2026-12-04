@@ -23,8 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -76,6 +78,7 @@ internal fun KitDetailScreen(
             if (state is KitDetailState.Ready) {
                 TextButton(
                     modifier = Modifier.heightIn(min = 48.dp),
+                    enabled = state.mutation != BuildMutation.SAVING,
                     onClick = { onEdit(state.kit.id) },
                 ) {
                     Text(stringResource(R.string.kit_edit))
@@ -99,15 +102,17 @@ internal fun KitDetailScreen(
                 title = R.string.form_load_error,
                 detail = R.string.kit_detail_error_body,
                 action = R.string.kit_list_retry,
-                onAction = { onEvent(KitDetailEvent.RETRY) },
+                onAction = { onEvent(KitDetailEvent.Retry) },
             )
-            is KitDetailState.Ready -> KitOverview(state.kit)
+            is KitDetailState.Ready -> KitOverview(state, onEvent)
         }
     }
 }
 
 @Composable
-private fun KitOverview(kit: Kit) {
+private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -> Unit) {
+    val kit = state.kit
+    val enabled = state.mutation != BuildMutation.SAVING
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -130,6 +135,15 @@ private fun KitOverview(kit: Kit) {
             }
             KitStatusBadge(kit.status)
         }
+        BuildStatusActions(kit, enabled, onEvent)
+        if (state.mutation == BuildMutation.FAILED) {
+            Text(
+                stringResource(R.string.build_save_error),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         kit.notes?.let { notes ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -139,6 +153,9 @@ private fun KitOverview(kit: Kit) {
                 )
                 Text(notes, style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        if (kit.status != KitStatus.BACKLOG || kit.startedAt != null || state.stages.isNotEmpty()) {
+            BuildChecklist(state.stages, state.progress, kit.status == KitStatus.BUILDING, enabled, onEvent)
         }
     }
 }

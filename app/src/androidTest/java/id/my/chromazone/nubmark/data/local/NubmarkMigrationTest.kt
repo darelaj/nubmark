@@ -1,0 +1,53 @@
+package id.my.chromazone.nubmark.data.local
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class NubmarkMigrationTest {
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        NubmarkDatabase::class.java,
+    )
+
+    @Test
+    fun versionTwoAddsEmptyStagesAndPreservesTheOwnedKitAndItsExpense() {
+        val name = "migration-1-2"
+        val kitId = "00000000-0000-0000-0000-000000000001"
+        val expenseId = "00000000-0000-0000-0000-000000000002"
+        helper.createDatabase(name, 1).use { database ->
+            database.execSQL(
+                "INSERT INTO kits (id, name, grade, status, createdAt, updatedAt) VALUES (?, ?, 'HG', 'BACKLOG', 10, 20)",
+                arrayOf(kitId, "Test kit"),
+            )
+            database.execSQL(
+                "INSERT INTO expenses (id, kitId, category, amount, date, createdAt, updatedAt) VALUES (?, ?, 'KIT', 240000, 10, 10, 20)",
+                arrayOf(expenseId, kitId),
+            )
+        }
+
+        helper.runMigrationsAndValidate(name, 2, true).use { database ->
+            database.query("SELECT name, status FROM kits WHERE id = ?", arrayOf(kitId)).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Test kit", cursor.getString(0))
+                assertEquals("BACKLOG", cursor.getString(1))
+            }
+            database.query("SELECT kitId, amount FROM expenses WHERE id = ?", arrayOf(expenseId)).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(kitId, cursor.getString(0))
+                assertEquals(240_000L, cursor.getLong(1))
+            }
+            database.query("SELECT COUNT(*) FROM build_stages").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
+}

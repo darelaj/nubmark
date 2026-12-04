@@ -265,7 +265,8 @@ filter, and recent kits open the Kit Detail overview.
 The first Kit Detail increment shows the persisted name, grade, scale, series,
 status, and notes in a single overview. The existing edit form updates the
 overview on return. The overview uses the photo placeholder until local photos
-are available. The build checklist, journal, and photo views follow in Phase 2.
+are available. The build checklist is available below the overview.
+The journal and photo views follow in Phase 2.
 
 ### 7.4 Build Progress — Checklist
 
@@ -293,6 +294,11 @@ These stages are a **template, not a mandatory workflow**: not all kits have an 
 **Progress calculation:** `completedStages / totalApplicableStages × 100`, rounded consistently. The percentage must match the checklist. If no applicable stages have been saved, show `0%` rather than a fabricated value.
 
 **Completion behavior:** When all applicable stages are checked, offer **Mark as Completed**. Do not force an automatic status change; users should be able to review their work first.
+
+The checklist starts with the seven localized template stages. Active builds
+can complete, skip, rename, reorder, or remove a stage. Paused and completed
+kits preserve their checklist. The Builds tab and timer follow in their
+respective roadmap tasks.
 
 ### 7.5 Wishlist
 

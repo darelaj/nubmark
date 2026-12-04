@@ -1,6 +1,7 @@
 package id.my.chromazone.nubmark.data.local
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -8,11 +9,17 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import java.util.UUID
 
-@Database(entities = [KitEntity::class, ExpenseEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [KitEntity::class, ExpenseEntity::class, BuildStageEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @TypeConverters(UuidConverters::class)
 internal abstract class NubmarkDatabase : RoomDatabase() {
     abstract fun kits(): KitDao
     abstract fun expenses(): ExpenseDao
+    abstract fun buildStages(): BuildStageDao
 
     companion object {
         fun open(context: Context): NubmarkDatabase =

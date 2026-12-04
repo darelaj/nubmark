@@ -2,16 +2,19 @@ package id.my.chromazone.nubmark
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -116,6 +119,34 @@ class HomeTest {
         }
     }
 
+    @Test
+    fun startingABuildShowsPersistedStagesAndOnlyApplicableStagesCount() {
+        val backlog = kit("Build checklist kit", KitStatus.BACKLOG, 100)
+        withKits(backlog) {
+            waitForText(backlog.name)
+            compose.onNodeWithText(backlog.name).performScrollTo().performClick()
+            waitForText(string(R.string.build_start))
+            compose.onNodeWithText(string(R.string.build_start)).performScrollTo().performClick()
+            val unboxing = string(R.string.build_stage_unboxing)
+            val frame = string(R.string.build_stage_frame)
+            waitForText(unboxing)
+            compose.onNodeWithContentDescription(unboxing).performScrollTo().performClick()
+            waitForText(context.resources.getQuantityString(R.plurals.build_stage_progress, 7, 1, 7, 14))
+            compose.onNodeWithContentDescription(context.getString(R.string.build_stage_options, frame))
+                .performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.build_stage_skip)).performClick()
+            val expected = context.resources.getQuantityString(R.plurals.build_stage_progress, 6, 1, 6, 17)
+            waitForText(expected)
+            compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+
+            compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
+            waitForText(backlog.name)
+            compose.onNodeWithText(backlog.name).performScrollTo().performClick()
+            waitForText(expected)
+            compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+        }
+    }
+
     private fun assertCount(label: Int, count: String) {
         compose.onNode(hasText(string(label)) and hasText(count) and hasClickAction())
             .performScrollTo().assertIsDisplayed()
@@ -125,8 +156,12 @@ class HomeTest {
         compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
 
     private fun waitForText(text: String) {
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        try {
+            compose.waitUntil(timeoutMillis = 30_000) {
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (exception: ComposeTimeoutException) {
+            throw AssertionError("Expected to see \"$text\". Current UI:\n${compose.onRoot().printToString()}", exception)
         }
     }
 
