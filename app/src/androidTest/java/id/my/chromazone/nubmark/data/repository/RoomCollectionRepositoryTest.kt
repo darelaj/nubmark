@@ -11,7 +11,7 @@ import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.repository.PurchaseExpense
 import id.my.chromazone.nubmark.domain.repository.WishlistPurchaseResult
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
-import id.my.chromazone.nubmark.domain.usecase.NewKit
+import id.my.chromazone.nubmark.domain.usecase.KitInput
 import id.my.chromazone.nubmark.domain.usecase.PurchaseDetails
 import java.time.Clock
 import java.time.Instant
@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,7 +38,7 @@ class RoomCollectionRepositoryTest {
     private val repository = RoomCollectionRepository(database)
     private val now = Instant.parse("2026-01-02T03:04:05Z")
     private val collection = CollectionUseCases(repository, Clock.fixed(now, ZoneOffset.UTC))
-    private val wanted = NewKit("  Test kit  ", KitGrade.HG, KitStatus.WISHLIST, targetPrice = 550_000L)
+    private val wanted = KitInput("  Test kit  ", KitGrade.HG, KitStatus.WISHLIST, targetPrice = 550_000L)
 
     @After
     fun closeDatabase() {
@@ -48,7 +49,7 @@ class RoomCollectionRepositoryTest {
     fun creationSeparatesWishlistAndRecordsOnlyActualSpend() = runBlocking {
         val wishlistId = collection.createKit(wanted)
         val ownedId = collection.createKit(
-            NewKit("Already owned", KitGrade.MG, KitStatus.BACKLOG, purchase = PurchaseDetails(400_000L)),
+            KitInput("Already owned", KitGrade.MG, KitStatus.BACKLOG, purchase = PurchaseDetails(400_000L)),
         )
 
         val snapshot = collection.observeCollection().first()
@@ -135,6 +136,69 @@ class RoomCollectionRepositoryTest {
         assertTrue(error is IllegalArgumentException)
         assertEquals(KitStatus.WISHLIST, collection.findKit(id)?.status)
         assertEquals(0L, collection.observeTotalSpend().first())
+    }
+
+    @Test
+    fun editChangesTheSamePurchaseAndKeepsOtherExpenses() = runBlocking {
+        val boughtAt = now.minusSeconds(86_400)
+        val input = KitInput(
+            "Original name", KitGrade.HG, KitStatus.BACKLOG,
+            purchase = PurchaseDetails(400_000L, shop = "Kit shop", purchasedAt = boughtAt),
+        )
+        val kitId = collection.createKit(input)
+        val original = checkNotNull(collection.findKitForEdit(kitId)?.purchase)
+        database.expenses().insert(
+            ExpenseEntity(
+                id = UUID.randomUUID(),
+                kitId = kitId,
+                category = ExpenseCategory.PAINT,
+                amount = 25_000L,
+                date = now.toEpochMilli(),
+                createdAt = now.toEpochMilli(),
+                updatedAt = now.toEpochMilli(),
+            ),
+        )
+
+        val edited = input.copy(name = " Updated name ", purchase = PurchaseDetails(500_000L))
+        assertTrue(collection.editKit(kitId, edited))
+        assertTrue(collection.editKit(kitId, edited))
+        assertEquals("Updated name", collection.findKit(kitId)?.name)
+        assertEquals(original.copy(amount = 500_000L), collection.findKitForEdit(kitId)?.purchase)
+        assertEquals(2, expenseCount())
+        assertEquals(525_000L, collection.observeKitSpend(kitId).first())
+
+        assertTrue(collection.editKit(kitId, edited.copy(purchase = null)))
+        assertNull(collection.findKitForEdit(kitId)?.purchase)
+        assertEquals(25_000L, collection.observeTotalSpend().first())
+        assertEquals(1, expenseCount())
+    }
+
+    @Test
+    fun wishlistEditsCannotOverwriteAnAlreadyPurchasedKit() = runBlocking {
+        val id = collection.createKit(wanted)
+        assertTrue(collection.editKit(id, wanted.copy(targetPrice = 600_000L)))
+        assertEquals(600_000L, collection.findKit(id)?.targetPrice)
+        assertEquals(WishlistPurchaseResult.MOVED, collection.purchaseWishlistKit(id, PurchaseDetails(500_000L)))
+
+        assertFalse(collection.editKit(id, wanted.copy(name = "Stale", targetPrice = 100_000L)))
+        assertEquals("Test kit", collection.findKit(id)?.name)
+        assertEquals(KitStatus.BACKLOG, collection.findKit(id)?.status)
+        assertEquals(500_000L, collection.observeTotalSpend().first())
+    }
+
+    @Test
+    fun removingKitRetainsItsPurchaseAsGeneralSpend() = runBlocking {
+        val id = collection.createKit(
+            KitInput("Owned kit", KitGrade.HG, KitStatus.BACKLOG, purchase = PurchaseDetails(140_000L)),
+        )
+        val purchaseId = checkNotNull(collection.findKitForEdit(id)?.purchase).id
+
+        assertTrue(collection.removeKit(id))
+        assertFalse(collection.removeKit(id))
+        assertNull(collection.findKit(id))
+        val retained = checkNotNull(database.expenses().findById(purchaseId))
+        assertNull(retained.kitId)
+        assertEquals(140_000L, collection.observeTotalSpend().first())
     }
 
     private fun expenseCount(): Int = database.openHelper.readableDatabase

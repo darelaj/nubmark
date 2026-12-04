@@ -1,6 +1,6 @@
 # Nubmark implementation progress
 
-Snapshot recorded on **2026-12-04**, covering implementation on `main` through `bc641ca`.
+Snapshot updated on **2026-12-05**.
 Android is in **Milestone A, Phase 1**. The optional Flask backend has a separate Phase 6 foundation.
 See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md) for the UI contract.
 
@@ -9,10 +9,10 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Area | Implemented behavior | Open work |
 | --- | --- | --- |
 | Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Home, Builds, and Profile are starter screens. DataStore, CI, and release QA are pending. |
-| Add a kit | Add Kit and Add to Wishlist save to Room. The forms accept name, grade, scale, series, notes, and the applicable price. For an owned kit, an optional paid amount creates a purchase expense and may include a purchase date. | Edit and remove flows, photos, and additional Figma fields such as Wishlist priority and store link. |
-| Collection | The grid shows owned kits only, with a photo placeholder, status badges, combined search and status filters, and sorting by recent update, name, or grade. It handles loading, empty, no-results, and read-error states. | Kit Detail, editing, removal, and build status actions. |
-| Wishlist | The list shows wanted kits and target prices. It supports search and sorting by target price. A wishlist kit is excluded from owned totals. | The Move to Collection screen still needs to call the existing purchase use case. |
-| Room and expenses | Room v1 stores kit and expense records with UUIDs and integer rupiah. A purchase can move a kit from Wishlist to Backlog and record its expense in one transaction. A retry cannot charge the same move again. Tests cover persistence across reopen, rollback, totals, and retained expenses when a kit is removed through the DAO. | Edit an existing purchase expense from the edit form, expose the ledger and statistics in the UI, and add migration tests when the schema changes. |
+| Kit forms | Add and edit forms save to Room. Editing loads the current details and purchase data where available. Removing a kit requires confirmation and keeps its linked expenses in spending history. | Photos and additional Figma fields such as Wishlist priority and store link. |
+| Collection | The grid shows owned kits, with a photo placeholder, status badges, combined search and status filters, and sorting by recent update, name, or grade. A card links to its edit form. | Kit Detail and build status actions. |
+| Wishlist | The list shows wanted kits and target prices. Users can search, sort by target price, edit, delete, or move a kit to Backlog. The move form allows an optional actual price, date, and store. | Priority, store links, and photos. |
+| Room and expenses | Room v1 stores kit and expense records with UUIDs and integer rupiah. Changing a paid amount updates the same purchase entry. Clearing an existing price removes that purchase entry. Moving a wishlist item to Backlog records an optional expense in one transaction. | Expose the ledger and statistics in the UI, and add migration tests when the schema changes. |
 | Flask foundation | The application factory registers `GET /api/v1/health`. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP liveness check. | PostgreSQL, migrations, database readiness, accounts, resource APIs, photo storage, and sync. Android works independently of this service. |
 
 The current Android tab order follows the repository requirement to place Wishlist before Builds.
@@ -38,6 +38,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-03 | `98e5f3c` | Added Hilt wiring and the Add Kit and Add to Wishlist forms, with validation and offline saves. |
 | 2026-12-03 | `942f9bc` | Connected Collection and Wishlist screens to Room. Added search, filters and sorting, placeholders, and list states. |
 | 2026-12-03 | `bc641ca` | Merged the Android and shared-skill work through PR #3, preserving the individual task commits. Resolved the branch-naming wording in `AGENTS.md` and deleted the merged feature branches. |
+| 2026-12-05 | `feat(android): add kit editing and removal` | Connected both lists to an edit form and added confirmed removal. Kept existing purchase identities on edits and retained spending history when deleting kits. |
+| 2026-12-05 | `feat(android): move wishlist kits to the collection` | Added the Wishlist purchase form and connected it to the transactional move to Backlog. Users can move a kit without creating an expense or record the actual purchase details. |
 
 ## Recorded verification
 
@@ -50,13 +52,12 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Collection rules, `30d7ced` | Debug build, JVM tests, lint, and 9 emulator tests covering storage and purchase behavior. |
 | Forms, `98e5f3c` | Debug build, JVM tests, lint, and 11 emulator tests, including form validation and a Room save with purchase cost. Checked Add Kit visually in the emulator. |
 | Lists and combined `main`, `942f9bc` and `bc641ca` | Debug build, JVM tests, lint, and 13 emulator tests, including search with status filtering and Wishlist price order. Checked both empty lists visually on the feature branch. The combined branch also passed 8 backend tests, Ruff lint and format, and Compose configuration validation. |
+| Edit, remove, and move kits | `assembleDebug`, `testDebugUnitTest` (1 test), `lintDebug` (0 errors, 29 warnings), and `assembleDebugAndroidTest` passed. Kotlin domain and SQLite v1 smoke checks passed, along with the patch and localized string checks. ADB found no attached device or emulator, so the instrumented Room and Compose tests were compiled and await a device run. |
 
 ## Next implementation tasks
 
-1. Add edit and remove use cases, including updating the same purchase expense when the paid amount changes.
-2. Connect Edit and Delete in the UI with confirmation and clear success or error feedback.
-3. Connect Move to Collection in Wishlist to the existing purchase transaction.
-4. Populate Home from actual owned-kit counts and recently updated records, then continue to Kit Detail, checklist, journal, and photos.
+1. Populate Home from actual owned-kit counts and recently updated records.
+2. Continue to Kit Detail, checklist, journal, and photos.
 
 Build sessions, timer recovery, expense and statistics screens, and ZIP backup and restore remain in later Local MVP phases. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

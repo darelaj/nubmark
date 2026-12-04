@@ -424,12 +424,12 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 1 — Collection + Wishlist
 - [x] Add kit and expense entities, DAOs, and Room persistence tests.
 - [x] Add Room-backed collection reads and spend totals, create-kit and wishlist purchase use cases, and transaction tests.
-- [ ] Add edit/remove use cases and update the existing purchase expense when editing its price.
+- [x] Add edit/remove use cases and update the existing purchase expense when editing its price.
 - [x] Add the Add Kit and Add to Wishlist forms with Room saves and manual grade, scale, and series.
-- [ ] Add edit and delete kit flows.
+- [x] Add edit and delete kit flows, with confirmation and retained spend history on kit removal.
 - [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
 - [x] Show the Room-backed Wishlist list with search and target-price sorting.
-- [ ] Wire the Wishlist purchase → Backlog UI to the existing transaction.
+- [x] Wire the Wishlist purchase → Backlog UI to the existing transaction, with optional price, date, and store.
 - [ ] Home summary with real counts and recently updated items.
 - [ ] Status transitions, confirmations, snackbar/undo where safe.
 
@@ -589,4 +589,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** add edit and remove kit flows, then wire the Wishlist purchase action to the existing transaction. Keep cloud integration in Milestone B.
+**Next actionable step:** populate Home from Room with owned-kit totals and recently updated kits. Keep cloud integration in Milestone B.

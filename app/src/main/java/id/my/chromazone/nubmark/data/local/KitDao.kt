@@ -24,4 +24,7 @@ internal interface KitDao {
 
     @Delete
     suspend fun delete(kit: KitEntity)
+
+    @Query("DELETE FROM kits WHERE id = :id")
+    suspend fun deleteById(id: UUID): Int
 }

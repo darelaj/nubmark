@@ -4,6 +4,7 @@ import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.repository.CollectionRepository
+import id.my.chromazone.nubmark.domain.repository.KitEditRecord
 import id.my.chromazone.nubmark.domain.repository.PurchaseExpense
 import id.my.chromazone.nubmark.domain.repository.WishlistPurchaseResult
 import java.time.Clock
@@ -12,7 +13,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-internal data class NewKit(
+internal data class KitInput(
     val name: String,
     val grade: KitGrade,
     val status: KitStatus,
@@ -46,35 +47,31 @@ internal class CollectionUseCases(
 
     fun observeTotalSpend(): Flow<Long> = repository.observeTotalSpend()
 
-    suspend fun createKit(input: NewKit): UUID {
-        val name = input.name.trim()
-        require(name.isNotEmpty()) { "Kit name is required." }
+    suspend fun createKit(input: KitInput): UUID {
         require(input.status == KitStatus.WISHLIST || input.status == KitStatus.BACKLOG) {
             "New kits must start in Wishlist or Backlog."
         }
-        require(input.purchase == null || input.status == KitStatus.BACKLOG) {
-            "Only an owned kit can have a purchase."
-        }
-        require(input.targetPrice == null || input.status == KitStatus.WISHLIST && input.targetPrice >= 0) {
-            "A target price must be nonnegative and belongs to a wishlist kit."
-        }
-
         val now = clock.millis()
-        val kit = Kit(
-            id = UUID.randomUUID(),
-            name = name,
-            grade = input.grade,
-            status = input.status,
-            scale = input.scale.trimmedOrNull(),
-            series = input.series.trimmedOrNull(),
-            notes = input.notes.trimmedOrNull(),
-            targetPrice = input.targetPrice,
-            createdAt = now,
-            updatedAt = now,
-        )
+        val kit = input.toKit(UUID.randomUUID(), createdAt = now, updatedAt = now)
         repository.addKit(kit, input.purchase?.toExpense(now))
         return kit.id
     }
+
+    suspend fun findKitForEdit(id: UUID): KitEditRecord? = repository.findKitForEdit(id)
+
+    suspend fun editKit(id: UUID, input: KitInput): Boolean {
+        val existing = repository.findKitForEdit(id) ?: return false
+        if (existing.kit.status != input.status) return false
+        val now = clock.millis()
+        val kit = input.toKit(id, createdAt = existing.kit.createdAt, updatedAt = now)
+        val purchase = input.purchase?.let {
+            val date = it.purchasedAt ?: existing.purchase?.date?.let(Instant::ofEpochMilli)
+            it.copy(purchasedAt = date).toExpense(now)
+        }
+        return repository.updateKit(kit, purchase)
+    }
+
+    suspend fun removeKit(id: UUID): Boolean = repository.removeKit(id)
 
     suspend fun purchaseWishlistKit(
         id: UUID,
@@ -83,6 +80,29 @@ internal class CollectionUseCases(
         val now = clock.millis()
         return repository.purchaseWishlistKit(id, now, purchase?.toExpense(now))
     }
+}
+
+private fun KitInput.toKit(id: UUID, createdAt: Long, updatedAt: Long): Kit {
+    val trimmedName = name.trim()
+    require(trimmedName.isNotEmpty()) { "Kit name is required." }
+    require(purchase == null || status != KitStatus.WISHLIST) {
+        "Only an owned kit can have a purchase."
+    }
+    require(targetPrice == null || status == KitStatus.WISHLIST && targetPrice >= 0) {
+        "A target price must be nonnegative and belongs to a wishlist kit."
+    }
+    return Kit(
+        id = id,
+        name = trimmedName,
+        grade = grade,
+        status = status,
+        scale = scale.trimmedOrNull(),
+        series = series.trimmedOrNull(),
+        notes = notes.trimmedOrNull(),
+        targetPrice = targetPrice,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
 }
 
 private fun PurchaseDetails.toExpense(now: Long): PurchaseExpense {

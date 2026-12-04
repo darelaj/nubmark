@@ -16,10 +16,15 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,8 +39,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
+import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 private sealed interface TabRoute {
@@ -47,7 +54,11 @@ private sealed interface TabRoute {
 }
 
 @Serializable
-internal data class AddKitDestination(val wishlist: Boolean)
+internal data class AddKitDestination(
+    val wishlist: Boolean,
+    val kitId: String? = null,
+    val moveToCollection: Boolean = false,
+)
 
 private enum class Tab(
     val route: TabRoute,
@@ -66,6 +77,9 @@ private enum class Tab(
 @Composable
 internal fun NubmarkApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     val currentEntry by navController.currentBackStackEntryAsState()
     val formVisible = currentEntry?.destination?.hasRoute<AddKitDestination>() == true
     val selected = Tab.entries.firstOrNull { tab ->
@@ -74,6 +88,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (!formVisible) {
                 NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
@@ -98,12 +113,19 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
                 KitListRoute(
                     wishlist = false,
                     onAdd = { navController.navigate(AddKitDestination(false)) { launchSingleTop = true } },
+                    onEdit = { navController.navigate(AddKitDestination(false, it.id.toString())) },
                 )
             }
             composable<TabRoute.Wishlist> {
                 KitListRoute(
                     wishlist = true,
                     onAdd = { navController.navigate(AddKitDestination(true)) { launchSingleTop = true } },
+                    onEdit = { navController.navigate(AddKitDestination(true, it.id.toString())) },
+                    onMove = {
+                        navController.navigate(
+                            AddKitDestination(wishlist = true, kitId = it.id.toString(), moveToCollection = true),
+                        )
+                    },
                 )
             }
             composable<TabRoute.Builds> { TabLanding(Tab.Builds) }
@@ -111,7 +133,15 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
             composable<AddKitDestination> {
                 AddKitRoute(
                     onBack = { navController.popBackStack() },
-                    onSaved = { navController.popBackStack() },
+                    onSaved = { effect ->
+                        navController.popBackStack()
+                        val message = when (effect) {
+                            AddKitEffect.SAVED -> R.string.kit_saved
+                            AddKitEffect.DELETED -> R.string.kit_deleted
+                            AddKitEffect.MOVED -> R.string.kit_moved
+                        }
+                        scope.launch { snackbar.showSnackbar(resources.getString(message)) }
+                    },
                 )
             }
         }
