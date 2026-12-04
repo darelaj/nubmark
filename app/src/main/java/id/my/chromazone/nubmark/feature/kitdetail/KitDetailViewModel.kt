@@ -6,54 +6,103 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.my.chromazone.nubmark.core.navigation.KitDetailDestination
+import id.my.chromazone.nubmark.domain.model.BuildStage
+import id.my.chromazone.nubmark.domain.model.BuildTransition
 import id.my.chromazone.nubmark.domain.model.Kit
+import id.my.chromazone.nubmark.domain.model.StageDirection
+import id.my.chromazone.nubmark.domain.model.StageState
+import id.my.chromazone.nubmark.domain.model.buildProgress
+import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 internal sealed interface KitDetailState {
     data object Loading : KitDetailState
     data object Missing : KitDetailState
     data object Failed : KitDetailState
-    data class Ready(val kit: Kit) : KitDetailState
+    data class Ready(
+        val kit: Kit,
+        val stages: List<BuildStage> = emptyList(),
+        val mutation: BuildMutation = BuildMutation.IDLE,
+    ) : KitDetailState {
+        val progress = stages.buildProgress()
+    }
 }
 
-internal enum class KitDetailEvent { RETRY }
+internal enum class BuildMutation { IDLE, SAVING, FAILED }
+
+internal sealed interface KitDetailEvent {
+    data object Retry : KitDetailEvent
+    data class ChangeStatus(val transition: BuildTransition) : KitDetailEvent
+    data class ChangeStageState(val stageId: UUID, val state: StageState) : KitDetailEvent
+    data class RenameStage(val stageId: UUID, val name: String) : KitDetailEvent
+    data class MoveStage(val stageId: UUID, val direction: StageDirection) : KitDetailEvent
+    data class RemoveStage(val stageId: UUID) : KitDetailEvent
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 internal class KitDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     collection: CollectionUseCases,
+    private val builds: BuildUseCases,
 ) : ViewModel() {
     private val id = runCatching {
         UUID.fromString(savedStateHandle.toRoute<KitDetailDestination>().kitId)
     }.getOrNull()
     private val reload = MutableStateFlow(0)
+    private val mutation = MutableStateFlow(BuildMutation.IDLE)
 
-    val state = reload.flatMapLatest {
+    private val content = reload.flatMapLatest {
         if (id == null) return@flatMapLatest flowOf(KitDetailState.Missing)
-        collection.observeOwnedKit(id)
-            .map<Kit?, KitDetailState> { kit ->
-                if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit)
-            }
+        combine<Kit?, List<BuildStage>, KitDetailState>(collection.observeOwnedKit(id), builds.observeStages(id)) { kit, stages ->
+            if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit, stages)
+        }
             .onStart { emit(KitDetailState.Loading) }
             .catch { emit(KitDetailState.Failed) }
+    }
+
+    val state = combine(content, mutation) { detail, operation ->
+        if (detail is KitDetailState.Ready) detail.copy(mutation = operation) else detail
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KitDetailState.Loading)
 
     fun onEvent(event: KitDetailEvent) {
         when (event) {
-            KitDetailEvent.RETRY -> reload.update { it + 1 }
+            KitDetailEvent.Retry -> reload.update { it + 1 }
+            is KitDetailEvent.ChangeStatus -> mutate { builds.transition(it, event.transition) }
+            is KitDetailEvent.ChangeStageState -> mutate { builds.setState(it, event.stageId, event.state) }
+            is KitDetailEvent.RenameStage -> mutate { builds.rename(it, event.stageId, event.name) }
+            is KitDetailEvent.MoveStage -> mutate { builds.move(it, event.stageId, event.direction) }
+            is KitDetailEvent.RemoveStage -> mutate { builds.remove(it, event.stageId) }
+        }
+    }
+
+    private fun mutate(action: suspend (UUID) -> Boolean) {
+        val kitId = id ?: return
+        if (mutation.value == BuildMutation.SAVING) return
+        mutation.value = BuildMutation.SAVING
+        viewModelScope.launch {
+            val success = try {
+                action(kitId)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                false
+            }
+            mutation.value = if (success) BuildMutation.IDLE else BuildMutation.FAILED
         }
     }
 }
