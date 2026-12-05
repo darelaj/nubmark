@@ -2,14 +2,21 @@ package id.my.chromazone.nubmark.core.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -21,9 +28,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -240,35 +251,74 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
 
 @Composable
 private fun NubmarkNavigationBar(selected: Tab, onTabSelected: (Tab) -> Unit) {
+    val tabs = Tab.entries.map { it to stringResource(it.label) }
+    val style = MaterialTheme.typography.labelSmall
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val insets = NavigationBarDefaults.windowInsets
+    val horizontalInsets = insets.getLeft(density, layoutDirection) + insets.getRight(density, layoutDirection)
+    val itemSpacing = 8.dp
     val colors = MaterialTheme.colorScheme
-    NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
-        Tab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == selected,
-                onClick = { onTabSelected(tab) },
-                icon = {
-                    Icon(
-                        painter = painterResource(tab.icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(tab.label),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = colors.primary,
-                    selectedTextColor = colors.primary,
-                    indicatorColor = colors.primaryContainer,
-                    unselectedIconColor = colors.onSurfaceVariant,
-                    unselectedTextColor = colors.onSurfaceVariant,
-                ),
-            )
+
+    BoxWithConstraints {
+        val spacing = itemSpacing * (tabs.size - 1)
+        val availableWidth = with(density) { (maxWidth - spacing).toPx() } - horizontalInsets
+        val widthPerTab = availableWidth / tabs.size
+        val canUseOneRow = tabs.all { (_, label) -> measurer.measure(label, style).size.width <= widthPerTab }
+        NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp, windowInsets = insets) {
+            if (canUseOneRow) {
+                NubmarkNavigationItems(tabs, selected, onTabSelected)
+            } else {
+                Column(Modifier.fillMaxWidth()) {
+                    listOf(tabs.take(3), tabs.drop(3)).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 80.dp),
+                            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                        ) {
+                            NubmarkNavigationItems(row, selected, onTabSelected)
+                        }
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun RowScope.NubmarkNavigationItems(
+    tabs: List<Pair<Tab, String>>,
+    selected: Tab,
+    onTabSelected: (Tab) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    tabs.forEach { (tab, label) ->
+        NavigationBarItem(
+            selected = tab == selected,
+            onClick = { onTabSelected(tab) },
+            icon = {
+                Icon(
+                    painter = painterResource(tab.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+            label = {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = colors.primary,
+                selectedTextColor = colors.primary,
+                indicatorColor = colors.primaryContainer,
+                unselectedIconColor = colors.onSurfaceVariant,
+                unselectedTextColor = colors.onSurfaceVariant,
+            ),
+        )
     }
 }

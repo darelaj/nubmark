@@ -481,6 +481,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 5 — Android local release hardening
 - [ ] Instrumented Room/migration tests, Compose flow tests, performance with 500+ kits.
 - [x] App icon, splash, language resources, privacy copy, and an empty first launch. Verified on the optimized Android 15 release variant.
+- [x] Keep all five tab labels readable on narrow screens at 200% font. Verified the optimized Android 15 build in English and Indonesian.
 - [ ] Android permission audit, QA on supported API levels, release signing hygiene.
 - [ ] Internal/closed Android testing build.
 

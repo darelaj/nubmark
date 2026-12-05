@@ -193,6 +193,8 @@ Use the order shown in the approved mockup:
 5. **Profile** — `person` icon.
 
 Use Material 3 `NavigationBar`. Active items should use blue icon/label styling with a soft blue selection indicator; inactive items use secondary coloring. Never nest two bottom navigation bars on one screen.
+When the localized labels no longer fit in one row, arrange the same five tabs
+in two rows within the bottom navigation bar.
 
 The Android shell follows the tab order above. The current Figma canvas places
 Builds before Wishlist. Android uses the Figma navigation palette and the five
