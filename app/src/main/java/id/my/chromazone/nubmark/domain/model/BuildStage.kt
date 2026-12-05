@@ -21,6 +21,8 @@ internal data class BuildProgress(val done: Int, val applicable: Int) {
         get() = if (applicable == 0) 0 else (100.0 * done / applicable).roundToInt()
 }
 
+internal data class ActiveBuild(val kit: Kit, val progress: BuildProgress)
+
 internal fun List<BuildStage>.buildProgress() = BuildProgress(
     done = count { it.state == StageState.DONE },
     applicable = count { it.state != StageState.SKIPPED },

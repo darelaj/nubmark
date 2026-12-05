@@ -37,11 +37,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.BuildProgressBar
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.label
+import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
@@ -115,7 +117,7 @@ internal fun HomeScreen(
                     onAction = onAdd,
                 )
             } else {
-                HomeDashboard(state.summary, onOpenCollection, onOpenKit)
+                HomeDashboard(state, onOpenCollection, onOpenKit)
             }
         }
     }
@@ -123,10 +125,11 @@ internal fun HomeScreen(
 
 @Composable
 private fun HomeDashboard(
-    summary: HomeSummary,
+    state: HomeState.Ready,
     onOpenCollection: (KitStatus?) -> Unit,
     onOpenKit: (Kit) -> Unit,
 ) {
+    val summary = state.summary
     val colors = MaterialTheme.colorScheme
     val numberFormat = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
     Column(
@@ -182,7 +185,10 @@ private fun HomeDashboard(
                 style = MaterialTheme.typography.titleLarge,
             )
             summary.recentKits.forEach { kit ->
-                key(kit.id) { RecentKitCard(kit, onClick = { onOpenKit(kit) }) }
+                key(kit.id) {
+                    val progress = state.progress[kit.id].takeIf { kit.status == KitStatus.BUILDING }
+                    RecentKitCard(kit, progress, onClick = { onOpenKit(kit) })
+                }
             }
         }
     }
@@ -211,7 +217,7 @@ private fun StatusTile(
 }
 
 @Composable
-private fun RecentKitCard(kit: Kit, onClick: () -> Unit) {
+private fun RecentKitCard(kit: Kit, progress: BuildProgress?, onClick: () -> Unit) {
     OutlinedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -226,6 +232,7 @@ private fun RecentKitCard(kit: Kit, onClick: () -> Unit) {
                 Text(kit.name, style = MaterialTheme.typography.titleMedium)
                 KitMetadata(kit)
                 KitStatusBadge(kit.status)
+                progress?.let { BuildProgressBar(it) }
             }
         }
     }

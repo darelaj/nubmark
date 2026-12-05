@@ -37,6 +37,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.feature.builds.BuildsRoute
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
 import id.my.chromazone.nubmark.feature.home.HomeRoute
 import id.my.chromazone.nubmark.feature.kitdetail.KitDetailRoute
@@ -88,6 +89,13 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
     } ?: Tab.Home
+    val navigateToTab: (TabRoute, Boolean) -> Unit = { route, restore ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = restore
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -95,13 +103,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
         bottomBar = {
             if (!hideNavigationBar) {
                 NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
-                    if (tab != selected) {
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    if (tab != selected) navigateToTab(tab.route, true)
                 })
             }
         },
@@ -115,7 +117,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                 HomeRoute(
                     onAdd = { navController.navigate(AddKitDestination(false)) { launchSingleTop = true } },
                     onOpenCollection = { status ->
-                        navController.navigate(TabRoute.Collection(status?.name)) { launchSingleTop = true }
+                        navigateToTab(TabRoute.Collection(status?.name), false)
                     },
                     onOpenKit = {
                         navController.navigate(KitDetailDestination(it.id.toString())) { launchSingleTop = true }
@@ -143,7 +145,16 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                     },
                 )
             }
-            composable<TabRoute.Builds> { TabLanding(R.string.title_builds, R.string.empty_builds) }
+            composable<TabRoute.Builds> {
+                BuildsRoute(
+                    onOpenCollection = {
+                        navigateToTab(TabRoute.Collection(), false)
+                    },
+                    onOpenKit = {
+                        navController.navigate(KitDetailDestination(it.toString())) { launchSingleTop = true }
+                    },
+                )
+            }
             composable<TabRoute.Profile> { TabLanding(R.string.title_profile, R.string.empty_profile) }
             composable<KitDetailDestination> {
                 KitDetailRoute(

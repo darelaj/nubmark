@@ -1,19 +1,20 @@
 # Nubmark implementation progress
 
 Snapshot updated on **2026-12-05**.
-Android is in **Milestone A, Phase 2**. The optional Flask backend has a separate Phase 6 foundation.
+Android has reached **Milestone A, Phase 3**. The optional Flask backend has a separate Phase 6 foundation.
 See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md) for the UI contract.
 
 ## What works today
 
 | Area | Implemented behavior | Open work |
 | --- | --- | --- |
-| Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Builds and Profile are starter screens. DataStore, CI, and release QA are pending. |
-| Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits show a cover when available and open Kit Detail. | Show active build progress in recent cards. |
+| Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Profile is a starter screen. DataStore, CI, and release QA are pending. |
+| Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits show a cover when available and open Kit Detail. Active kits show saved checklist progress. | Basic statistics and quick access. |
 | Kit forms | Add and edit forms save to Room. Editing loads the current details and purchase data where available. Removing a kit requires confirmation and keeps its linked expenses in spending history. | Additional Figma fields such as Wishlist priority and store link. |
-| Collection | The grid shows owned kits with cover thumbnails, status badges, combined search and status filters, and sorting by recent update, name, or grade. A card opens Kit Detail. | Build progress summaries. |
+| Collection | The grid shows owned kits with cover thumbnails, status badges, checklist progress for active builds, combined search and status filters, and sorting by recent update, name, or grade. A card opens Kit Detail. | Grade filter. |
 | Kit Detail | The detail screen shows the kit's saved metadata and status with Overview, Build Log, Photos, and Notes tabs. Edits update the same screen through Room, and deleting a kit returns to its originating list or Home. Users can start, pause, complete, and reopen owned builds here. | Build-session history and timer entry. |
-| Build checklist | A new build gets seven default stages in Room. Users can mark them done or skipped, rename, reorder, or remove them. Progress follows applicable stages, and pausing or reopening keeps the checklist. | Builds tab and timer entry. |
+| Build checklist | A new build gets seven default stages in Room. Users can mark them done or skipped, rename, reorder, or remove them. Progress follows applicable stages, and pausing or reopening keeps the checklist. | Timer entry. |
+| Builds | Room supplies active builds in order of last update. Each card shows saved checklist progress, a start date when available, and a shortcut to Kit Detail. When the list is empty, users can open Collection. | Timer and sessions. |
 | Build journal | Users can add, edit, and delete dated entries with an optional title or attached kit photos. Room stores the entries per owned kit, newest date first. | |
 | Kit photos | The system picker imports owned-kit images into private storage, normalizes orientation, strips EXIF metadata, and saves a copy up to 1600 px and a thumbnail up to 400 px. Users can select a cover, view photos full-screen, and remove them. Room links journal attachments, and orphaned files are cleaned after kit deletion and on launch. | Photo backup and restore. |
 | Wishlist | The list shows wanted kits and target prices. Users can search, sort by target price, edit, delete, or move a kit to Backlog. The move form allows an optional actual price, date, and store. | Priority, store links, and photos. |
@@ -50,6 +51,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-05 | `feat(android): persist build stages and status changes` | Added the Room v2 migration, an editable stage checklist, calculated progress, and contextual status actions in Kit Detail. |
 | 2026-12-05 | `feat(android): add a dated build journal` | Added Build Log and Notes tabs to Kit Detail and a Room v3 migration for per-kit journal entries. |
 | 2026-12-05 | `feat(android): add a local kit photo gallery` | Added Photo Picker import, private normalized images and thumbnails, covers, journal attachments, and a Room v4 migration. |
+| 2026-12-05 | `feat(android): show active builds and saved stage progress` | Connected the Builds tab to active Room kits and showed consistent checklist progress in Builds, Home, and Collection. |
 
 ## Recorded verification
 
@@ -69,11 +71,12 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Build journal | `assembleDebug`, `testDebugUnitTest` (7 tests), `lintDebug` (0 errors, 32 warnings), and `assembleDebugAndroidTest` passed. The Android 15 emulator passed both Room migrations, both journal repository tests, journal creation and deletion from Kit Detail, and the checklist regression. Host SQLite also verified the generated 2 → 3 SQL preserved existing stages and cascaded journal deletion. |
 | Home and Kit Detail follow-up | Two Android 15 launcher tests passed on the journal branch. They cover saving the first owned kit from a Wishlist-only dashboard, owned counts and recency, the Collection status filter, and opening, editing, and removing a kit from Kit Detail. |
 | Kit photos | `assembleDebug`, `testDebugUnitTest` (7 tests), `lintDebug` (0 errors, 35 warnings), and `assembleDebugAndroidTest` passed. Eight Android 15 tests passed, covering all three migrations, EXIF rotation and location removal, thumbnail sizing, cover and attachment links, failed imports and orphan cleanup, and journal creation and removal from Kit Detail. The gallery test intercepts the picker result to check import and removal from the launcher. A separate smoke check selected a synthetic image through the actual Android Photo Picker, verified the private 880 × 620 JPEG and 400 × 282 thumbnail, and checked that the cover rendered in both Home and Collection. Host SQLite also verified the generated 3 → 4 migration SQL. |
+| Active builds | `assembleDebug`, `testDebugUnitTest` (7 tests), `lintDebug` (0 errors, 35 warnings), and `assembleDebugAndroidTest` passed. Host SQLite verified that the query filters to active kits, omits skipped stages, and includes active kits with no stages. Four Android 15 Room tests and two launcher tests passed. The launcher checks covered opening Collection from an empty Builds tab, shared saved progress across Collection, Home, and Builds, returning to Builds after visiting Collection, opening the saved checklist, and the existing Home status filters and Kit Detail flow. |
 
 ## Next implementation tasks
 
-1. Connect active builds to the Builds tab.
-2. Add the persisted local build timer and sessions.
+1. Add the persisted local build timer and sessions.
+2. Expose the expense ledger and statistics.
 
 Build sessions, timer recovery, expense and statistics screens, and ZIP backup and restore remain in later Local MVP phases. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

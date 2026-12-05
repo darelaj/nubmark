@@ -3,7 +3,9 @@ package id.my.chromazone.nubmark.data.repository
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.data.local.KitEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.BuildTransition
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
@@ -16,6 +18,7 @@ import id.my.chromazone.nubmark.domain.usecase.KitInput
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
@@ -42,6 +45,32 @@ class RoomBuildRepositoryTest {
     @After
     fun close() {
         database.close()
+    }
+
+    @Test
+    fun activeBuildsCountOnlyApplicableStagesAndIncludeKitsWithoutStages() = runBlocking {
+        val active = collection.createKit(owned)
+        val completed = collection.createKit(owned.copy(name = "Completed kit"))
+        collection.createKit(owned.copy(name = "Backlog kit"))
+        collection.createKit(owned.copy(name = "Wishlist kit", status = KitStatus.WISHLIST))
+        assertTrue(builds.observeActiveBuilds().first().isEmpty())
+
+        assertTrue(builds.transition(active, BuildTransition.START, 20))
+        val (done, skipped) = builds.observeStages(active).first()
+        assertTrue(builds.setState(active, done.id, StageState.DONE, 21))
+        assertTrue(builds.setState(active, skipped.id, StageState.SKIPPED, 22))
+        assertTrue(builds.transition(completed, BuildTransition.START, 23))
+        assertTrue(builds.transition(completed, BuildTransition.COMPLETE, 24))
+        val legacy = UUID.randomUUID()
+        database.kits().insert(
+            KitEntity(legacy, "Legacy kit", KitGrade.HG, status = KitStatus.BUILDING, createdAt = 1, updatedAt = 1),
+        )
+
+        val list = builds.observeActiveBuilds().first()
+        assertEquals(listOf(active, legacy), list.map { it.kit.id })
+        assertEquals(listOf(BuildProgress(1, 6), BuildProgress(0, 0)), list.map { it.progress })
+        assertTrue(builds.transition(active, BuildTransition.PAUSE, 25))
+        assertEquals(listOf(legacy), builds.observeActiveBuilds().first().map { it.kit.id })
     }
 
     @Test

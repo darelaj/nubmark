@@ -54,12 +54,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.BuildProgressBar
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitPlaceholder
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.label
+import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
@@ -198,7 +200,8 @@ private fun ReadyKitList(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     items(data.matching, key = { it.id.toString() }) { kit ->
-                        CollectionCard(kit, onOpen = { onKitClick(kit) })
+                        val progress = state.progress[kit.id].takeIf { kit.status == KitStatus.BUILDING }
+                        CollectionCard(kit, progress, onOpen = { onKitClick(kit) })
                     }
                 }
             }
@@ -320,7 +323,7 @@ private fun SortMenu(wishlist: Boolean, onSort: (KitSort) -> Unit) {
 }
 
 @Composable
-private fun CollectionCard(kit: Kit, onOpen: () -> Unit) {
+private fun CollectionCard(kit: Kit, progress: BuildProgress?, onOpen: () -> Unit) {
     OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             KitPhotoImage(
@@ -330,6 +333,7 @@ private fun CollectionCard(kit: Kit, onOpen: () -> Unit) {
             Text(kit.name, style = MaterialTheme.typography.titleMedium)
             KitMetadata(kit)
             KitStatusBadge(kit.status)
+            progress?.let { BuildProgressBar(it) }
         }
     }
 }
