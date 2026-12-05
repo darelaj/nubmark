@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
+import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
@@ -27,12 +28,14 @@ internal enum class KitSort { RECENT, NAME, GRADE, TARGET_PRICE }
 internal data class ListFilters(
     val query: String = "",
     val status: KitStatus? = null,
+    val grade: KitGrade? = null,
     val sort: KitSort = KitSort.RECENT,
 )
 
 internal sealed interface KitListEvent {
     data class Search(val value: String) : KitListEvent
     data class Filter(val status: KitStatus?) : KitListEvent
+    data class FilterGrade(val grade: KitGrade?) : KitListEvent
     data class Sort(val value: KitSort) : KitListEvent
     data object ClearFilters : KitListEvent
     data object Retry : KitListEvent
@@ -58,6 +61,7 @@ private fun List<Kit>.displayedKits(filters: ListFilters, wishlist: Boolean): Di
     val query = filters.query.trim()
     val filtered = filter { kit ->
         (wishlist || filters.status == null || kit.status == filters.status) &&
+            (wishlist || filters.grade == null || kit.grade == filters.grade) &&
             (kit.name.contains(query, ignoreCase = true) ||
                 kit.series?.contains(query, ignoreCase = true) == true)
     }
@@ -103,8 +107,9 @@ internal class KitListViewModel @Inject constructor(
         when (event) {
             is KitListEvent.Search -> filters.update { it.copy(query = event.value) }
             is KitListEvent.Filter -> filters.update { it.copy(status = event.status) }
+            is KitListEvent.FilterGrade -> filters.update { it.copy(grade = event.grade) }
             is KitListEvent.Sort -> filters.update { it.copy(sort = event.value) }
-            KitListEvent.ClearFilters -> filters.update { it.copy(query = "", status = null) }
+            KitListEvent.ClearFilters -> filters.update { it.copy(query = "", status = null, grade = null) }
             KitListEvent.Retry -> reload.update { it + 1 }
         }
     }

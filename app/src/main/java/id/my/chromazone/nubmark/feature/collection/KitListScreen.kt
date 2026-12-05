@@ -47,6 +47,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
+import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
@@ -101,6 +103,9 @@ internal fun KitListScreen(
                 modifier = Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge,
             )
+            if (!wishlist && state is KitListState.Ready && state.owned.total > 0) {
+                GradeMenu(state.filters.grade, onGrade = { onEvent(KitListEvent.FilterGrade(it)) })
+            }
             IconButton(onClick = onAdd) {
                 Icon(
                     painterResource(R.drawable.ic_collection_plus),
@@ -302,6 +307,36 @@ private fun KitFilterChip(label: String, selected: Boolean, onClick: () -> Unit)
         ),
     )
 }
+
+@Composable
+private fun GradeMenu(grade: KitGrade?, onGrade: (KitGrade?) -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val allGrades = stringResource(R.string.kit_list_all_grades)
+    val label = when (grade) {
+        null -> allGrades
+        KitGrade.OTHER -> grade.filterLabel()
+        else -> stringResource(R.string.kit_list_grade, grade.name)
+    }
+    Box {
+        KitFilterChip(label, selected = grade != null, onClick = { expanded = true })
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            (listOf(null) + KitGrade.entries).forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option?.filterLabel() ?: allGrades) },
+                    modifier = Modifier.semantics { selected = grade == option },
+                    onClick = {
+                        onGrade(option)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KitGrade.filterLabel(): String =
+    if (this == KitGrade.OTHER) stringResource(R.string.statistics_other_grade) else name
 
 @Composable
 private fun SortMenu(wishlist: Boolean, onSort: (KitSort) -> Unit) {

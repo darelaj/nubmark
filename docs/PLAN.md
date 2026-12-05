@@ -445,7 +445,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Add edit/remove use cases and update the existing purchase expense when editing its price.
 - [x] Add the Add Kit and Add to Wishlist forms with Room saves and manual grade, scale, and series.
 - [x] Add edit and delete kit flows, with confirmation and retained spend history on kit removal.
-- [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
+- [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status and grade filters, and grade sorting.
 - [x] Show the Room-backed Wishlist list with search and target-price sorting.
 - [x] Wire the Wishlist purchase → Backlog UI to the existing transaction, with optional price, date, and store.
 - [x] Home summary with Room-backed owned totals, status counts, and up to three recently updated owned kits.
