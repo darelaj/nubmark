@@ -30,8 +30,11 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.data.local.BuildSessionEntity
+import id.my.chromazone.nubmark.data.local.ExpenseEntity
 import id.my.chromazone.nubmark.data.local.KitEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import java.io.File
@@ -298,6 +301,53 @@ class HomeTest {
         }
     }
 
+    @Test
+    fun homeAndProfileShowSavedStatisticsWithoutWishlistGrades() {
+        val backlog = kit("Owned HG", KitStatus.BACKLOG, 100)
+        val completed = kit("Owned MG", KitStatus.COMPLETED, 200).copy(grade = KitGrade.MG, completedAt = 200)
+        val wishlist = kit("Wanted PG", KitStatus.WISHLIST, 300).copy(grade = KitGrade.PG)
+        val expenseId = UUID.randomUUID()
+        val locale = context.resources.configuration.locales[0]
+        val money = NumberFormat.getCurrencyInstance(locale).apply {
+            currency = Currency.getInstance("IDR")
+            maximumFractionDigits = 0
+            minimumFractionDigits = 0
+        }.format(175_000)
+        val time = context.getString(R.string.timer_duration, 0, 45, 0)
+        try {
+            withKits(backlog, completed, wishlist, seed = { database ->
+                database.expenses().insert(ExpenseEntity(expenseId, null, ExpenseCategory.TOOL, 175_000, 1, createdAt = 1, updatedAt = 1))
+                database.buildSessions().insert(
+                    BuildSessionEntity(UUID.randomUUID(), completed.id, 100, 2_700_100, 2_700_000, createdAt = 200, updatedAt = 200),
+                )
+            }) {
+                waitForText(string(R.string.home_statistics_heading))
+                assertCount(R.string.home_total_kits, "2")
+                compose.onNodeWithText(time).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(money).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(string(R.string.home_open_statistics)).performScrollTo().performClick()
+                waitForText(string(R.string.statistics_grade))
+                compose.onNodeWithText("HG").performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("MG").performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("PG").assertDoesNotExist()
+                compose.onNodeWithText(time).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
+
+                compose.onNodeWithText(string(R.string.tab_profile)).performClick()
+                compose.onNodeWithText(string(R.string.statistics_title)).performClick()
+                waitForText(string(R.string.statistics_activity))
+                compose.onNodeWithText(money).performScrollTo().assertIsDisplayed()
+            }
+        } finally {
+            val database = NubmarkDatabase.open(context)
+            try {
+                runBlocking { database.expenses().findById(expenseId)?.let { database.expenses().delete(it) } }
+            } finally {
+                database.close()
+            }
+        }
+    }
+
     private fun saveExpense(amount: String, shop: String, category: Int) {
         compose.onNodeWithText(string(R.string.expense_add)).performScrollTo().performClick()
         compose.onNodeWithText(string(category)).performScrollTo().performClick()
@@ -402,11 +452,19 @@ class HomeTest {
         updatedAt = updatedAt,
     )
 
-    private fun withKits(vararg kits: KitEntity, cleanupName: String? = null, action: () -> Unit) {
+    private fun withKits(
+        vararg kits: KitEntity,
+        cleanupName: String? = null,
+        seed: suspend (NubmarkDatabase) -> Unit = {},
+        action: () -> Unit,
+    ) {
         // Launch the normal activity against its Room database on a fresh debug installation.
         val database = NubmarkDatabase.open(context)
         try {
-            runBlocking { kits.forEach { database.kits().insert(it) } }
+            runBlocking {
+                kits.forEach { database.kits().insert(it) }
+                seed(database)
+            }
             ActivityScenario.launch(MainActivity::class.java).use { action() }
         } finally {
             try {

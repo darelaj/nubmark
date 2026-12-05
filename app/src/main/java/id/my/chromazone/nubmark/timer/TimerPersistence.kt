@@ -11,5 +11,6 @@ internal interface TimerStateStore {
 
 internal interface BuildSessionRepository {
     fun observeSessions(kitId: UUID): Flow<List<BuildSession>>
+    fun observeDurations(): Flow<List<Long>>
     suspend fun save(session: BuildSession, completeKit: Boolean): Boolean
 }

@@ -55,7 +55,6 @@ import id.my.chromazone.nubmark.domain.model.Expense
 import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.usecase.ExpenseLedger
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
-import java.math.BigInteger
 import java.util.UUID
 
 @Composable
@@ -180,7 +179,7 @@ private fun ExpenseRow(entry: Expense, showKit: Boolean, onEdit: () -> Unit, onR
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(stringResource(entry.category.label()), style = MaterialTheme.typography.titleMedium)
-            Text(formatRupiah(BigInteger.valueOf(entry.amount)), style = MaterialTheme.typography.titleLarge)
+            Text(formatRupiah(entry.amount), style = MaterialTheme.typography.titleLarge)
             Text(localizedPurchaseDate(entry.date), style = MaterialTheme.typography.bodySmall)
             if (showKit) entry.kitName?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             entry.shop?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

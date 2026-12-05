@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.home
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,9 @@ import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.StatisticsValue
+import id.my.chromazone.nubmark.core.ui.formatBuildDuration
+import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
@@ -49,21 +53,30 @@ import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.domain.usecase.HomeSummary
+import id.my.chromazone.nubmark.domain.usecase.StatisticsTotals
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.text.NumberFormat
 import java.util.UUID
 
 private val summaryStatuses = listOf(KitStatus.BACKLOG, KitStatus.BUILDING, KitStatus.COMPLETED)
 
+internal enum class HomeShortcut(@get:StringRes val label: Int, @get:DrawableRes val icon: Int) {
+    COLLECTION(R.string.home_open_collection, R.drawable.ic_nav_collection),
+    WISHLIST(R.string.home_open_wishlist, R.drawable.ic_nav_wishlist),
+    BUILDS(R.string.home_open_builds, R.drawable.ic_nav_builds),
+    STATISTICS(R.string.home_open_statistics, R.drawable.ic_collection_info),
+}
+
 @Composable
 internal fun HomeRoute(
     onAdd: () -> Unit,
     onOpenCollection: (KitStatus?) -> Unit,
     onOpenKit: (Kit) -> Unit,
+    onShortcut: (HomeShortcut) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state, viewModel::onEvent, onAdd, onOpenCollection, onOpenKit)
+    HomeScreen(state, viewModel::onEvent, onAdd, onOpenCollection, onOpenKit, onShortcut = onShortcut)
 }
 
 @Composable
@@ -74,6 +87,7 @@ internal fun HomeScreen(
     onOpenCollection: (KitStatus?) -> Unit,
     onOpenKit: (Kit) -> Unit,
     modifier: Modifier = Modifier,
+    onShortcut: (HomeShortcut) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         Row(
@@ -117,7 +131,7 @@ internal fun HomeScreen(
                     onAction = onAdd,
                 )
             } else {
-                HomeDashboard(state, onOpenCollection, onOpenKit)
+                HomeDashboard(state, onOpenCollection, onOpenKit, onShortcut)
             }
         }
     }
@@ -128,6 +142,7 @@ private fun HomeDashboard(
     state: HomeState.Ready,
     onOpenCollection: (KitStatus?) -> Unit,
     onOpenKit: (Kit) -> Unit,
+    onShortcut: (HomeShortcut) -> Unit,
 ) {
     val summary = state.summary
     val colors = MaterialTheme.colorScheme
@@ -178,6 +193,9 @@ private fun HomeDashboard(
             }
         }
 
+        state.statistics?.let { HomeTotals(it) }
+        HomeShortcuts(onShortcut)
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.sort_recent),
@@ -188,6 +206,53 @@ private fun HomeDashboard(
                 key(kit.id) {
                     val progress = state.progress[kit.id].takeIf { kit.status == KitStatus.BUILDING }
                     RecentKitCard(kit, progress, onClick = { onOpenKit(kit) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTotals(totals: StatisticsTotals) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.home_statistics_heading),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatisticsValue(stringResource(R.string.statistics_time), formatBuildDuration(totals.durationMs))
+                StatisticsValue(stringResource(R.string.expense_total), formatRupiah(totals.spending))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.home_shortcuts),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2,
+        ) {
+            HomeShortcut.entries.forEach { shortcut ->
+                OutlinedCard(onClick = { onShortcut(shortcut) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Row(
+                        Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(painterResource(shortcut.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                        Text(stringResource(shortcut.label), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }
@@ -257,7 +322,7 @@ private fun HomeDashboardPreview() = NubmarkTheme {
         updatedAt = 0,
     )
     val summary = HomeSummary(1, mapOf(kit.status to 1), listOf(kit))
-    HomeScreen(HomeState.Ready(summary), {}, {}, {}, {})
+    HomeScreen(HomeState.Ready(summary, statistics = StatisticsTotals()), {}, {}, {}, {})
 }
 
 @Preview(showBackground = true)
