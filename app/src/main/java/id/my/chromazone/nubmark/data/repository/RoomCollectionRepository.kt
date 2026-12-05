@@ -118,6 +118,7 @@ private fun KitEntity.toDomain() = Kit(
     completedAt = completedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    coverPhotoId = coverPhotoId,
 )
 
 private fun Kit.toEntity() = KitEntity(
@@ -134,6 +135,7 @@ private fun Kit.toEntity() = KitEntity(
     completedAt = completedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    coverPhotoId = coverPhotoId,
 )
 
 private fun PurchaseExpense.toEntity(kitId: UUID) = ExpenseEntity(

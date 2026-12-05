@@ -1,5 +1,13 @@
 package id.my.chromazone.nubmark
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -18,14 +26,17 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import id.my.chromazone.nubmark.data.local.KitEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -175,6 +186,46 @@ class HomeTest {
             compose.onNodeWithText(string(R.string.form_confirm_delete)).performClick()
             waitForText(string(R.string.journal_empty))
             compose.onNode(entry).assertDoesNotExist()
+        }
+    }
+
+    @SdkSuppress(minSdkVersion = 33)
+    @Test
+    fun photosTabImportsThePickersResultAndRemovesTheCover() {
+        val kit = kit("Photo gallery kit", KitStatus.BACKLOG, 100)
+        val fixture = File.createTempFile("picker-photo", ".jpg", context.cacheDir)
+        val bitmap = Bitmap.createBitmap(48, 32, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.BLUE)
+            fixture.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 96, it)) }
+        } finally {
+            bitmap.recycle()
+        }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = instrumentation.addMonitor(
+            IntentFilter(MediaStore.ACTION_PICK_IMAGES).apply { addDataType("image/*") },
+            Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(fixture))),
+            true,
+        )
+
+        try {
+            withKits(kit) {
+                waitForText(kit.name)
+                compose.onNodeWithText(kit.name).performScrollTo().performClick()
+                waitForText(string(R.string.kit_detail_photos))
+                compose.onNodeWithText(string(R.string.kit_detail_photos)).performScrollTo().performClick()
+                waitForText(string(R.string.photo_add))
+                compose.onNodeWithText(string(R.string.photo_add)).performScrollTo().performClick()
+                compose.onNodeWithText(string(R.string.photo_type_box)).performClick()
+                waitForText(string(R.string.photo_cover))
+                assertEquals(1, monitor.hits)
+                compose.onNodeWithText(string(R.string.photo_remove)).performScrollTo().performClick()
+                compose.onNodeWithText(string(R.string.form_confirm_delete)).performClick()
+                waitForText(string(R.string.photo_empty))
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            fixture.delete()
         }
     }
 

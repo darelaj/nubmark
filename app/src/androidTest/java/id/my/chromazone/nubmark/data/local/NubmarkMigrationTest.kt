@@ -78,4 +78,35 @@ class NubmarkMigrationTest {
             }
         }
     }
+
+    @Test
+    fun versionFourAddsPhotosAndACoverReferenceWithoutChangingTheJournal() {
+        val name = "migration-3-4"
+        val kitId = "00000000-0000-0000-0000-000000000001"
+        val entryId = "00000000-0000-0000-0000-000000000002"
+        helper.createDatabase(name, 3).use { database ->
+            database.execSQL(
+                "INSERT INTO kits (id, name, grade, status, createdAt, updatedAt) VALUES (?, 'Test kit', 'HG', 'BACKLOG', 10, 20)",
+                arrayOf(kitId),
+            )
+            database.execSQL(
+                "INSERT INTO build_logs (id, kitId, loggedAt, body, createdAt, updatedAt) VALUES (?, ?, 10, 'Test note', 10, 20)",
+                arrayOf(entryId, kitId),
+            )
+        }
+        helper.runMigrationsAndValidate(name, 4, true).use { database ->
+            database.query("SELECT coverPhotoId FROM kits WHERE id = ?", arrayOf(kitId)).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertTrue(cursor.isNull(0))
+            }
+            database.query("SELECT body FROM build_logs WHERE id = ?", arrayOf(entryId)).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Test note", cursor.getString(0))
+            }
+            database.query("SELECT COUNT(*) FROM kit_photos").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
 }

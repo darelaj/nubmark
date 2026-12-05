@@ -1,21 +1,27 @@
 package id.my.chromazone.nubmark.feature.kitdetail
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import id.my.chromazone.nubmark.core.navigation.KitDetailDestination
 import id.my.chromazone.nubmark.domain.model.BuildLogEntry
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition
 import id.my.chromazone.nubmark.domain.model.Kit
+import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.StageDirection
 import id.my.chromazone.nubmark.domain.model.StageState
 import id.my.chromazone.nubmark.domain.model.buildProgress
+import id.my.chromazone.nubmark.domain.repository.PhotoSource
 import id.my.chromazone.nubmark.domain.usecase.BuildLogUseCases
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
+import id.my.chromazone.nubmark.domain.usecase.KitPhotoUseCases
+import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -40,13 +46,15 @@ internal sealed interface KitDetailState {
         val kit: Kit,
         val stages: List<BuildStage> = emptyList(),
         val entries: List<BuildLogEntry> = emptyList(),
-        val mutation: BuildMutation = BuildMutation.IDLE,
+        val photos: List<KitPhoto> = emptyList(),
+        val mutation: DetailMutation = DetailMutation.IDLE,
+        val photoMutation: DetailMutation = DetailMutation.IDLE,
     ) : KitDetailState {
         val progress = stages.buildProgress()
     }
 }
 
-internal enum class BuildMutation { IDLE, SAVING, FAILED }
+internal enum class DetailMutation { IDLE, SAVING, FAILED }
 
 internal sealed interface KitDetailEvent {
     data object Retry : KitDetailEvent
@@ -64,30 +72,38 @@ internal class KitDetailViewModel @Inject constructor(
     collection: CollectionUseCases,
     private val builds: BuildUseCases,
     private val journal: BuildLogUseCases,
+    private val photos: KitPhotoUseCases,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val id = runCatching {
         UUID.fromString(savedStateHandle.toRoute<KitDetailDestination>().kitId)
     }.getOrNull()
     private val reload = MutableStateFlow(0)
-    private val mutation = MutableStateFlow(BuildMutation.IDLE)
+    private val mutation = MutableStateFlow(DetailMutation.IDLE)
+    private val photoMutation = MutableStateFlow(DetailMutation.IDLE)
     private val editor = MutableStateFlow<JournalEditor?>(null)
     val journalEditor = editor.asStateFlow()
 
     private val content = reload.flatMapLatest {
         if (id == null) return@flatMapLatest flowOf(KitDetailState.Missing)
-        combine<Kit?, List<BuildStage>, List<BuildLogEntry>, KitDetailState>(
+        combine<Kit?, List<BuildStage>, List<BuildLogEntry>, List<KitPhoto>, KitDetailState>(
             collection.observeOwnedKit(id),
             builds.observeStages(id),
             journal.observe(id),
-        ) { kit, stages, entries ->
-            if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit, stages, entries)
+            photos.observe(id),
+        ) { kit, stages, entries, gallery ->
+            if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit, stages, entries, gallery)
         }
             .onStart { emit(KitDetailState.Loading) }
             .catch { emit(KitDetailState.Failed) }
     }
 
-    val state = combine(content, mutation) { detail, operation ->
-        if (detail is KitDetailState.Ready) detail.copy(mutation = operation) else detail
+    val state = combine(content, mutation, photoMutation) { detail, operation, mediaOperation ->
+        if (detail is KitDetailState.Ready) {
+            detail.copy(mutation = operation, photoMutation = mediaOperation)
+        } else {
+            detail
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KitDetailState.Loading)
 
     fun onEvent(event: KitDetailEvent) {
@@ -121,6 +137,24 @@ internal class KitDetailViewModel @Inject constructor(
         }
     }
 
+    fun onPhotoEvent(event: KitPhotoEvent) {
+        val kitId = id ?: return
+        if (photoMutation.value == DetailMutation.SAVING) return
+        photoMutation.value = DetailMutation.SAVING
+        viewModelScope.launch {
+            val success = attemptWrite {
+                when (event) {
+                    is KitPhotoEvent.Import -> photos.importPhoto(kitId, event.type, event.entryId, PhotoSource {
+                        context.contentResolver.openInputStream(event.uri) ?: throw IOException("Could not open photo.")
+                    })
+                    is KitPhotoEvent.UseAsCover -> photos.setCover(kitId, event.photoId)
+                    is KitPhotoEvent.Remove -> photos.remove(kitId, event.photoId)
+                }
+            }
+            photoMutation.value = if (success) DetailMutation.IDLE else DetailMutation.FAILED
+        }
+    }
+
     private fun changeJournal(action: suspend (UUID, JournalEditor) -> Boolean) {
         val kitId = id ?: return
         val draft = editor.value ?: return
@@ -132,10 +166,10 @@ internal class KitDetailViewModel @Inject constructor(
 
     private fun mutate(action: suspend (UUID) -> Boolean) {
         val kitId = id ?: return
-        if (mutation.value == BuildMutation.SAVING) return
-        mutation.value = BuildMutation.SAVING
+        if (mutation.value == DetailMutation.SAVING) return
+        mutation.value = DetailMutation.SAVING
         viewModelScope.launch {
-            mutation.value = if (attemptWrite { action(kitId) }) BuildMutation.IDLE else BuildMutation.FAILED
+            mutation.value = if (attemptWrite { action(kitId) }) DetailMutation.IDLE else DetailMutation.FAILED
         }
     }
 
