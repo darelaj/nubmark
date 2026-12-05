@@ -55,12 +55,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitMetadata
+import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitPlaceholder
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.text.NumberFormat
 
@@ -321,7 +323,10 @@ private fun SortMenu(wishlist: Boolean, onSort: (KitSort) -> Unit) {
 private fun CollectionCard(kit: Kit, onOpen: () -> Unit) {
     OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            KitPlaceholder(Modifier.fillMaxWidth().height(100.dp))
+            KitPhotoImage(
+                kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) },
+                Modifier.fillMaxWidth().height(100.dp),
+            )
             Text(kit.name, style = MaterialTheme.typography.titleMedium)
             KitMetadata(kit)
             KitStatusBadge(kit.status)

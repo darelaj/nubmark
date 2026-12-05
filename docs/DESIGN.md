@@ -262,11 +262,11 @@ filter, and recent kits open the Kit Detail overview.
 
 **Interactions:** Edit kit data, change status, and open photos in full screen. Prefer bottom sheets for lightweight actions instead of stacking dialogs.
 
-Kit Detail shows the persisted name, grade, scale, series, and status above the
-Overview, Build Log, and Notes tabs. The overview contains the build checklist.
-Build Log shows dated entries with optional titles, and Notes shows the kit's
-free-form notes from Edit Kit. The hero uses the photo placeholder until the
-photo gallery lands.
+Kit Detail shows the persisted name, grade, scale, series, and status above
+Overview, Build Log, Photos, and Notes. The overview contains the build
+checklist. Build Log shows dated entries and their attached photos. The
+swipeable hero starts on the kit's cover, with a placeholder for kits without
+photos. The cover also appears on the kit's Home and Collection cards.
 
 ### 7.4 Build Progress — Checklist
 

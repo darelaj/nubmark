@@ -2,16 +2,24 @@ package id.my.chromazone.nubmark
 
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import id.my.chromazone.nubmark.core.navigation.NubmarkApp
+import id.my.chromazone.nubmark.domain.usecase.KitPhotoUseCases
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject internal lateinit var photos: KitPhotoUseCases
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -20,7 +28,20 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             NubmarkTheme {
-                NubmarkApp()
+                NubmarkApp(onKitDeleted = ::cleanPhotoFiles)
+            }
+        }
+        cleanPhotoFiles()
+    }
+
+    private fun cleanPhotoFiles() {
+        lifecycleScope.launch {
+            try {
+                photos.cleanOrphans()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("NubmarkPhotos", "Photo cleanup can retry on the next launch.", exception)
             }
         }
     }

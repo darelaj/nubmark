@@ -1,17 +1,20 @@
 package id.my.chromazone.nubmark.feature.kitdetail
 
 import androidx.annotation.StringRes
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,11 +43,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitMetadata
-import id.my.chromazone.nubmark.core.ui.KitPlaceholder
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
+import id.my.chromazone.nubmark.domain.model.KitPhoto
+import id.my.chromazone.nubmark.domain.model.KitPhotoType
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.util.UUID
@@ -57,6 +61,15 @@ internal fun KitDetailRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val editor by viewModel.journalEditor.collectAsStateWithLifecycle()
+    var choosingType by rememberSaveable { mutableStateOf(false) }
+    var entryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoType by rememberSaveable { mutableStateOf(KitPhotoType.WIP) }
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null) {
+            viewModel.onPhotoEvent(KitPhotoEvent.Import(uri, photoType, entryId?.let(UUID::fromString)))
+        }
+        entryId = null
+    }
     KitDetailScreen(
         state = state,
         onEvent = viewModel::onEvent,
@@ -64,7 +77,25 @@ internal fun KitDetailRoute(
         onEdit = onEdit,
         journalEditor = editor,
         onJournalEvent = viewModel::onJournalEvent,
+        onPickPhoto = { target ->
+            entryId = target?.toString()
+            choosingType = true
+        },
+        onPhotoEvent = viewModel::onPhotoEvent,
     )
+    if (choosingType) {
+        PhotoTypeDialog(
+            onDismiss = {
+                choosingType = false
+                entryId = null
+            },
+            onSelect = { type ->
+                photoType = type
+                choosingType = false
+                picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+            },
+        )
+    }
 }
 
 @Composable
@@ -76,6 +107,8 @@ internal fun KitDetailScreen(
     modifier: Modifier = Modifier,
     journalEditor: JournalEditor? = null,
     onJournalEvent: (JournalEvent) -> Unit = {},
+    onPickPhoto: (UUID?) -> Unit = {},
+    onPhotoEvent: (KitPhotoEvent) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
         Row(
@@ -94,7 +127,7 @@ internal fun KitDetailScreen(
             if (state is KitDetailState.Ready) {
                 TextButton(
                     modifier = Modifier.heightIn(min = 48.dp),
-                    enabled = state.mutation != BuildMutation.SAVING,
+                    enabled = state.mutation != DetailMutation.SAVING && state.photoMutation != DetailMutation.SAVING,
                     onClick = { onEdit(state.kit.id) },
                 ) {
                     Text(stringResource(R.string.kit_edit))
@@ -121,7 +154,7 @@ internal fun KitDetailScreen(
                 onAction = { onEvent(KitDetailEvent.Retry) },
             )
             is KitDetailState.Ready -> {
-                KitDetailContent(state, onEvent, onJournalEvent)
+                KitDetailContent(state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent)
                 journalEditor?.let { JournalEditorDialog(it, onJournalEvent) }
             }
         }
@@ -131,6 +164,7 @@ internal fun KitDetailScreen(
 private enum class KitDetailTab(@get:StringRes val label: Int) {
     OVERVIEW(R.string.kit_detail_overview),
     JOURNAL(R.string.kit_detail_journal),
+    PHOTOS(R.string.kit_detail_photos),
     NOTES(R.string.kit_detail_notes),
 }
 
@@ -139,14 +173,20 @@ private fun KitDetailContent(
     state: KitDetailState.Ready,
     onEvent: (KitDetailEvent) -> Unit,
     onJournalEvent: (JournalEvent) -> Unit,
+    onPickPhoto: (UUID?) -> Unit,
+    onPhotoEvent: (KitPhotoEvent) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(KitDetailTab.OVERVIEW) }
+    var viewingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    var removingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    val enabled = state.photoMutation != DetailMutation.SAVING
+    val openPhoto: (KitPhoto) -> Unit = { viewingPhoto = it.id.toString() }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "kitHeader") { KitDetailHeader(state.kit) }
+        item(key = "kitHeader") { KitDetailHeader(state.kit, state.photos, openPhoto) }
         item(key = "detailTabs") {
             SecondaryTabRow(selectedTabIndex = tab.ordinal) {
                 KitDetailTab.entries.forEach { option ->
@@ -158,9 +198,31 @@ private fun KitDetailContent(
                 }
             }
         }
+        if (state.photoMutation != DetailMutation.IDLE) {
+            item(key = "photoStatus") {
+                val saving = state.photoMutation == DetailMutation.SAVING
+                Text(
+                    stringResource(if (saving) R.string.photo_saving else R.string.photo_error),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = if (saving) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
         when (tab) {
             KitDetailTab.OVERVIEW -> item(key = "kitOverview") { KitOverview(state, onEvent) }
-            KitDetailTab.JOURNAL -> buildJournal(state.entries, onJournalEvent)
+            KitDetailTab.JOURNAL -> buildJournal(
+                state.entries, state.photos.groupBy { it.entryId }, enabled, onJournalEvent, onPickPhoto, openPhoto,
+            )
+            KitDetailTab.PHOTOS -> kitPhotoGallery(
+                photos = state.photos,
+                coverId = state.kit.coverPhotoId,
+                enabled = enabled,
+                onAdd = { onPickPhoto(null) },
+                onOpen = openPhoto,
+                onCover = { onPhotoEvent(KitPhotoEvent.UseAsCover(it.id)) },
+                onRemove = { removingPhoto = it.id.toString() },
+            )
             KitDetailTab.NOTES -> item(key = "kitNotes") {
                 Text(
                     state.kit.notes ?: stringResource(R.string.kit_detail_notes_empty),
@@ -169,14 +231,34 @@ private fun KitDetailContent(
             }
         }
     }
+    state.photos.firstOrNull { it.id.toString() == viewingPhoto }?.let { photo ->
+        FullKitPhoto(photo, onClose = { viewingPhoto = null })
+    }
+    state.photos.firstOrNull { it.id.toString() == removingPhoto }?.let { photo ->
+        AlertDialog(
+            onDismissRequest = { removingPhoto = null },
+            title = { Text(stringResource(R.string.photo_remove_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    removingPhoto = null
+                    onPhotoEvent(KitPhotoEvent.Remove(photo.id))
+                }) {
+                    Text(stringResource(R.string.form_confirm_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { removingPhoto = null }) { Text(stringResource(R.string.form_cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
-private fun KitDetailHeader(kit: Kit) {
+private fun KitDetailHeader(kit: Kit, photos: List<KitPhoto>, onOpenPhoto: (KitPhoto) -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        KitPlaceholder(Modifier.fillMaxWidth().aspectRatio(4f / 3f))
+        KitPhotoHero(photos, kit.coverPhotoId, onOpenPhoto)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 kit.name,
@@ -199,10 +281,10 @@ private fun KitDetailHeader(kit: Kit) {
 @Composable
 private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -> Unit) {
     val kit = state.kit
-    val enabled = state.mutation != BuildMutation.SAVING
+    val enabled = state.mutation != DetailMutation.SAVING
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         BuildStatusActions(kit, enabled, onEvent)
-        if (state.mutation == BuildMutation.FAILED) {
+        if (state.mutation == DetailMutation.FAILED) {
             Text(
                 stringResource(R.string.build_save_error),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

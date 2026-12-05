@@ -76,7 +76,7 @@ private enum class Tab(
 }
 
 @Composable
-internal fun NubmarkApp(modifier: Modifier = Modifier) {
+internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit = {}) {
     val navController = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -159,6 +159,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier) {
                             navController.previousBackStackEntry?.destination?.hasRoute<KitDetailDestination>() == true
                         navController.popBackStack()
                         if (deletedFromDetail) navController.popBackStack()
+                        if (effect == AddKitEffect.DELETED) onKitDeleted()
                         val message = when (effect) {
                             AddKitEffect.SAVED -> R.string.kit_saved
                             AddKitEffect.DELETED -> R.string.kit_deleted

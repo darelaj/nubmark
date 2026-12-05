@@ -25,4 +25,5 @@ internal data class KitEntity(
     val completedAt: Long? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    val coverPhotoId: UUID? = null,
 )

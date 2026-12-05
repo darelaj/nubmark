@@ -2,8 +2,11 @@ package id.my.chromazone.nubmark.feature.kitdetail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -33,14 +36,24 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.domain.model.BuildLogEntry
+import id.my.chromazone.nubmark.domain.model.KitPhoto
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.UUID
 
-internal fun LazyListScope.buildJournal(entries: List<BuildLogEntry>, onEvent: (JournalEvent) -> Unit) {
+internal fun LazyListScope.buildJournal(
+    entries: List<BuildLogEntry>,
+    photos: Map<UUID?, List<KitPhoto>>,
+    photoActionsEnabled: Boolean,
+    onEvent: (JournalEvent) -> Unit,
+    onPickPhoto: (UUID?) -> Unit,
+    onOpenPhoto: (KitPhoto) -> Unit,
+) {
     item(key = "journalActions") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { onEvent(JournalEvent.Add) }) {
@@ -68,6 +81,21 @@ internal fun LazyListScope.buildJournal(entries: List<BuildLogEntry>, onEvent: (
                 )
                 entry.title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                 Text(entry.body, style = MaterialTheme.typography.bodyMedium)
+                val attachments = photos[entry.id].orEmpty()
+                if (attachments.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        attachments.forEach { photo ->
+                            KitPhotoImage(
+                                relativePath = photo.thumbnailPath,
+                                modifier = Modifier.size(56.dp).clickable { onOpenPhoto(photo) },
+                                description = stringResource(R.string.photo_view, stringResource(photo.type.label())),
+                            )
+                        }
+                    }
+                }
+                TextButton(onClick = { onPickPhoto(entry.id) }, enabled = photoActionsEnabled) {
+                    Text(stringResource(R.string.photo_attach))
+                }
             }
         }
     }
