@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import id.my.chromazone.nubmark.core.navigation.KitDetailDestination
 import id.my.chromazone.nubmark.domain.model.BuildLogEntry
+import id.my.chromazone.nubmark.domain.model.BuildSession
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition
 import id.my.chromazone.nubmark.domain.model.Kit
@@ -21,11 +22,13 @@ import id.my.chromazone.nubmark.domain.usecase.BuildLogUseCases
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
 import id.my.chromazone.nubmark.domain.usecase.KitPhotoUseCases
+import id.my.chromazone.nubmark.timer.BuildTimer
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,6 +50,7 @@ internal sealed interface KitDetailState {
         val stages: List<BuildStage> = emptyList(),
         val entries: List<BuildLogEntry> = emptyList(),
         val photos: List<KitPhoto> = emptyList(),
+        val sessions: List<BuildSession> = emptyList(),
         val mutation: DetailMutation = DetailMutation.IDLE,
         val photoMutation: DetailMutation = DetailMutation.IDLE,
     ) : KitDetailState {
@@ -73,6 +77,7 @@ internal class KitDetailViewModel @Inject constructor(
     private val builds: BuildUseCases,
     private val journal: BuildLogUseCases,
     private val photos: KitPhotoUseCases,
+    private val timer: BuildTimer,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val id = runCatching {
@@ -86,14 +91,16 @@ internal class KitDetailViewModel @Inject constructor(
 
     private val content = reload.flatMapLatest {
         if (id == null) return@flatMapLatest flowOf(KitDetailState.Missing)
-        combine<Kit?, List<BuildStage>, List<BuildLogEntry>, List<KitPhoto>, KitDetailState>(
+        val detail: Flow<KitDetailState> = combine(
             collection.observeOwnedKit(id),
             builds.observeStages(id),
             journal.observe(id),
             photos.observe(id),
-        ) { kit, stages, entries, gallery ->
-            if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit, stages, entries, gallery)
+            timer.observeSessions(id),
+        ) { kit, stages, entries, gallery, sessions ->
+            if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit, stages, entries, gallery, sessions)
         }
+        detail
             .onStart { emit(KitDetailState.Loading) }
             .catch { emit(KitDetailState.Failed) }
     }
@@ -109,7 +116,7 @@ internal class KitDetailViewModel @Inject constructor(
     fun onEvent(event: KitDetailEvent) {
         when (event) {
             KitDetailEvent.Retry -> reload.update { it + 1 }
-            is KitDetailEvent.ChangeStatus -> mutate { builds.transition(it, event.transition) }
+            is KitDetailEvent.ChangeStatus -> mutate { timer.transition(it, event.transition) }
             is KitDetailEvent.ChangeStageState -> mutate { builds.setState(it, event.stageId, event.state) }
             is KitDetailEvent.RenameStage -> mutate { builds.rename(it, event.stageId, event.name) }
             is KitDetailEvent.MoveStage -> mutate { builds.move(it, event.stageId, event.direction) }

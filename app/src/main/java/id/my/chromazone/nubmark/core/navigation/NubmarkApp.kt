@@ -43,6 +43,7 @@ import id.my.chromazone.nubmark.feature.home.HomeRoute
 import id.my.chromazone.nubmark.feature.kitdetail.KitDetailRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
+import id.my.chromazone.nubmark.feature.timer.TimerMiniPlayer
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -102,9 +103,14 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (!hideNavigationBar) {
-                NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
-                    if (tab != selected) navigateToTab(tab.route, true)
-                })
+                Column {
+                    TimerMiniPlayer(onOpen = {
+                        navController.navigate(KitDetailDestination(it.toString())) { launchSingleTop = true }
+                    })
+                    NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
+                        if (tab != selected) navigateToTab(tab.route, true)
+                    })
+                }
             }
         },
     ) { insets ->

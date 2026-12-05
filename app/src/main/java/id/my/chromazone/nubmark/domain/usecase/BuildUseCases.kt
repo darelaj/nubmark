@@ -1,7 +1,6 @@
 package id.my.chromazone.nubmark.domain.usecase
 
 import id.my.chromazone.nubmark.domain.model.BuildStage
-import id.my.chromazone.nubmark.domain.model.BuildTransition
 import id.my.chromazone.nubmark.domain.model.StageDirection
 import id.my.chromazone.nubmark.domain.model.StageState
 import id.my.chromazone.nubmark.domain.repository.BuildRepository
@@ -23,9 +22,6 @@ internal class BuildUseCases(
     }
 
     fun observeStages(kitId: UUID): Flow<List<BuildStage>> = repository.observeStages(kitId)
-
-    suspend fun transition(kitId: UUID, transition: BuildTransition): Boolean =
-        repository.transition(kitId, transition, clock.millis())
 
     suspend fun setState(kitId: UUID, stageId: UUID, state: StageState): Boolean =
         repository.setState(kitId, stageId, state, clock.millis())

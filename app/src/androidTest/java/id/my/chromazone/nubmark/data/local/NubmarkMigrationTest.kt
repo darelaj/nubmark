@@ -109,4 +109,32 @@ class NubmarkMigrationTest {
             }
         }
     }
+
+    @Test
+    fun versionFiveAddsSessionsWhilePreservingExistingPhotoReferences() {
+        val name = "migration-4-5"
+        val kitId = "00000000-0000-0000-0000-000000000001"
+        val photoId = "00000000-0000-0000-0000-000000000002"
+        helper.createDatabase(name, 4).use { database ->
+            database.execSQL(
+                "INSERT INTO kits (id, name, grade, status, createdAt, updatedAt, coverPhotoId) VALUES (?, 'Test kit', 'HG', 'BUILDING', 10, 20, ?)",
+                arrayOf(kitId, photoId),
+            )
+            database.execSQL(
+                "INSERT INTO kit_photos (id, kitId, type, relativePath, thumbnailPath, createdAt, updatedAt) VALUES (?, ?, 'BOX', ?, ?, 10, 20)",
+                arrayOf(photoId, kitId, "kit-photos/$photoId/image.jpg", "kit-photos/$photoId/thumbnail.jpg"),
+            )
+        }
+        helper.runMigrationsAndValidate(name, 5, true).use { database ->
+            database.query("SELECT p.id FROM kits k JOIN kit_photos p ON p.id = k.coverPhotoId WHERE k.id = ?", arrayOf(kitId))
+                .use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(photoId, cursor.getString(0))
+                }
+            database.query("SELECT COUNT(*) FROM build_sessions").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
 }

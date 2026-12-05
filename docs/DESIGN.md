@@ -302,6 +302,11 @@ kits preserve their checklist. The Builds tab lists active kits by most recent
 update. Each card shows a cover thumbnail, progress ring, stage counts, and the
 start date when available. Tapping a card opens its checklist in Kit Detail.
 
+An active kit has timer controls in Kit Detail. A mini player above the main
+navigation displays elapsed time and opens that kit. A clock change or restart
+can pause the timer and offer duration review. Build Log shows completed sessions
+with their start date, time, and recorded duration.
+
 ### 7.5 Wishlist
 
 **Purpose:** Save desired kits without counting them as owned items in `My Collection`.

@@ -50,6 +50,8 @@ import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.KitPhotoType
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.feature.timer.KitTimerPanel
+import id.my.chromazone.nubmark.feature.timer.buildSessions
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.util.UUID
 
@@ -82,6 +84,7 @@ internal fun KitDetailRoute(
             choosingType = true
         },
         onPhotoEvent = viewModel::onPhotoEvent,
+        timerPanel = { kit, enabled -> KitTimerPanel(kit, enabled) },
     )
     if (choosingType) {
         PhotoTypeDialog(
@@ -109,6 +112,7 @@ internal fun KitDetailScreen(
     onJournalEvent: (JournalEvent) -> Unit = {},
     onPickPhoto: (UUID?) -> Unit = {},
     onPhotoEvent: (KitPhotoEvent) -> Unit = {},
+    timerPanel: @Composable (Kit, Boolean) -> Unit = { _, _ -> },
 ) {
     Column(modifier.fillMaxSize()) {
         Row(
@@ -154,7 +158,7 @@ internal fun KitDetailScreen(
                 onAction = { onEvent(KitDetailEvent.Retry) },
             )
             is KitDetailState.Ready -> {
-                KitDetailContent(state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent)
+                KitDetailContent(state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent, timerPanel)
                 journalEditor?.let { JournalEditorDialog(it, onJournalEvent) }
             }
         }
@@ -175,6 +179,7 @@ private fun KitDetailContent(
     onJournalEvent: (JournalEvent) -> Unit,
     onPickPhoto: (UUID?) -> Unit,
     onPhotoEvent: (KitPhotoEvent) -> Unit,
+    timerPanel: @Composable (Kit, Boolean) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(KitDetailTab.OVERVIEW) }
     var viewingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
@@ -210,10 +215,13 @@ private fun KitDetailContent(
             }
         }
         when (tab) {
-            KitDetailTab.OVERVIEW -> item(key = "kitOverview") { KitOverview(state, onEvent) }
-            KitDetailTab.JOURNAL -> buildJournal(
-                state.entries, state.photos.groupBy { it.entryId }, enabled, onJournalEvent, onPickPhoto, openPhoto,
-            )
+            KitDetailTab.OVERVIEW -> item(key = "kitOverview") { KitOverview(state, onEvent, timerPanel) }
+            KitDetailTab.JOURNAL -> {
+                buildJournal(
+                    state.entries, state.photos.groupBy { it.entryId }, enabled, onJournalEvent, onPickPhoto, openPhoto,
+                )
+                buildSessions(state.sessions)
+            }
             KitDetailTab.PHOTOS -> kitPhotoGallery(
                 photos = state.photos,
                 coverId = state.kit.coverPhotoId,
@@ -279,7 +287,11 @@ private fun KitDetailHeader(kit: Kit, photos: List<KitPhoto>, onOpenPhoto: (KitP
 }
 
 @Composable
-private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -> Unit) {
+private fun KitOverview(
+    state: KitDetailState.Ready,
+    onEvent: (KitDetailEvent) -> Unit,
+    timerPanel: @Composable (Kit, Boolean) -> Unit,
+) {
     val kit = state.kit
     val enabled = state.mutation != DetailMutation.SAVING
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -292,6 +304,7 @@ private fun KitOverview(state: KitDetailState.Ready, onEvent: (KitDetailEvent) -
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        timerPanel(kit, enabled)
         if (kit.status != KitStatus.BACKLOG || kit.startedAt != null || state.stages.isNotEmpty()) {
             BuildChecklist(state.stages, state.progress, kit.status == KitStatus.BUILDING, enabled, onEvent)
         }
