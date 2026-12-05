@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -60,13 +59,13 @@ import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitPlaceholder
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
-import java.text.NumberFormat
 
 private val ownedStatuses = listOf(KitStatus.BACKLOG, KitStatus.BUILDING, KitStatus.COMPLETED)
 
@@ -351,9 +350,8 @@ private fun WishlistCard(kit: Kit, onEdit: () -> Unit, onMove: () -> Unit) {
                 Text(kit.name, style = MaterialTheme.typography.titleMedium)
                 KitMetadata(kit)
                 kit.targetPrice?.let { target ->
-                    val formatted = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(target)
                     Text(
-                        stringResource(R.string.kit_target_amount, formatted),
+                        stringResource(R.string.kit_target_amount, formatRupiah(target)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )

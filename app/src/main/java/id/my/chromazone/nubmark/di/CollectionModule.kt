@@ -19,6 +19,8 @@ import id.my.chromazone.nubmark.domain.usecase.BuildLogUseCases
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
 import id.my.chromazone.nubmark.domain.usecase.ExpenseUseCases
+import id.my.chromazone.nubmark.domain.usecase.StatisticsUseCases
+import id.my.chromazone.nubmark.timer.BuildSessionRepository
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -39,6 +41,13 @@ internal object CollectionModule {
 
     @Provides
     fun expenses(repository: ExpenseRepository, clock: Clock): ExpenseUseCases = ExpenseUseCases(repository, clock)
+
+    @Provides
+    fun statistics(
+        collection: CollectionRepository,
+        sessions: BuildSessionRepository,
+        expenses: ExpenseUseCases,
+    ): StatisticsUseCases = StatisticsUseCases(collection, sessions, expenses)
 
     @Provides
     @Singleton

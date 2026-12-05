@@ -454,7 +454,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 
 #### Phase 4 — Costs, statistics and local recovery
 - [x] Per-kit and overall expense ledger. Kit purchase prices use the existing purchase record, and users can add, edit, or delete separately recorded paint, tool, and other expenses.
-- [ ] Basic statistics in Home/Profile and grade/status counts.
+- [x] Home and Profile statistics show owned-kit status and grade counts, spending, and recorded time from completed sessions. Home includes shortcuts to Collection, Wishlist, Builds, and Statistics.
 - [ ] ZIP export/restore with validation, image recovery, failure tests.
 - [ ] Consistent currency formatting, accessibility, empty/loading/error states.
 

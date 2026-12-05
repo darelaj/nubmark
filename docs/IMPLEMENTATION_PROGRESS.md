@@ -9,7 +9,7 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Area | Implemented behavior | Open work |
 | --- | --- | --- |
 | Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Profile settings, CI, and release QA are pending. |
-| Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits show a cover when available and open Kit Detail. Active kits show saved checklist progress. | Basic statistics and quick access. |
+| Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits show a cover when available and open Kit Detail. Active kits show saved checklist progress. Home also shows recorded build time and total spending and links to all four collection and statistics shortcuts. | |
 | Kit forms | Add and edit forms save to Room. Editing loads the current details and purchase data where available. Removing a kit requires confirmation and keeps its linked expenses in spending history. | Additional Figma fields such as Wishlist priority and store link. |
 | Collection | The grid shows owned kits with cover thumbnails, status badges, checklist progress for active builds, combined search and status filters, and sorting by recent update, name, or grade. A card opens Kit Detail. | Grade filter. |
 | Kit Detail | The detail screen shows the kit's saved metadata and status with Overview, Build Log, Photos, and Notes tabs. Edits update the same screen through Room, and deleting a kit returns to its originating list or Home. Users can start, pause, complete, and reopen owned builds, see completed sessions in Build Log, and open kit expenses from Notes. | |
@@ -19,7 +19,8 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Build journal | Users can add, edit, and delete dated entries with an optional title or attached kit photos. Room stores the entries per owned kit, newest date first. | |
 | Kit photos | The system picker imports owned-kit images into private storage, normalizes orientation, strips EXIF metadata, and saves a copy up to 1600 px and a thumbnail up to 400 px. Users can select a cover, view photos full-screen, and remove them. Room links journal attachments, and orphaned files are cleaned after kit deletion and on launch. | Photo backup and restore. |
 | Wishlist | The list shows wanted kits and target prices. Users can search, sort by target price, edit, delete, or move a kit to Backlog. The move form allows an optional actual price, date, and store. | Priority, store links, and photos. |
-| Room and expenses | Room v5 stores kits, build stages, journal entries, photo metadata, completed build sessions, and expenses. Profile and Kit Detail expose overall and scoped ledgers with integer IDR amounts, categories, dates, stores, and notes. The same purchase record supplies the kit price and ledger totals. Users can log general or kit-linked costs, and deleting a kit retains its expense history. | Statistics. |
+| Room and expenses | Room v5 stores kits, build stages, journal entries, photo metadata, completed build sessions, and expenses. Profile and Kit Detail expose overall and scoped ledgers with integer IDR amounts, categories, dates, stores, and notes. The same purchase record supplies the kit price and ledger totals. Users can log general or kit-linked costs, and deleting a kit retains its expense history. | |
+| Statistics | Profile and Home open the same statistics screen. Its status and grade counts come from owned kits. Spending includes general and kit-linked expenses, and build time includes completed sessions. | Advanced charts. |
 | Flask foundation | The application factory registers `GET /api/v1/health`. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP liveness check. | PostgreSQL, migrations, database readiness, accounts, resource APIs, photo storage, and sync. Android works independently of this service. |
 
 The current Android tab order follows the repository requirement to place Wishlist before Builds.
@@ -55,6 +56,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-05 | `feat(android): show active builds and saved stage progress` | Connected the Builds tab to active Room kits and showed consistent checklist progress in Builds, Home, and Collection. |
 | 2026-12-05 | `feat(android): persist the build timer and sessions` | Added the DataStore timer, Room v5 session history, duration review, and the mini player and Kit Detail controls. |
 | 2026-12-05 | `feat(android): add kit and overall expense ledgers` | Added both expense ledgers, manual expense recording and editing, and exact IDR totals based on the existing Room records. |
+| 2026-12-05 | `feat(android): show collection statistics and quick access` | Added Home and Profile statistics using owned kits, recorded expenses, and completed sessions. |
 
 ## Recorded verification
 
@@ -77,13 +79,14 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Active builds | `assembleDebug`, `testDebugUnitTest` (7 tests), `lintDebug` (0 errors, 35 warnings), and `assembleDebugAndroidTest` passed. Host SQLite verified that the query filters to active kits, omits skipped stages, and includes active kits with no stages. Four Android 15 Room tests and two launcher tests passed. The launcher checks covered opening Collection from an empty Builds tab, shared saved progress across Collection, Home, and Builds, returning to Builds after visiting Collection, opening the saved checklist, and the existing Home status filters and Kit Detail flow. |
 | Timer and sessions | `assembleDebug`, `testDebugUnitTest` (9 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. The new JVM tests verify monotonic elapsed time and conservative recovery after a reboot or clock change. Host SQLite verified the generated 4 → 5 SQL, cover preservation, and session cleanup on kit removal. Eight Android 15 tests passed, covering all migrations, one active timer, pause and relaunch timing, simulated reboot review, interrupted-save recovery, and pausing, resuming, and saving a session from Kit Detail and the mini player. A separate emulator smoke check force-stopped the app during a running session and reopened it in a new process. The timer advanced from 16 to 54 seconds while the DataStore file checksum stayed the same. |
 | Expense ledgers | `assembleDebug`, `testDebugUnitTest` (9 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. A host SQLite check covered the overall and per-kit queries, date order, and retained expense links after kit removal. Three focused Android 15 tests passed. They covered purchase identity, retained expenses, exact high-value totals, adding general and kit-linked expenses from the launcher, and the separate and combined totals. |
+| Collection statistics | `assembleDebug`, `testDebugUnitTest` (11 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. Two Android 15 launcher tests passed. The shared fixture showed identical recorded time and spending in Home and Profile, counted owned grades, and excluded Wishlist. The existing Home status filter, recency, and Kit Detail flow also passed. |
 
 ## Next implementation tasks
 
-1. Add Home and Profile statistics.
-2. Implement and verify offline ZIP backup and restore.
+1. Implement and verify offline ZIP backup and restore.
+2. Harden the Local MVP for release testing.
 
-Statistics, ZIP backup and restore, and release hardening remain in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
+ZIP backup and restore and release hardening remain in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
 ## How to keep this log current
 

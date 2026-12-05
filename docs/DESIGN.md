@@ -212,8 +212,8 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 2. Greeting: `Good morning!` or an appropriate time-based greeting, followed by `Ready to build something today?`.
 3. **My Collection** summary hero: `Total Kits` and a featured kit photo when available.
 4. Three **StatTiles**: `Backlog`, `Building`, `Completed`.
-5. **At a Glance:** Completed-build summary; the monthly chart may be deferred for the MVP.
-6. **Quick Access:** Collection, Wishlist, Progress, Analytics. Hide Analytics or show a clearly labeled placeholder until it is implemented.
+5. **At a Glance:** Recorded session time and total spending. A monthly chart is deferred.
+6. **Quick Access:** Collection, Wishlist, Builds, and Statistics.
 7. **Recently Updated:** One to three recently changed kits, with progress for active builds.
 8. Bottom navigation.
 
@@ -326,8 +326,10 @@ that kit from its Notes tab. Both show recorded IDR totals. Users can add,
 update, or delete paint, tool, and other expenses. A linked kit purchase opens
 the existing kit form so its price continues to come from one expense record.
 
-The Local MVP also includes statistics, local ZIP export and restore, and About.
-Advanced charts are planned for later.
+Statistics shows recorded time from completed sessions, expenses in IDR, and
+owned-kit counts by status and grade. Home links to the same screen. The Local
+MVP also includes local ZIP export and restore and About. Advanced charts are
+planned for later.
 
 ---
 

@@ -7,6 +7,9 @@ import java.text.NumberFormat
 import java.util.Currency
 
 @Composable
+internal fun formatRupiah(value: Long): String = formatRupiah(BigInteger.valueOf(value))
+
+@Composable
 internal fun formatRupiah(value: BigInteger): String =
     NumberFormat.getCurrencyInstance(LocalConfiguration.current.locales[0]).apply {
         currency = Currency.getInstance("IDR")

@@ -11,6 +11,9 @@ internal interface BuildSessionDao {
     @Query("SELECT * FROM build_sessions WHERE kitId = :kitId ORDER BY endedAt DESC, id")
     fun observeForKit(kitId: UUID): Flow<List<BuildSessionEntity>>
 
+    @Query("SELECT durationMs FROM build_sessions")
+    fun observeDurations(): Flow<List<Long>>
+
     @Query("SELECT * FROM build_sessions WHERE id = :id")
     suspend fun find(id: UUID): BuildSessionEntity?
 

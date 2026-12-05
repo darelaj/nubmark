@@ -19,6 +19,8 @@ internal class RoomBuildSessionRepository(
 
     override fun observeSessions(kitId: UUID) = sessions.observeForKit(kitId).map { rows -> rows.map { it.toDomain() } }
 
+    override fun observeDurations() = sessions.observeDurations()
+
     override suspend fun save(session: BuildSession, completeKit: Boolean): Boolean = database.withTransaction {
         sessions.find(session.id)?.let { return@withTransaction it.toDomain() == session }
 

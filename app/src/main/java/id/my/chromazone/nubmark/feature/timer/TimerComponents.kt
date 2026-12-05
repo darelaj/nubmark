@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.domain.model.BuildSession
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
@@ -242,12 +243,6 @@ internal fun LazyListScope.buildSessions(sessions: List<BuildSession>) {
             }
         }
     }
-}
-
-@Composable
-internal fun formatBuildDuration(durationMs: Long): String {
-    val seconds = durationMs / 1_000
-    return stringResource(R.string.timer_duration, seconds / 3_600, seconds / 60 % 60, seconds % 60)
 }
 
 private fun ActiveTimer.statusLabel(): Int = when {
