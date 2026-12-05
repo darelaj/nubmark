@@ -2,6 +2,7 @@ package id.my.chromazone.nubmark.data.local
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -10,6 +11,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface ExpenseDao {
+    @Query("""
+        SELECT expenses.*, kits.name AS kitName
+        FROM expenses LEFT JOIN kits ON kits.id = expenses.kitId
+        WHERE :kitId IS NULL OR expenses.kitId = :kitId
+        ORDER BY expenses.date DESC, expenses.createdAt DESC, expenses.id
+    """)
+    fun observeLedger(kitId: UUID?): Flow<List<ExpenseLedgerRow>>
+
     @Insert
     suspend fun insert(expense: ExpenseEntity)
 
@@ -34,3 +43,5 @@ internal interface ExpenseDao {
     @Query("SELECT COALESCE(SUM(amount), 0) FROM expenses")
     fun observeTotalSpend(): Flow<Long>
 }
+
+internal data class ExpenseLedgerRow(@Embedded val expense: ExpenseEntity, val kitName: String?)

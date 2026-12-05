@@ -3,9 +3,9 @@ package id.my.chromazone.nubmark.data.repository
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import id.my.chromazone.nubmark.data.local.ExpenseCategory
 import id.my.chromazone.nubmark.data.local.ExpenseEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.repository.PurchaseExpense

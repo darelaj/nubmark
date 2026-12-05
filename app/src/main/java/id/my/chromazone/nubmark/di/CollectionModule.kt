@@ -10,12 +10,15 @@ import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.repository.RoomBuildLogRepository
 import id.my.chromazone.nubmark.data.repository.RoomBuildRepository
 import id.my.chromazone.nubmark.data.repository.RoomCollectionRepository
+import id.my.chromazone.nubmark.data.repository.RoomExpenseRepository
 import id.my.chromazone.nubmark.domain.repository.BuildLogRepository
 import id.my.chromazone.nubmark.domain.repository.BuildRepository
 import id.my.chromazone.nubmark.domain.repository.CollectionRepository
+import id.my.chromazone.nubmark.domain.repository.ExpenseRepository
 import id.my.chromazone.nubmark.domain.usecase.BuildLogUseCases
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
+import id.my.chromazone.nubmark.domain.usecase.ExpenseUseCases
 import java.time.Clock
 import javax.inject.Singleton
 
@@ -29,6 +32,13 @@ internal object CollectionModule {
     @Provides
     @Singleton
     fun repository(database: NubmarkDatabase): CollectionRepository = RoomCollectionRepository(database)
+
+    @Provides
+    @Singleton
+    fun expenseRepository(database: NubmarkDatabase): ExpenseRepository = RoomExpenseRepository(database)
+
+    @Provides
+    fun expenses(repository: ExpenseRepository, clock: Clock): ExpenseUseCases = ExpenseUseCases(repository, clock)
 
     @Provides
     @Singleton

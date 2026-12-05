@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import java.util.UUID
 
 @Entity(
@@ -29,5 +30,3 @@ internal data class ExpenseEntity(
     val createdAt: Long,
     val updatedAt: Long,
 )
-
-internal enum class ExpenseCategory { KIT, PAINT, TOOL, OTHER }

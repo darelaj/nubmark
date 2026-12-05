@@ -36,6 +36,7 @@ import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import java.io.File
 import java.text.NumberFormat
+import java.util.Currency
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -242,6 +243,67 @@ class HomeTest {
             compose.onNodeWithText(string(R.string.timer_sessions)).assertIsDisplayed()
             compose.onNodeWithText(string(R.string.timer_sessions_empty)).assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun profileAndKitDetailShowTheCorrectExpenseTotals() {
+        val owned = kit("Kit with expense", KitStatus.BACKLOG, 1_000)
+        val shop = "Expense test ${UUID.randomUUID()}"
+        val locale = context.resources.configuration.locales[0]
+        val rupiah = NumberFormat.getCurrencyInstance(locale).apply {
+            currency = Currency.getInstance("IDR")
+            maximumFractionDigits = 0
+            minimumFractionDigits = 0
+        }
+
+        try {
+            withKits(owned) {
+                waitForText(string(R.string.tab_profile))
+                compose.onNodeWithText(string(R.string.tab_profile)).performClick()
+                waitForText(string(R.string.expense_title))
+                compose.onNodeWithText(string(R.string.expense_title)).performClick()
+                waitForText(string(R.string.expense_empty))
+                saveExpense("12000", shop, R.string.expense_category_paint)
+                waitForText(rupiah.format(12_000))
+                compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
+
+                compose.onNodeWithText(string(R.string.tab_home)).performClick()
+                waitForText(owned.name)
+                compose.onNodeWithText(owned.name).performScrollTo().performClick()
+                waitForText(string(R.string.kit_detail_notes))
+                compose.onNodeWithText(string(R.string.kit_detail_notes)).performScrollTo().performClick()
+                compose.onNodeWithText(string(R.string.expense_view_kit)).performScrollTo().performClick()
+                waitForText(string(R.string.expense_empty))
+                saveExpense("34000", shop, R.string.expense_category_tool)
+                waitForText(rupiah.format(34_000))
+                compose.onNodeWithText(rupiah.format(12_000)).assertDoesNotExist()
+                repeat(2) { compose.onNodeWithContentDescription(string(R.string.form_back)).performClick() }
+
+                compose.onNodeWithText(string(R.string.tab_profile)).performClick()
+                compose.onNodeWithText(string(R.string.expense_title)).performClick()
+                waitForText(rupiah.format(46_000))
+                waitForText(string(R.string.expense_category_paint))
+                waitForText(string(R.string.expense_category_tool))
+            }
+        } finally {
+            val database = NubmarkDatabase.open(context)
+            try {
+                runBlocking {
+                    database.expenses().observeLedger(null).first().map { it.expense }
+                        .filter { it.shop == shop }.forEach { database.expenses().delete(it) }
+                }
+            } finally {
+                database.close()
+            }
+        }
+    }
+
+    private fun saveExpense(amount: String, shop: String, category: Int) {
+        compose.onNodeWithText(string(R.string.expense_add)).performScrollTo().performClick()
+        compose.onNodeWithText(string(category)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(string(R.string.expense_amount)).performScrollTo().performTextInput(amount)
+        compose.onNodeWithContentDescription(string(R.string.expense_shop)).performScrollTo().performTextInput(shop)
+        compose.onNodeWithText(string(R.string.expense_save)).performClick()
     }
 
     @Test

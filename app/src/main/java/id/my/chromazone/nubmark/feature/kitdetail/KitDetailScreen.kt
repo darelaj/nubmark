@@ -59,6 +59,7 @@ import java.util.UUID
 internal fun KitDetailRoute(
     onBack: () -> Unit,
     onEdit: (UUID) -> Unit,
+    onOpenExpenses: (UUID) -> Unit,
     viewModel: KitDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -77,6 +78,7 @@ internal fun KitDetailRoute(
         onEvent = viewModel::onEvent,
         onBack = onBack,
         onEdit = onEdit,
+        onOpenExpenses = onOpenExpenses,
         journalEditor = editor,
         onJournalEvent = viewModel::onJournalEvent,
         onPickPhoto = { target ->
@@ -112,6 +114,7 @@ internal fun KitDetailScreen(
     onJournalEvent: (JournalEvent) -> Unit = {},
     onPickPhoto: (UUID?) -> Unit = {},
     onPhotoEvent: (KitPhotoEvent) -> Unit = {},
+    onOpenExpenses: (UUID) -> Unit = {},
     timerPanel: @Composable (Kit, Boolean) -> Unit = { _, _ -> },
 ) {
     Column(modifier.fillMaxSize()) {
@@ -158,7 +161,7 @@ internal fun KitDetailScreen(
                 onAction = { onEvent(KitDetailEvent.Retry) },
             )
             is KitDetailState.Ready -> {
-                KitDetailContent(state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent, timerPanel)
+                KitDetailContent(state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent, onOpenExpenses, timerPanel)
                 journalEditor?.let { JournalEditorDialog(it, onJournalEvent) }
             }
         }
@@ -179,6 +182,7 @@ private fun KitDetailContent(
     onJournalEvent: (JournalEvent) -> Unit,
     onPickPhoto: (UUID?) -> Unit,
     onPhotoEvent: (KitPhotoEvent) -> Unit,
+    onOpenExpenses: (UUID) -> Unit,
     timerPanel: @Composable (Kit, Boolean) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(KitDetailTab.OVERVIEW) }
@@ -231,11 +235,18 @@ private fun KitDetailContent(
                 onCover = { onPhotoEvent(KitPhotoEvent.UseAsCover(it.id)) },
                 onRemove = { removingPhoto = it.id.toString() },
             )
-            KitDetailTab.NOTES -> item(key = "kitNotes") {
-                Text(
-                    state.kit.notes ?: stringResource(R.string.kit_detail_notes_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            KitDetailTab.NOTES -> {
+                item(key = "kitExpenses") {
+                    TextButton(onClick = { onOpenExpenses(state.kit.id) }) {
+                        Text(stringResource(R.string.expense_view_kit))
+                    }
+                }
+                item(key = "kitNotes") {
+                    Text(
+                        state.kit.notes ?: stringResource(R.string.kit_detail_notes_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
     }
