@@ -294,6 +294,24 @@ Persist local timer state (`kitId`, accumulated duration, resume timestamps, run
 - Local backup is available without an account, even once Cloud Beta exists.
 - First release supports **Replace all** after explicit confirmation; merge restore can be deferred.
 
+Profile → Local backup exports the versioned manifest, JSON records, and private
+JPEG pairs through Android's local document picker. Restore validates each path,
+checksum, size, ID, and reference before showing the replacement confirmation.
+Active timer state stays in DataStore. Finish an active timer before restoring.
+
+Restore publishes verified files for new photo IDs and reuses matching existing
+files. A different file under an existing photo ID stops replacement before any
+data changes. Room replaces the records in one transaction. The recovery marker
+in the app's no-backup directory lets startup remove unreferenced files and
+staged data after an interruption.
+
+The legacy rules exclude all app data from Android Auto Backup on API 26–30.
+On Android 12 and newer, cloud backup excludes the same data and Android
+device transfer allows only `databases/nubmark.db` with its SQLite companions
+and `files/kit-photos/`. The active DataStore timer at
+`files/datastore/nubmark_timer.preferences_pb` stays on the source device.
+[Android backup rules](https://developer.android.com/identity/data/autobackup)
+
 ---
 
 ## 8. Flask Backend — Architecture and Responsibilities
@@ -455,7 +473,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 4 — Costs, statistics and local recovery
 - [x] Per-kit and overall expense ledger. Kit purchase prices use the existing purchase record, and users can add, edit, or delete separately recorded paint, tool, and other expenses.
 - [x] Home and Profile statistics show owned-kit status and grade counts, spending, and recorded time from completed sessions. Home includes shortcuts to Collection, Wishlist, Builds, and Statistics.
-- [ ] ZIP export/restore with validation, image recovery, failure tests.
+- [x] ZIP export and replacement restore with checksums, reference validation, staged photos, and interrupted-restore recovery.
 - [ ] Consistent currency formatting, accessibility, empty/loading/error states.
 
 **Exit:** Expense totals reconcile and full local data/photos can be restored.
@@ -552,7 +570,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] P0 features work on supported Android versions without requiring internet/login.
 - [ ] The approved `DESIGN.md` navigation and clean light visual language are implemented.
 - [ ] Counts, progress, build times and spending reconcile with persisted data.
-- [ ] Photos and JSON records survive an export/restore; malformed input fails safely.
+- [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
 - [ ] App relaunch/process death does not lose an active session; reboot uncertainty is handled honestly.
 - [ ] Required Android tests/lint/build pass in CI.
 

@@ -327,9 +327,10 @@ update, or delete paint, tool, and other expenses. A linked kit purchase opens
 the existing kit form so its price continues to come from one expense record.
 
 Statistics shows recorded time from completed sessions, expenses in IDR, and
-owned-kit counts by status and grade. Home links to the same screen. The Local
-MVP also includes local ZIP export and restore and About. Advanced charts are
-planned for later.
+owned-kit counts by status and grade. Home links to the same screen. Profile
+also opens Local backup. Restore previews the ZIP's record counts and requires
+an explicit **Replace all** action. About is part of release hardening, and
+advanced charts are planned for later.
 
 ---
 

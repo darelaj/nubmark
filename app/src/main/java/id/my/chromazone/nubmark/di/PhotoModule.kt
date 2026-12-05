@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.repository.RoomKitPhotoRepository
+import id.my.chromazone.nubmark.data.storage.PhotoFileLock
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.repository.KitPhotoRepository
 import id.my.chromazone.nubmark.domain.usecase.KitPhotoUseCases
@@ -20,8 +21,11 @@ import kotlinx.coroutines.Dispatchers
 internal object PhotoModule {
     @Provides
     @Singleton
-    fun repository(database: NubmarkDatabase, @ApplicationContext context: Context): KitPhotoRepository =
-        RoomKitPhotoRepository(database, PrivatePhotoStore(context.filesDir, Dispatchers.IO))
+    fun repository(
+        database: NubmarkDatabase,
+        @ApplicationContext context: Context,
+        fileLock: PhotoFileLock,
+    ): KitPhotoRepository = RoomKitPhotoRepository(database, PrivatePhotoStore(context.filesDir, Dispatchers.IO), fileLock)
 
     @Provides
     fun photoUseCases(repository: KitPhotoRepository, clock: Clock): KitPhotoUseCases =

@@ -3,6 +3,7 @@ package id.my.chromazone.nubmark.data.repository
 import androidx.room.withTransaction
 import id.my.chromazone.nubmark.data.local.KitPhotoEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.data.storage.PhotoFileLock
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.KitPhotoType
@@ -13,17 +14,17 @@ import id.my.chromazone.nubmark.domain.repository.PhotoSource
 import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class RoomKitPhotoRepository(
     private val database: NubmarkDatabase,
     private val storage: PrivatePhotoStore,
+    fileLock: PhotoFileLock = PhotoFileLock(),
 ) : KitPhotoRepository {
     private val kits = database.kits()
     private val photos = database.kitPhotos()
-    private val transfers = Mutex()
+    private val transfers = fileLock.mutex
 
     override fun observe(kitId: UUID) = photos.observeForKit(kitId).map { rows ->
         rows.map { KitPhoto(it.id, it.type, it.entryId, it.relativePath, it.thumbnailPath) }

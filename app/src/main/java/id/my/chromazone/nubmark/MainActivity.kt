@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import id.my.chromazone.nubmark.core.navigation.NubmarkApp
 import id.my.chromazone.nubmark.domain.usecase.KitPhotoUseCases
+import id.my.chromazone.nubmark.domain.usecase.LocalBackupUseCases
 import id.my.chromazone.nubmark.timer.BuildTimer
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import javax.inject.Inject
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     @Inject internal lateinit var photos: KitPhotoUseCases
     @Inject internal lateinit var timer: BuildTimer
+    @Inject internal lateinit var backup: LocalBackupUseCases
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private fun cleanPhotoFiles() {
         lifecycleScope.launch {
             try {
+                backup.recover()
                 photos.cleanOrphans()
             } catch (exception: CancellationException) {
                 throw exception

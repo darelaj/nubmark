@@ -20,7 +20,12 @@ import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
 
 @Composable
-internal fun ProfileScreen(onExpenses: () -> Unit, onStatistics: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProfileScreen(
+    onExpenses: () -> Unit,
+    onStatistics: () -> Unit,
+    onBackup: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -40,6 +45,13 @@ internal fun ProfileScreen(onExpenses: () -> Unit, onStatistics: () -> Unit, mod
         OutlinedCard(onClick = onExpenses, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
                 stringResource(R.string.expense_title),
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        OutlinedCard(onClick = onBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(
+                stringResource(R.string.backup_title),
                 modifier = Modifier.padding(16.dp),
                 style = MaterialTheme.typography.titleMedium,
             )

@@ -34,6 +34,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.feature.backup.BackupRoute
 import id.my.chromazone.nubmark.feature.builds.BuildsRoute
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
 import id.my.chromazone.nubmark.feature.expenses.ExpenseRoute
@@ -72,6 +73,9 @@ internal data class ExpenseDestination(val kitId: String? = null)
 @Serializable
 internal data object StatisticsDestination
 
+@Serializable
+internal data object LocalBackupDestination
+
 private enum class Tab(
     val route: TabRoute,
     @get:StringRes val label: Int,
@@ -93,7 +97,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
     val currentEntry by navController.currentBackStackEntryAsState()
     val hideNavigationBar = currentEntry?.destination?.let {
         it.hasRoute<AddKitDestination>() || it.hasRoute<KitDetailDestination>() ||
-            it.hasRoute<ExpenseDestination>() || it.hasRoute<StatisticsDestination>()
+            it.hasRoute<ExpenseDestination>() || it.hasRoute<StatisticsDestination>() || it.hasRoute<LocalBackupDestination>()
     } == true
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
@@ -181,10 +185,14 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                 ProfileScreen(
                     onExpenses = { navController.navigate(ExpenseDestination()) { launchSingleTop = true } },
                     onStatistics = { navController.navigate(StatisticsDestination) { launchSingleTop = true } },
+                    onBackup = { navController.navigate(LocalBackupDestination) { launchSingleTop = true } },
                 )
             }
             composable<StatisticsDestination> {
                 StatisticsRoute(onBack = { navController.popBackStack() })
+            }
+            composable<LocalBackupDestination> {
+                BackupRoute(onBack = { navController.popBackStack() })
             }
             composable<KitDetailDestination> {
                 KitDetailRoute(

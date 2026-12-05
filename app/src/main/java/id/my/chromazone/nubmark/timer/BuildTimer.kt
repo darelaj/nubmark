@@ -59,6 +59,12 @@ internal class BuildTimer(
         operations.withLock { recoverLocked(clock.read(), store.state.first()) }
     }
 
+    suspend fun runWhileIdle(action: suspend () -> Unit): Boolean = operations.withLock {
+        if (recoverLocked(clock.read(), store.state.first()) != null) return@withLock false
+        action()
+        true
+    }
+
     suspend fun command(kitId: UUID, command: TimerCommand): Boolean = operations.withLock {
         val now = clock.read()
         val previous = store.state.first()

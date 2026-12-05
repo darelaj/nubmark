@@ -76,6 +76,33 @@
     <string name="home_open_wishlist">Buka daftar incaran</string>
     <string name="home_open_builds">Lihat rakitan</string>
     <string name="home_open_statistics">Lihat statistik</string>
+    <string name="backup_title">Cadangan lokal</string>
+    <string name="backup_description">Simpan koleksi, foto, jurnal, sesi, dan pengeluaran dalam berkas ZIP di perangkat ini.</string>
+    <string name="backup_export">Ekspor ZIP</string>
+    <string name="backup_import">Pulihkan ZIP</string>
+    <string name="backup_working">Memproses cadangan…</string>
+    <string name="backup_exported">Cadangan tersimpan.</string>
+    <string name="backup_restored">Cadangan berhasil dipulihkan.</string>
+    <string name="backup_confirm_title">Ganti data lokal?</string>
+    <string name="backup_confirm_description">Pemulihan cadangan ini mengganti koleksi, foto, jurnal, sesi, dan pengeluaran yang tersimpan di perangkat.</string>
+    <string name="backup_exported_on">Diekspor %1$s</string>
+    <string name="backup_replace">Ganti semua</string>
+    <string name="backup_invalid">Cadangan Nubmark ini tidak lolos verifikasi. Pilih berkas ZIP yang valid.</string>
+    <string name="backup_active_timer">Selesaikan pencatatan waktu yang masih aktif sebelum memulihkan cadangan.</string>
+    <string name="backup_media_conflict">Salah satu foto berbeda dari salinan cadangannya. ZIP ini dapat dipulihkan pada instalasi baru.</string>
+    <string name="backup_storage_error">Cadangan gagal diproses. Periksa berkas dan ruang penyimpanan yang tersedia.</string>
+    <plurals name="backup_kit_records">
+        <item quantity="other">%1$d data kit</item>
+    </plurals>
+    <plurals name="backup_photo_records">
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="backup_journal_records">
+        <item quantity="other">%1$d entri jurnal</item>
+    </plurals>
+    <plurals name="backup_session_records">
+        <item quantity="other">%1$d sesi selesai</item>
+    </plurals>
     <string name="form_title_collection">Tambah kit</string>
     <string name="form_title_wishlist">Tambah ke incaran</string>
     <string name="form_title_edit">Edit kit</string>
