@@ -43,6 +43,7 @@ import id.my.chromazone.nubmark.feature.home.HomeShortcut
 import id.my.chromazone.nubmark.feature.kitdetail.KitDetailRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
+import id.my.chromazone.nubmark.feature.profile.AboutScreen
 import id.my.chromazone.nubmark.feature.profile.ProfileScreen
 import id.my.chromazone.nubmark.feature.statistics.StatisticsRoute
 import id.my.chromazone.nubmark.feature.timer.TimerMiniPlayer
@@ -76,6 +77,9 @@ internal data object StatisticsDestination
 @Serializable
 internal data object LocalBackupDestination
 
+@Serializable
+internal data object AboutDestination
+
 private enum class Tab(
     val route: TabRoute,
     @get:StringRes val label: Int,
@@ -97,7 +101,8 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
     val currentEntry by navController.currentBackStackEntryAsState()
     val hideNavigationBar = currentEntry?.destination?.let {
         it.hasRoute<AddKitDestination>() || it.hasRoute<KitDetailDestination>() ||
-            it.hasRoute<ExpenseDestination>() || it.hasRoute<StatisticsDestination>() || it.hasRoute<LocalBackupDestination>()
+            it.hasRoute<ExpenseDestination>() || it.hasRoute<StatisticsDestination>() ||
+            it.hasRoute<LocalBackupDestination>() || it.hasRoute<AboutDestination>()
     } == true
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
@@ -186,6 +191,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                     onExpenses = { navController.navigate(ExpenseDestination()) { launchSingleTop = true } },
                     onStatistics = { navController.navigate(StatisticsDestination) { launchSingleTop = true } },
                     onBackup = { navController.navigate(LocalBackupDestination) { launchSingleTop = true } },
+                    onAbout = { navController.navigate(AboutDestination) { launchSingleTop = true } },
                 )
             }
             composable<StatisticsDestination> {
@@ -193,6 +199,9 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
             }
             composable<LocalBackupDestination> {
                 BackupRoute(onBack = { navController.popBackStack() })
+            }
+            composable<AboutDestination> {
+                AboutScreen(onBack = { navController.popBackStack() })
             }
             composable<KitDetailDestination> {
                 KitDetailRoute(
