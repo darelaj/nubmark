@@ -411,7 +411,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
 - [x] Confirm the Android Gradle layout, Compose, the version catalog, and Room with KSP.
 - [x] Configure Hilt for the local database, repository, and feature ViewModels.
-- [ ] Configure DataStore when wiring preferences and timer state.
+- [x] Configure DataStore for the persisted timer state.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
 - [~] Add reusable cards, status badges, progress indicators, and accessible labels. Collection and Wishlist have cards and accessible list actions.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
@@ -431,7 +431,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Show the Room-backed Wishlist list with search and target-price sorting.
 - [x] Wire the Wishlist purchase → Backlog UI to the existing transaction, with optional price, date, and store.
 - [x] Home summary with Room-backed owned totals, status counts, and up to three recently updated owned kits.
-- [~] Owned kit status transitions and confirmations are available from Kit Detail. Active-timer handling follows in Phase 3.
+- [x] Owned kit status transitions and confirmations are available from Kit Detail. Pausing a build also pauses its timer, and completing it saves its session.
 
 **Exit:** Collection and wishlist work fully offline with accurate owned totals.
 
@@ -445,10 +445,10 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 **Exit:** A real kit can be built and documented end-to-end using the approved UI.
 
 #### Phase 3 — Build timer and sessions
-- [ ] Timestamp/monotonic-based local timer state and fake clock tests.
-- [ ] Start/pause/resume/stop, one active session; persist completed sessions in Room.
-- [ ] Timer UI + mini player + optional notification action handling.
-- [ ] Test process death, app relaunch, clock changes, reboot recovery UX.
+- [x] Persist a single timer in DataStore and measure active time using the monotonic clock. Test duration and clock recovery with a fake clock.
+- [x] Start, pause, resume, and stop the timer. Save completed sessions in Room and recover interrupted saves by session UUID.
+- [x] Add timer controls to Kit Detail, a mini player above the five tabs, and completed sessions in Build Log. Notifications are optional and deferred.
+- [x] Verify force-stop and relaunch on Android. Test clock changes and reboot recovery with injected clocks.
 
 **Exit:** Sessions and accumulated time are correct; reboot anomalies can be reviewed and corrected.
 

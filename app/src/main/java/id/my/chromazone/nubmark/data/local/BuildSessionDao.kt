@@ -1,0 +1,19 @@
+package id.my.chromazone.nubmark.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+internal interface BuildSessionDao {
+    @Query("SELECT * FROM build_sessions WHERE kitId = :kitId ORDER BY endedAt DESC, id")
+    fun observeForKit(kitId: UUID): Flow<List<BuildSessionEntity>>
+
+    @Query("SELECT * FROM build_sessions WHERE id = :id")
+    suspend fun find(id: UUID): BuildSessionEntity?
+
+    @Insert
+    suspend fun insert(session: BuildSessionEntity)
+}

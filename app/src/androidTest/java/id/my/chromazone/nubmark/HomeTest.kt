@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
@@ -200,6 +202,45 @@ class HomeTest {
             compose.onNode(progressCard).assertIsDisplayed().performClick()
             waitForText(stageProgress)
             compose.onNodeWithText(stageProgress).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun timerCanBePausedResumedAndSavedFromTheLauncherAndMiniPlayer() {
+        val active = kit("Timed kit", KitStatus.BUILDING, 1_000).copy(startedAt = 1_000)
+        withKits(active) {
+            waitForText(active.name)
+            compose.onNodeWithText(active.name).performScrollTo().performClick()
+            waitForText(string(R.string.timer_start))
+            compose.onNodeWithText(string(R.string.timer_start)).performScrollTo().performClick()
+            waitForText(string(R.string.timer_pause))
+            compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
+
+            waitForText(string(R.string.timer_title))
+            compose.onNode(hasText(string(R.string.timer_title)) and hasClickAction()).performClick()
+            waitForText(string(R.string.timer_pause))
+            compose.onNodeWithText(string(R.string.timer_pause)).performScrollTo().performClick()
+            waitForText(string(R.string.timer_resume))
+            compose.onNodeWithText(string(R.string.timer_resume)).performScrollTo().performClick()
+            waitForText(string(R.string.timer_pause))
+            compose.onNodeWithText(string(R.string.timer_stop)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.timer_save_session)).performClick()
+            waitForText(string(R.string.timer_start))
+
+            val database = NubmarkDatabase.open(context)
+            val saved = try {
+                runBlocking { database.buildSessions().observeForKit(active.id).first().single() }
+            } finally {
+                database.close()
+            }
+            assertEquals(active.id, saved.kitId)
+            assertTrue(saved.durationMs > 0)
+            val detailList = compose.onNode(hasScrollToIndexAction())
+            detailList.performScrollToKey("detailTabs")
+            compose.onNodeWithText(string(R.string.kit_detail_journal)).performClick()
+            detailList.performScrollToKey("sessions-heading")
+            compose.onNodeWithText(string(R.string.timer_sessions)).assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.timer_sessions_empty)).assertDoesNotExist()
         }
     }
 
