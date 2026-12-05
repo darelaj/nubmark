@@ -24,6 +24,7 @@ internal fun ProfileScreen(
     onExpenses: () -> Unit,
     onStatistics: () -> Unit,
     onBackup: () -> Unit,
+    onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -52,6 +53,13 @@ internal fun ProfileScreen(
         OutlinedCard(onClick = onBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(
                 stringResource(R.string.backup_title),
+                modifier = Modifier.padding(16.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        OutlinedCard(onClick = onAbout, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(
+                stringResource(R.string.about_title),
                 modifier = Modifier.padding(16.dp),
                 style = MaterialTheme.typography.titleMedium,
             )

@@ -8,7 +8,7 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 
 | Area | Implemented behavior | Open work |
 | --- | --- | --- |
-| Android shell | The app launches into the light Material 3 theme and navigates between Home, Collection, Wishlist, Builds, and Profile. The shell uses typed routes, bundled Figma icons, and English and Indonesian resources for the implemented screens. | Profile settings, CI, and release QA are pending. |
+| Android shell | The app launches with the blue cube mark into the light Material 3 theme. It navigates between Home, Collection, Wishlist, Builds, and Profile using typed routes, bundled Figma icons, and English and Indonesian resources. Profile opens About with the installed version and explains local storage and backups. | CI and supported-device release QA. |
 | Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits show a cover when available and open Kit Detail. Active kits show saved checklist progress. Home also shows recorded build time and total spending and links to all four collection and statistics shortcuts. | |
 | Kit forms | Add and edit forms save to Room. Editing loads the current details and purchase data where available. Removing a kit requires confirmation and keeps its linked expenses in spending history. | Additional Figma fields such as Wishlist priority and store link. |
 | Collection | The grid shows owned kits with cover thumbnails, status badges, checklist progress for active builds, combined search, status and grade filters, and sorting by recent update, name, or grade. A card opens Kit Detail. | |
@@ -60,6 +60,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-05 | `feat(android): show collection statistics and quick access` | Added Home and Profile statistics using owned kits, recorded expenses, and completed sessions. |
 | 2026-12-05 | `feat(android): add local ZIP backup and restore` | Added local document export, validated replace-all restore, staged media recovery, and Android platform backup rules. |
 | 2026-12-05 | `feat(android): filter Collection by grade` | Added a localized grade filter that works with search and status, and a launcher-hosted test with 522 owned kits. |
+| 2026-12-05 | `feat(android): add Nubmark app identity and privacy information` | Replaced the starter launcher artwork, configured the system splash and app languages, and added the localized About screen with the installed version and storage policy. |
 
 ## Recorded verification
 
@@ -85,10 +86,12 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Collection statistics | `assembleDebug`, `testDebugUnitTest` (11 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. Two Android 15 launcher tests passed. The shared fixture showed identical recorded time and spending in Home and Profile, counted owned grades, and excluded Wishlist. The existing Home status filter, recency, and Kit Detail flow also passed. |
 | Local ZIP backup | `assembleDebug`, `testDebugUnitTest` (15 tests), `lintDebug` (0 errors, 37 warnings), and `assembleDebugAndroidTest` passed. Four Android 15 tests verified the backup rules, a complete data and image round trip, database and photo rollback, and rejection of conflicting photo files. The APK manifest references both backup XML files. A separate Android 15 smoke test used the system document picker to export a disposable kit, journal entry, linked cover and completed 21m 35s session. After uninstalling and freshly installing the app, Home was empty. Restoring the ZIP through the picker recovered the exact cover and journal links, full-size and thumbnail SHA-256 checksums, and session duration with Android system backup disabled throughout. The device-transfer rules were checked in the APK and on Android 15. A two-device transfer was outside the test setup. |
 | Collection grade filter | `assembleDebug`, `testDebugUnitTest` (15 tests), `lintDebug` (0 errors, 37 warnings), and `assembleDebugAndroidTest` passed. Four Android 15 tests passed, covering Collection, Wishlist order, and Home status and Kit Detail navigation. The large Collection test combined search, grade and status on 522 owned kits, excluded Wishlist, and cleared the filters. The software emulator took 22.6 seconds to launch and verify the first visible results and 32.3 seconds to execute the search and filter test steps, including an Android launcher dialog interruption. These figures include emulator and test overhead. Physical-device performance remains to be measured. |
+| App identity and privacy | Both debug APKs built, all 15 JVM tests passed, `assembleRelease` passed, and both lint variants reported 0 errors and 38 warnings. All 249 translatable resource names match. Three Android 15 instrumentation tests covered navigation, About and backup policy on the debug build. The optimized release APK was installed on the disposable offline Android 15 emulator with a temporary signer. Its clean launch showed the cube splash and an empty Home. All five tabs and the About and Local backup entry points worked. Android app locale `id` displayed the Indonesian About copy at 200% font, with scrollable content. At that size, the existing five-tab bar truncates several labels. The optimized APK is unsigned locally. Its manifest requested only the app's signature-level receiver permission and packaged the ZIP backup and device-transfer rules. |
 
 ## Next implementation tasks
 
-1. Harden the Local MVP for release testing.
+1. Make the five tab labels readable at the largest Android font scale.
+2. Finish the supported-version and release regression checks.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

@@ -9,6 +9,12 @@
     <string name="title_wishlist">My wishlist</string>
     <string name="title_builds">On your workbench</string>
     <string name="title_profile">Your profile</string>
+    <string name="about_title">About Nubmark</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_privacy">Privacy and storage</string>
+    <string name="about_local_data">Your kits, journal, photos, expenses, and completed sessions are stored on this device. Nubmark works offline without an account.</string>
+    <string name="about_backups">A ZIP export creates a separate copy at the location you choose. Android cloud backup is disabled for Nubmark.</string>
+    <string name="about_device_transfer">On devices that support direct Android transfer, your collection and photos can move together. An active timer stays on the original device.</string>
     <string name="home_empty_title">Your hangar is empty</string>
     <string name="home_empty_detail">Add a kit to start tracking your collection.</string>
     <string name="home_total_kits">Total kits</string>

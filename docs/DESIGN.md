@@ -329,8 +329,10 @@ the existing kit form so its price continues to come from one expense record.
 Statistics shows recorded time from completed sessions, expenses in IDR, and
 owned-kit counts by status and grade. Home links to the same screen. Profile
 also opens Local backup. Restore previews the ZIP's record counts and requires
-an explicit **Replace all** action. About is part of release hardening, and
-advanced charts are planned for later.
+an explicit **Replace all** action. About Nubmark shows the installed version
+and explains local data, ZIP exports and Android device transfer. Android's app
+language setting offers English and Indonesian on supported versions. Advanced
+charts are planned for later.
 
 ---
 

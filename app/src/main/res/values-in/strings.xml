@@ -8,6 +8,12 @@
     <string name="title_wishlist">Kit incaran</string>
     <string name="title_builds">Di meja rakit</string>
     <string name="title_profile">Profil Anda</string>
+    <string name="about_title">Tentang Nubmark</string>
+    <string name="about_version">Versi %1$s</string>
+    <string name="about_privacy">Privasi dan penyimpanan</string>
+    <string name="about_local_data">Kit, jurnal, foto, pengeluaran, dan sesi yang selesai tersimpan di perangkat ini. Nubmark dapat digunakan tanpa internet dan tanpa akun.</string>
+    <string name="about_backups">Ekspor ZIP membuat salinan di lokasi yang Anda pilih. Pencadangan cloud Android dinonaktifkan untuk Nubmark.</string>
+    <string name="about_device_transfer">Di perangkat yang mendukung transfer langsung Android, koleksi dan foto dapat dipindahkan bersama. Pengatur waktu yang aktif tetap berada di perangkat asal.</string>
     <string name="home_empty_title">Hanggar masih kosong</string>
     <string name="home_empty_detail">Tambahkan kit untuk mulai mencatat koleksimu.</string>
     <string name="home_total_kits">Jumlah kit</string>
