@@ -453,7 +453,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 **Exit:** Sessions and accumulated time are correct; reboot anomalies can be reviewed and corrected.
 
 #### Phase 4 — Costs, statistics and local recovery
-- [~] Per-kit and overall expense ledger with no double counting. Room totals and purchase recording are implemented. Ledger UI is pending.
+- [x] Per-kit and overall expense ledger. Kit purchase prices use the existing purchase record, and users can add, edit, or delete separately recorded paint, tool, and other expenses.
 - [ ] Basic statistics in Home/Profile and grade/status counts.
 - [ ] ZIP export/restore with validation, image recovery, failure tests.
 - [ ] Consistent currency formatting, accessibility, empty/loading/error states.

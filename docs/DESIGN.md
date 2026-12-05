@@ -321,8 +321,13 @@ with their start date, time, and recorded duration.
 
 **Purpose:** Provide app preferences and personal collection insights.
 
-**MVP:** A profile/settings area without requiring an account, basic preferences, and an About page.\
-**Later:** Collection breakdown by grade, build completion charts, optional cost totals, and export/import backups.
+Profile opens the overall expense ledger. Kit Detail opens a ledger scoped to
+that kit from its Notes tab. Both show recorded IDR totals. Users can add,
+update, or delete paint, tool, and other expenses. A linked kit purchase opens
+the existing kit form so its price continues to come from one expense record.
+
+The Local MVP also includes statistics, local ZIP export and restore, and About.
+Advanced charts are planned for later.
 
 ---
 

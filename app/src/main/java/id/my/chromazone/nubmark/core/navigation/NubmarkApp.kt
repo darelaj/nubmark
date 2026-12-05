@@ -2,14 +2,11 @@ package id.my.chromazone.nubmark.core.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -39,10 +36,12 @@ import androidx.navigation.compose.rememberNavController
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.feature.builds.BuildsRoute
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
+import id.my.chromazone.nubmark.feature.expenses.ExpenseRoute
 import id.my.chromazone.nubmark.feature.home.HomeRoute
 import id.my.chromazone.nubmark.feature.kitdetail.KitDetailRoute
 import id.my.chromazone.nubmark.feature.kitform.AddKitEffect
 import id.my.chromazone.nubmark.feature.kitform.AddKitRoute
+import id.my.chromazone.nubmark.feature.profile.ProfileScreen
 import id.my.chromazone.nubmark.feature.timer.TimerMiniPlayer
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -65,6 +64,9 @@ internal data class AddKitDestination(
 @Serializable
 internal data class KitDetailDestination(val kitId: String)
 
+@Serializable
+internal data class ExpenseDestination(val kitId: String? = null)
+
 private enum class Tab(
     val route: TabRoute,
     @get:StringRes val label: Int,
@@ -85,7 +87,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
     val resources = LocalResources.current
     val currentEntry by navController.currentBackStackEntryAsState()
     val hideNavigationBar = currentEntry?.destination?.let {
-        it.hasRoute<AddKitDestination>() || it.hasRoute<KitDetailDestination>()
+        it.hasRoute<AddKitDestination>() || it.hasRoute<KitDetailDestination>() || it.hasRoute<ExpenseDestination>()
     } == true
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
@@ -161,11 +163,20 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                     },
                 )
             }
-            composable<TabRoute.Profile> { TabLanding(R.string.title_profile, R.string.empty_profile) }
+            composable<TabRoute.Profile> {
+                ProfileScreen(onExpenses = { navController.navigate(ExpenseDestination()) { launchSingleTop = true } })
+            }
             composable<KitDetailDestination> {
                 KitDetailRoute(
                     onBack = { navController.popBackStack() },
                     onEdit = { navController.navigate(AddKitDestination(false, it.toString())) },
+                    onOpenExpenses = { navController.navigate(ExpenseDestination(it.toString())) { launchSingleTop = true } },
+                )
+            }
+            composable<ExpenseDestination> {
+                ExpenseRoute(
+                    onBack = { navController.popBackStack() },
+                    onEditKit = { navController.navigate(AddKitDestination(false, it.toString())) },
                 )
             }
             composable<AddKitDestination> {
@@ -222,23 +233,5 @@ private fun NubmarkNavigationBar(selected: Tab, onTabSelected: (Tab) -> Unit) {
                 ),
             )
         }
-    }
-}
-
-@Composable
-private fun TabLanding(@StringRes title: Int, @StringRes description: Int, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
-        Text(
-            stringResource(description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
