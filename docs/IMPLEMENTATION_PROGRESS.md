@@ -21,6 +21,7 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Wishlist | The list shows wanted kits and target prices. Users can search, sort by target price, edit, delete, or move a kit to Backlog. The move form allows an optional actual price, date, and store. | Priority, store links, and photos. |
 | Room and expenses | Room v5 stores kits, build stages, journal entries, photo metadata, completed build sessions, and expenses. Profile and Kit Detail expose overall and scoped ledgers with integer IDR amounts, categories, dates, stores, and notes. The same purchase record supplies the kit price and ledger totals. Users can log general or kit-linked costs, and deleting a kit retains its expense history. | |
 | Statistics | Profile and Home open the same statistics screen. Its status and grade counts come from owned kits. Spending includes general and kit-linked expenses, and build time includes completed sessions. | Advanced charts. |
+| Local backup | Profile exports and restores local ZIPs through Android's document picker. Restore validates the records and images before confirmation, applies Room changes transactionally, and recovers staged photo files after interruption. Android cloud backup excludes app data, and Android device transfer keeps the database and photos together. | Supported-device release testing. |
 | Flask foundation | The application factory registers `GET /api/v1/health`. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP liveness check. | PostgreSQL, migrations, database readiness, accounts, resource APIs, photo storage, and sync. Android works independently of this service. |
 
 The current Android tab order follows the repository requirement to place Wishlist before Builds.
@@ -57,6 +58,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-05 | `feat(android): persist the build timer and sessions` | Added the DataStore timer, Room v5 session history, duration review, and the mini player and Kit Detail controls. |
 | 2026-12-05 | `feat(android): add kit and overall expense ledgers` | Added both expense ledgers, manual expense recording and editing, and exact IDR totals based on the existing Room records. |
 | 2026-12-05 | `feat(android): show collection statistics and quick access` | Added Home and Profile statistics using owned kits, recorded expenses, and completed sessions. |
+| 2026-12-05 | `feat(android): add local ZIP backup and restore` | Added local document export, validated replace-all restore, staged media recovery, and Android platform backup rules. |
 
 ## Recorded verification
 
@@ -80,13 +82,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Timer and sessions | `assembleDebug`, `testDebugUnitTest` (9 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. The new JVM tests verify monotonic elapsed time and conservative recovery after a reboot or clock change. Host SQLite verified the generated 4 → 5 SQL, cover preservation, and session cleanup on kit removal. Eight Android 15 tests passed, covering all migrations, one active timer, pause and relaunch timing, simulated reboot review, interrupted-save recovery, and pausing, resuming, and saving a session from Kit Detail and the mini player. A separate emulator smoke check force-stopped the app during a running session and reopened it in a new process. The timer advanced from 16 to 54 seconds while the DataStore file checksum stayed the same. |
 | Expense ledgers | `assembleDebug`, `testDebugUnitTest` (9 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. A host SQLite check covered the overall and per-kit queries, date order, and retained expense links after kit removal. Three focused Android 15 tests passed. They covered purchase identity, retained expenses, exact high-value totals, adding general and kit-linked expenses from the launcher, and the separate and combined totals. |
 | Collection statistics | `assembleDebug`, `testDebugUnitTest` (11 tests), `lintDebug` (0 errors, 36 warnings), and `assembleDebugAndroidTest` passed. Two Android 15 launcher tests passed. The shared fixture showed identical recorded time and spending in Home and Profile, counted owned grades, and excluded Wishlist. The existing Home status filter, recency, and Kit Detail flow also passed. |
+| Local ZIP backup | `assembleDebug`, `testDebugUnitTest` (15 tests), `lintDebug` (0 errors, 37 warnings), and `assembleDebugAndroidTest` passed. Four Android 15 tests verified the backup rules, a complete data and image round trip, database and photo rollback, and rejection of conflicting photo files. The APK manifest references both backup XML files. A separate Android 15 smoke test used the system document picker to export a disposable kit, journal entry, linked cover and completed 21m 35s session. After uninstalling and freshly installing the app, Home was empty. Restoring the ZIP through the picker recovered the exact cover and journal links, full-size and thumbnail SHA-256 checksums, and session duration with Android system backup disabled throughout. The device-transfer rules were checked in the APK and on Android 15. A two-device transfer was outside the test setup. |
 
 ## Next implementation tasks
 
-1. Implement and verify offline ZIP backup and restore.
-2. Harden the Local MVP for release testing.
+1. Harden the Local MVP for release testing.
 
-ZIP backup and restore and release hardening remain in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
+Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
 ## How to keep this log current
 

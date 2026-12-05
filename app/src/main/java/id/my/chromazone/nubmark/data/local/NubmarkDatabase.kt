@@ -29,6 +29,7 @@ internal abstract class NubmarkDatabase : RoomDatabase() {
     abstract fun buildLogs(): BuildLogDao
     abstract fun kitPhotos(): KitPhotoDao
     abstract fun buildSessions(): BuildSessionDao
+    abstract fun backup(): BackupDao
 
     companion object {
         fun open(context: Context): NubmarkDatabase =
