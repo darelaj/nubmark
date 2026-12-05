@@ -33,6 +33,7 @@ import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import java.io.File
+import java.text.NumberFormat
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -158,6 +159,47 @@ class HomeTest {
             compose.onNodeWithText(backlog.name).performScrollTo().performClick()
             waitForText(expected)
             compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun buildsTabShowsOnlyActiveKitsAndSharesSavedProgressWithCollectionAndHome() {
+        val backlog = kit("Ready to build", KitStatus.BACKLOG, 100)
+        val other = kit("Later backlog kit", KitStatus.BACKLOG, 90)
+        val completed = kit("Finished build", KitStatus.COMPLETED, 80)
+        val wish = kit("Wishlist model", KitStatus.WISHLIST, 70)
+        withKits(backlog, other, completed, wish) {
+            waitForText(string(R.string.tab_builds))
+            compose.onNodeWithText(string(R.string.tab_builds)).performClick()
+            waitForText(string(R.string.empty_builds))
+            compose.onNodeWithText(string(R.string.builds_browse_collection)).performClick()
+            waitForText(backlog.name)
+            compose.onNodeWithText(backlog.name).performClick()
+            waitForText(string(R.string.build_start))
+            compose.onNodeWithText(string(R.string.build_start)).performScrollTo().performClick()
+            val unboxing = string(R.string.build_stage_unboxing)
+            waitForText(unboxing)
+            compose.onNodeWithContentDescription(unboxing).performScrollTo().performClick()
+            val stageProgress = context.resources.getQuantityString(R.plurals.build_stage_progress, 7, 1, 7, 14)
+            waitForText(stageProgress)
+            compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
+
+            val percent = NumberFormat.getPercentInstance(context.resources.configuration.locales[0]).format(0.14)
+            val progressCard = hasText(backlog.name) and hasText(percent) and hasClickAction()
+            compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(progressCard).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(progressCard).assertIsDisplayed()
+            compose.onNodeWithText(string(R.string.tab_home)).performClick()
+            compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(progressCard).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(progressCard).performScrollTo().assertIsDisplayed()
+
+            compose.onNodeWithText(string(R.string.tab_builds)).performClick()
+            waitForText(context.getString(R.string.builds_stages_completed, 1, 7))
+            compose.onNodeWithText(other.name).assertDoesNotExist()
+            compose.onNodeWithText(completed.name).assertDoesNotExist()
+            compose.onNodeWithText(wish.name).assertDoesNotExist()
+            compose.onNode(progressCard).assertIsDisplayed().performClick()
+            waitForText(stageProgress)
+            compose.onNodeWithText(stageProgress).performScrollTo().assertIsDisplayed()
         }
     }
 

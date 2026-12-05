@@ -104,7 +104,7 @@ internal class RoomCollectionRepository(private val database: NubmarkDatabase) :
     }
 }
 
-private fun KitEntity.toDomain() = Kit(
+internal fun KitEntity.toDomain() = Kit(
     id = id,
     name = name,
     grade = grade,

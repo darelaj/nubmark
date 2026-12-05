@@ -3,6 +3,8 @@ package id.my.chromazone.nubmark.data.repository
 import androidx.room.withTransaction
 import id.my.chromazone.nubmark.data.local.BuildStageEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.ActiveBuild
+import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition
 import id.my.chromazone.nubmark.domain.model.KitStatus
@@ -17,6 +19,11 @@ import kotlinx.coroutines.flow.map
 internal class RoomBuildRepository(private val database: NubmarkDatabase) : BuildRepository {
     private val kits = database.kits()
     private val stages = database.buildStages()
+
+    override fun observeActiveBuilds(): Flow<List<ActiveBuild>> =
+        stages.observeActiveBuilds().map { rows ->
+            rows.map { ActiveBuild(it.kit.toDomain(), BuildProgress(it.done, it.applicable)) }
+        }
 
     override fun observeStages(kitId: UUID): Flow<List<BuildStage>> =
         stages.observeForKit(kitId).map { rows ->

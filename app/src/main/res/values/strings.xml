@@ -15,6 +15,11 @@
     <string name="home_error_detail">Try loading the collection summary again.</string>
     <string name="empty_wishlist">Your wishlist is empty.</string>
     <string name="empty_builds">No active builds yet.</string>
+    <string name="builds_empty_detail">Open a kit in your collection to start building.</string>
+    <string name="builds_browse_collection">Browse collection</string>
+    <string name="builds_error_detail">Try loading your active builds again.</string>
+    <string name="builds_stages_completed">Stages completed: %1$d of %2$d</string>
+    <string name="builds_started">Started %1$s</string>
     <string name="empty_profile">Collection settings are coming soon.</string>
     <string name="form_title_collection">Add kit</string>
     <string name="form_title_wishlist">Add to wishlist</string>

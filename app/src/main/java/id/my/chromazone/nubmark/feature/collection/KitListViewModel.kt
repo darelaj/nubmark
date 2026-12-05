@@ -4,18 +4,20 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
-import id.my.chromazone.nubmark.domain.usecase.KitCollection
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -43,6 +45,7 @@ internal sealed interface KitListState {
         val owned: DisplayedKits,
         val wishlist: DisplayedKits,
         val filters: ListFilters,
+        val progress: Map<UUID, BuildProgress> = emptyMap(),
     ) : KitListState
 }
 
@@ -74,6 +77,7 @@ private fun List<Kit>.displayedKits(filters: ListFilters, wishlist: Boolean): Di
 @HiltViewModel
 internal class KitListViewModel @Inject constructor(
     collection: CollectionUseCases,
+    builds: BuildUseCases,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val reload = MutableStateFlow(0)
@@ -81,23 +85,18 @@ internal class KitListViewModel @Inject constructor(
     private val filters = MutableStateFlow(
         ListFilters(status = KitStatus.entries.firstOrNull { it.name == initialStatus }),
     )
-    private val data = reload.flatMapLatest {
-        collection.observeCollection()
-            .map<KitCollection, Result<KitCollection>?> { Result.success(it) }
-            .onStart { emit(null) }
-            .catch { emit(Result.failure(it)) }
-    }
-    val state = combine(data, filters) { value, current ->
-        value?.fold(
-            onSuccess = {
-                KitListState.Ready(
-                    owned = it.owned.displayedKits(current, wishlist = false),
-                    wishlist = it.wishlist.displayedKits(current, wishlist = true),
-                    filters = current,
-                )
-            },
-            onFailure = { KitListState.Failed },
-        ) ?: KitListState.Loading
+    val state = reload.flatMapLatest {
+        val filtered: Flow<KitListState> = combine(
+            collection.observeCollection(), filters, builds.observeActiveProgress(),
+        ) { kits, current, progress ->
+            KitListState.Ready(
+                owned = kits.owned.displayedKits(current, wishlist = false),
+                wishlist = kits.wishlist.displayedKits(current, wishlist = true),
+                filters = current,
+                progress = progress,
+            )
+        }
+        filtered.onStart { emit(KitListState.Loading) }.catch { emit(KitListState.Failed) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KitListState.Loading)
 
     fun onEvent(event: KitListEvent) {

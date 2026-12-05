@@ -223,7 +223,8 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 
 Home shows owned totals, status tiles, and up to three recent owned kits.
 Wishlist stays outside the summary. Status tiles open the matching Collection
-filter, and recent kits open the Kit Detail overview.
+filter, and recent kits open the Kit Detail overview. Active kits also show
+checklist progress in Home and Collection cards.
 
 ### 7.2 Collection — Grid & Filters
 
@@ -297,8 +298,9 @@ These stages are a **template, not a mandatory workflow**: not all kits have an 
 
 The checklist starts with the seven localized template stages. Active builds
 can complete, skip, rename, reorder, or remove a stage. Paused and completed
-kits preserve their checklist. The Builds tab and timer follow in their
-respective roadmap tasks.
+kits preserve their checklist. The Builds tab lists active kits by most recent
+update. Each card shows a cover thumbnail, progress ring, stage counts, and the
+start date when available. Tapping a card opens its checklist in Kit Detail.
 
 ### 7.5 Wishlist
 

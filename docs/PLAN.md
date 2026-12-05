@@ -439,7 +439,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Kit Detail Overview / Build Log / Photos / Notes UI.
 - [x] Stage model and default template; done/skip/edit/reorder; progress calculation tests.
 - [x] Add, edit, and remove dated build log entries, with notes and optional photo attachments.
-- [ ] Build list with progress ring and contextual actions.
+- [x] Build list with Room-backed active kits and progress rings. Cards open the editable checklist. Home and Collection show the same saved progress.
 - [x] Gallery import, compression, thumbnails, cover photo and recoverable cleanup.
 
 **Exit:** A real kit can be built and documented end-to-end using the approved UI.
