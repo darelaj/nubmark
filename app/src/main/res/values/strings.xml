@@ -238,6 +238,8 @@
     <string name="search_wishlist">Search your wishlist</string>
     <string name="kit_list_clear_search">Clear search</string>
     <string name="kit_list_all">All %1$d</string>
+    <string name="kit_list_all_grades">All grades</string>
+    <string name="kit_list_grade">Grade %1$s</string>
     <string name="kit_list_sort">Sort collection</string>
     <string name="sort_recent">Recently updated</string>
     <string name="sort_name">Name</string>

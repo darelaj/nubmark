@@ -239,7 +239,7 @@ checklist progress in Home and Collection cards.
 
 **KitCard content:** Photo, name, grade/scale (for example, `HG · 1/144`), status badge, and a progress bar for `Building` kits.
 
-**Interactions:** Tap a card to open Kit Detail. Swipe actions are not required for the MVP. An optional `⋮` menu can expose Edit/Delete. Search and status filters must work together.
+**Interactions:** Tap a card to open Kit Detail. Use the grade filter in the Collection header to narrow results by grade. Search, grade, and status filters work together. Swipe actions are not required for the MVP. An optional `⋮` menu can expose Edit/Delete.
 
 **Empty states:** `No kits yet` or `No kits match this filter`, with an option to clear filters where relevant.
 

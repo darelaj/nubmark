@@ -232,6 +232,8 @@
     <string name="search_wishlist">Cari di incaran</string>
     <string name="kit_list_clear_search">Hapus pencarian</string>
     <string name="kit_list_all">Semua %1$d</string>
+    <string name="kit_list_all_grades">Semua grade</string>
+    <string name="kit_list_grade">Grade %1$s</string>
     <string name="kit_list_sort">Urutkan koleksi</string>
     <string name="sort_recent">Terakhir diperbarui</string>
     <string name="sort_name">Nama</string>
