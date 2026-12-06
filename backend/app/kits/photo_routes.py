@@ -1,5 +1,6 @@
+from base64 import b64encode
 from datetime import UTC, datetime
-from hashlib import sha256
+from hashlib import file_digest, sha256
 
 from flask import Blueprint, Response, abort, current_app, request, send_file
 from sqlalchemy import select
@@ -168,9 +169,16 @@ def get_photo(kit_id: str, photo_id: str) -> Response:
         abort(422)
     try:
         image = _store().open(photo.object_key, thumbnail=variant == "thumbnail")
+        try:
+            digest = b64encode(file_digest(image, "sha256").digest()).decode("ascii")
+            image.seek(0)
+        except OSError:
+            image.close()
+            raise
     except OSError:
         abort(503)
     reply = send_file(image, mimetype="image/jpeg", download_name="kit-photo.jpg")
+    reply.headers["Content-Digest"] = f"sha-256=:{digest}:"
     reply.headers["X-Content-Type-Options"] = "nosniff"
     return reply
 
