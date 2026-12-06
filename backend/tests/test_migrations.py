@@ -115,7 +115,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0010_sync_change_feed"
+            == "0011_processed_sync_ops"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -949,3 +949,142 @@ def test_change_feed_backfills_an_existing_kit_on_upgrade(migrated_postgres):
     assert page["changes"][0]["record"]["id"] == kit_id
     assert page["changes"][0]["record"]["name"] == "Existing"
     assert page["changes"][0]["record"]["revision"] == 1
+
+
+def test_sync_push_is_atomic_owner_scoped_and_idempotent(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        users = [
+            User(email=f"sync-push-{n}@example.invalid", password_hash="synthetic")
+            for n in range(2)
+        ]
+        db.session.add_all(users)
+        db.session.flush()
+        owner, outsider = [
+            {"Authorization": f"Bearer {issue_session(user.id).access_token}"}
+            for user in users
+        ]
+    client = app.test_client()
+    push, feed = "/api/v1/sync/push", "/api/v1/sync/changes"
+    kit_id, stage_id, journal_id, session_id, expense_id = [
+        f"{n:08x}-8437-4a01-95e4-feedface1234" for n in range(1, 6)
+    ]
+
+    def operation(n, entity, record_id, action, **fields):
+        return {
+            "operationId": f"{n:08x}-8437-4a01-95e4-feedfaceaabb",
+            "entity": entity,
+            "recordId": record_id,
+            "action": action,
+            **fields,
+        }
+
+    kit = operation(
+        1,
+        "kit",
+        kit_id,
+        "create",
+        values={
+            "name": "Synthetic kit",
+            "grade": "HG",
+            "status": "BUILDING",
+        },
+    )
+    stage = operation(
+        2,
+        "buildStage",
+        stage_id,
+        "create",
+        parentKitId=kit_id,
+        values={"template": "ARMOR", "state": "TODO", "position": 0},
+    )
+    journal = operation(
+        3,
+        "buildLogEntry",
+        journal_id,
+        "create",
+        parentKitId=kit_id,
+        values={"loggedAt": "2026-12-05T20:00:00Z", "body": "Fitted panels."},
+    )
+    session = operation(
+        4,
+        "buildSession",
+        session_id,
+        "create",
+        parentKitId=kit_id,
+        values={
+            "startedAt": "2026-12-05T20:00:00Z",
+            "endedAt": "2026-12-05T20:30:00Z",
+            "durationMs": 1400000,
+        },
+    )
+    expense = operation(
+        5,
+        "expense",
+        expense_id,
+        "create",
+        values={
+            "kitId": kit_id,
+            "category": "TOOL",
+            "amount": 190000,
+            "date": "2026-12-05",
+        },
+    )
+
+    def submit(*operations, headers=owner):
+        return client.post(push, headers=headers, json={"operations": list(operations)})
+
+    assert client.post(push, json={"operations": [kit]}).status_code == 401
+    assert submit(kit, kit).status_code == 422
+    assert client.get(feed, headers=owner).json["changes"] == []
+
+    batch = [kit, stage, journal, session, expense]
+    first = submit(*batch)
+    assert first.status_code == 200
+    assert first.headers["Cache-Control"] == "no-store"
+    assert [result["outcome"] for result in first.json["results"]] == ["applied"] * 5
+    assert [result["revision"] for result in first.json["results"]] == [1] * 5
+    replay = submit(*batch)
+    assert [result["outcome"] for result in replay.json["results"]] == ["replayed"] * 5
+    all_changes = client.get(feed, headers=owner).json
+    assert [event["entity"] for event in all_changes["changes"]] == [
+        "kit",
+        "buildStage",
+        "buildLogEntry",
+        "buildSession",
+        "expense",
+    ]
+    assert (
+        submit({**kit, "values": {**kit["values"], "name": "Altered"}}).status_code
+        == 409
+    )
+
+    update = operation(
+        6, "kit", kit_id, "update", expectedRevision=1, values={"status": "COMPLETED"}
+    )
+    stale = operation(
+        7,
+        "expense",
+        expense_id,
+        "update",
+        expectedRevision=8,
+        values={"amount": 200000},
+    )
+    assert submit(update, stale).status_code == 409
+    assert (
+        client.get(f"/api/v1/kits/{kit_id}", headers=owner).json["status"] == "BUILDING"
+    )
+    incremental = f"{feed}?cursor={all_changes['nextCursor']}"
+    assert client.get(incremental, headers=owner).json["changes"] == []
+    assert submit(update, headers=outsider).status_code == 404
+    completed = submit(update)
+    assert completed.json["results"][0]["outcome"] == "applied"
+    assert completed.json["results"][0]["revision"] == 2
+    assert submit(update).json["results"][0]["outcome"] == "replayed"
+
+    delete = operation(8, "kit", kit_id, "delete", expectedRevision=2)
+    assert submit(delete).json["results"][0]["revision"] == 3
+    assert submit(delete).json["results"][0]["outcome"] == "replayed"
+    assert client.get(f"/api/v1/kits/{kit_id}", headers=owner).status_code == 404
+    retained = client.get(f"/api/v1/expenses/{expense_id}", headers=owner).json
+    assert retained["revision"] == 2 and retained["kitId"] is None

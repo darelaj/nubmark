@@ -110,9 +110,7 @@ def list_kits() -> Response:
     return _page(_lookup(select(CloudKit)), CloudKit.id)
 
 
-@kits.post("")
-def create_kit() -> Response:
-    body = _json_object()
+def create_kit_record(body: dict) -> tuple[CloudKit, int]:
     kit_id = canonical_id(body.pop("id", None))
     fields = kit_fields(body, create=True)
     digest = sha256(dumps(fields, sort_keys=True).encode("utf-8")).digest()
@@ -130,9 +128,14 @@ def create_kit() -> Response:
             or existing.create_digest != digest
         ):
             abort(409)
-        response = _response(existing)
-    else:
-        response = _response(inserted, 201)
+        return existing, 200
+    return inserted, 201
+
+
+@kits.post("")
+def create_kit() -> Response:
+    kit, status = create_kit_record(_json_object())
+    response = _response(kit, status)
     db.session.commit()
     return response
 
@@ -142,10 +145,13 @@ def get_kit(kit_id: str) -> Response:
     return _response(_existing(kit_id))
 
 
-def _mutate(kit_id: str, *, deleting: bool) -> Response:
-    kit = _existing(kit_id, lock=True)
-    if kit.revision != _expected_revision() or kit.revision == MAX_REVISION:
+def check_revision(current: int, expected: int) -> None:
+    if current != expected or current == MAX_REVISION:
         abort(409)
+
+
+def write_kit_record(kit: CloudKit, patch: dict | None) -> None:
+    deleting = patch is None
     now = datetime.now(UTC)
     if deleting:
         active_children = (
@@ -223,7 +229,6 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
         kit.deleted_at = now
         kit.fields = {}
     else:
-        patch = _json_object()
         if not patch:
             abort(422)
         if "coverPhotoId" in patch:
@@ -247,6 +252,12 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
             kit.fields = {**kit.fields, **kit_fields(patch, create=False)}
     kit.updated_at = now
     kit.revision += 1
+
+
+def _mutate(kit_id: str, *, deleting: bool) -> Response:
+    kit = _existing(kit_id, lock=True)
+    check_revision(kit.revision, _expected_revision())
+    write_kit_record(kit, None if deleting else _json_object())
     response = Response(status=204) if deleting else _response(kit)
     db.session.commit()
     return response

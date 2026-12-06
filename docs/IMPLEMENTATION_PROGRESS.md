@@ -130,11 +130,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Sync push payload contract | All 67 pytest cases passed with disposable PostgreSQL. The draft OpenAPI shapes bound batch size, scope child records to a kit, separate creation from conditional mutations, and return operation revisions and replay outcomes. Validation tests reject owner input and server-managed fields. |
 
+| Atomic sync push | All 68 backend tests passed with disposable PostgreSQL. A batch creates and updates kits, stages, journal entries, sessions and expenses in order. The fixture proves exact retries do not write twice, a stale second operation rolls back an earlier update and stream events, cross-account writes fail, and kit deletion retains the expense. Ruff and OpenAPI route discovery passed. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue with the idempotent sync push contract and API on the local backend. Define collection and sync operation payloads before any Android cloud client.
+3. Continue with the Android remote transport and local contract tests. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

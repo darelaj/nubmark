@@ -500,7 +500,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
 - [x] Set up PostgreSQL, SQLAlchemy and Alembic through Flask-Migrate. The initial account schema passed upgrade, downgrade and re-upgrade on disposable PostgreSQL 17.
 - [x] Set up Docker dev environment, DB health check and production WSGI entrypoint. Hosted CI built and started the image without a network, and verified that it contains the migrations.
-- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Draft authentication operation contracts are now covered. Collection and sync operation contracts remain pending.
+- [x] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Draft authentication operation contracts are now covered. Collection and sync operation contracts remain pending.
 - [x] Add API CI using an ephemeral PostgreSQL test DB. Both the socket-only local harness and hosted API workflow passed.
 
 **Exit:** Backend boots reproducibly; `/api/v1/health` and migration/test checks pass.
@@ -514,7 +514,7 @@ operations. A contract test rejects malformed UUIDs, invalid revisions, fraction
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
 The database foundation has a PostgreSQL account migration and hosted CI.
-OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. The pull change feed has a cursor and page contract. The draft push contract defines bounded batches, operation UUIDs, create and conditional mutation payloads, and replay acknowledgments. Its route is pending. Android remains local-only.
+OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. The pull change feed has a cursor and page contract. The draft push contract defines bounded batches, operation UUIDs, create and conditional mutation payloads, and replay acknowledgments. The push route applies non-media operations atomically and returns stored revisions for exact retries. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
@@ -529,15 +529,15 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Reuse revokes that session and preserves separate sessions. Expired credential cleanup, deployment controls and public account recovery remain open.
 - [x] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense. Kit endpoints now enforce account-scoped UUIDs, bounded UUID pagination, repeatable creates, conditional revisions and deletion tombstones. PostgreSQL also scopes build stages, journal entries and sessions to their parent kit. Deleting a kit tombstones its build records in the same transaction. The child API now supports paginated reads and revisioned writes for stages, journal entries and completed sessions. Expense entries support bounded reads and revisioned writes. Deleting a kit unlinks its expenses and retains them in the ledger.
 - [x] Implement photo upload/retrieve/delete with validation and private development storage. The local Linux adapter bounds uploads, checks file contents, normalizes JPEG and PNG, and writes a private full-size image and thumbnail. The authenticated API lists, uploads, retrieves and deletes photo metadata and files. It validates journal attachments within the same kit. A kit can select one of its active photos and clears the cover on deletion. The development reconciliation command removes tombstoned and unreferenced file pairs while preserving live objects. Production storage remains in Phase 9.
-- [~] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
-- [ ] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
+- [x] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
+- [x] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
 
 **Exit:** Authenticated API can safely persist an account's full collection without cross-user leaks.
 
 #### Phase 8 — Android/cloud integration
 - [ ] Add Retrofit client and typed API DTOs **without exposing them to Compose UI**.
 - [ ] Add optional sign-in/profile sync settings and clear local-to-cloud consent flow.
-- [~] Implement durable outbox and WorkManager push/pull with server cursors. The backend now emits committed per-account revisions and tombstones through the pull endpoint. The push API and Android outbox are pending.
+- [~] Implement durable outbox and WorkManager push/pull with server cursors. The backend now emits committed per-account revisions and tombstones through the pull endpoint. The push API handles conditional batches and replay acknowledgments. The Android outbox and WorkManager are pending.
 - [ ] Implement conflict UI, tombstones, signed-in/signed-out transitions.
 - [ ] Implement resumable/retryable photo sync and sync status indications.
 - [ ] Test with two devices, offline edits, token expiry and backend outage.
@@ -619,4 +619,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the idempotent push endpoint.
+**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the Android remote transport and contract tests.

@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >-
     Flask foundation for the optional cloud service. Liveness, database readiness and account authentication are implemented.
-    Components also define draft Cloud Beta sync push payloads.
+    Account-scoped synchronization supports pull and transactional non-media pushes.
 paths:
   /api/v1/auth/register:
     $ref: '#/components/pathItems/AuthRegister'
@@ -382,6 +382,34 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
         '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/sync/push:
+    post:
+      operationId: pushSyncBatch
+      description: >
+        Apply up to 50 distinct outbox operations in one transaction in request order.
+        A failed operation rolls back the batch. An exact retry returns the stored
+        revisions without applying operations twice. Upload photo bytes through the
+        separate multipart route.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncPushRequest'
+      responses:
+        '200':
+          description: One result per operation, in request order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPushResult'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
@@ -1068,7 +1096,7 @@ components:
             $ref: '#/components/schemas/KitPhotoRecord'
         nextAfter:
           $ref: '#/components/schemas/NullableRecordId'
-    DraftSyncPushRequest:
+    SyncPushRequest:
       type: object
       required: [operations]
       additionalProperties: false
@@ -1078,8 +1106,8 @@ components:
           minItems: 1
           maxItems: 50
           items:
-            $ref: '#/components/schemas/DraftSyncOperation'
-    DraftSyncOperation:
+            $ref: '#/components/schemas/SyncOperation'
+    SyncOperation:
       type: object
       description: >
         Apply one operation from a client outbox. The account comes from authentication.
@@ -1216,7 +1244,7 @@ components:
             properties:
               values:
                 $ref: '#/components/schemas/ExpensePatch'
-    DraftSyncPushResult:
+    SyncPushResult:
       type: object
       required: [results]
       additionalProperties: false

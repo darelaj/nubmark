@@ -14,6 +14,7 @@ from app.kits.routes import (
     _json_object,
     _page,
     _response,
+    check_revision,
     require_account,
 )
 from app.kits.validation import MAX_REVISION, canonical_id, valid_text
@@ -71,9 +72,7 @@ def list_expenses() -> Response:
     return _page(_scope(), CloudExpense.id)
 
 
-@expenses.post("")
-def create_expense() -> Response:
-    body = _json_object()
+def create_expense_record(body: dict) -> tuple[CloudExpense, int]:
     expense_id = canonical_id(body.pop("id", None))
     parent = body.pop("kitId", None)
     kit_id = canonical_id(parent) if parent is not None else None
@@ -95,7 +94,7 @@ def create_expense() -> Response:
         if kit is None:
             existing = db.session.scalar(_scope().where(CloudExpense.id == expense_id))
             if existing is not None and existing.create_digest == digest:
-                return _response(existing)
+                return existing, 200
             abort(404)
     inserted = db.session.scalar(
         insert(CloudExpense)
@@ -113,9 +112,14 @@ def create_expense() -> Response:
         existing = db.session.scalar(_scope().where(CloudExpense.id == expense_id))
         if existing is None or existing.create_digest != digest:
             abort(409)
-        response = _response(existing)
-    else:
-        response = _response(inserted, 201)
+        return existing, 200
+    return inserted, 201
+
+
+@expenses.post("")
+def create_expense() -> Response:
+    expense, status = create_expense_record(_json_object())
+    response = _response(expense, status)
     db.session.commit()
     return response
 
@@ -125,24 +129,26 @@ def get_expense(expense_id: str) -> Response:
     return _response(_existing(expense_id))
 
 
+def write_expense_record(expense: CloudExpense, patch: dict | None) -> None:
+    expense.revision += 1
+    expense.updated_at = datetime.now(UTC)
+    if patch is None:
+        expense.deleted_at = expense.updated_at
+        expense.kit_id = None
+        expense.fields = {}
+    else:
+        if not patch:
+            abort(422)
+        expense.fields = _fields({**expense.fields, **patch})
+
+
 @expenses.patch("/<expense_id>")
 @expenses.delete("/<expense_id>")
 def mutate_expense(expense_id: str) -> Response:
     expense = _existing(expense_id, lock=True)
-    if expense.revision != _expected_revision() or expense.revision == MAX_REVISION:
-        abort(409)
-    expense.revision += 1
-    expense.updated_at = datetime.now(UTC)
-    if request.method == "DELETE":
-        expense.deleted_at = expense.updated_at
-        expense.kit_id = None
-        expense.fields = {}
-        response = Response(status=204)
-    else:
-        patch = _json_object()
-        if not patch:
-            abort(422)
-        expense.fields = _fields({**expense.fields, **patch})
-        response = _response(expense)
+    check_revision(expense.revision, _expected_revision())
+    deleting = request.method == "DELETE"
+    write_expense_record(expense, None if deleting else _json_object())
+    response = Response(status=204) if deleting else _response(expense)
     db.session.commit()
     return response
