@@ -39,6 +39,8 @@ def _record(kit: CloudKit | CloudBuildRecord | CloudExpense | CloudKitPhoto) -> 
     }
     if isinstance(kit, CloudBuildRecord | CloudExpense | CloudKitPhoto):
         record["kitId"] = str(kit.kit_id) if kit.kit_id is not None else None
+    if isinstance(kit, CloudKit):
+        record["coverPhotoId"] = str(kit.cover_photo_id) if kit.cover_photo_id else None
     return record
 
 
@@ -211,11 +213,33 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
                 revision=CloudKitPhoto.revision + 1,
             )
         )
+        kit.cover_photo_id = None
         kit.deleted_at = kit.updated_at
         kit.fields = {}
         response = Response(status=204)
     else:
-        kit.fields = {**kit.fields, **kit_fields(_json_object(), create=False)}
+        patch = _json_object()
+        if not patch:
+            abort(422)
+        if "coverPhotoId" in patch:
+            candidate = patch.pop("coverPhotoId")
+            cover = canonical_id(candidate) if candidate is not None else None
+            if (
+                cover is not None
+                and db.session.scalar(
+                    select(CloudKitPhoto.id).where(
+                        CloudKitPhoto.user_id == kit.user_id,
+                        CloudKitPhoto.kit_id == kit.id,
+                        CloudKitPhoto.id == cover,
+                        CloudKitPhoto.deleted_at.is_(None),
+                    )
+                )
+                is None
+            ):
+                abort(404)
+            kit.cover_photo_id = cover
+        if patch:
+            kit.fields = {**kit.fields, **kit_fields(patch, create=False)}
         response = _response(kit)
     db.session.commit()
     return response

@@ -12,6 +12,7 @@ from sqlalchemy import (
     Index,
     LargeBinary,
     String,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -82,6 +83,16 @@ class ConsumedRefreshToken(db.Model):
 class CloudKit(db.Model):
     __tablename__ = "cloud_kits"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "id", "cover_photo_id"],
+            [
+                "cloud_kit_photos.user_id",
+                "cloud_kit_photos.kit_id",
+                "cloud_kit_photos.id",
+            ],
+            name="fk_cloud_kits_cover_photo",
+            use_alter=True,
+        ),
         CheckConstraint("revision > 0", name="ck_cloud_kits_revision"),
         CheckConstraint("jsonb_typeof(fields) = 'object'", name="ck_cloud_kits_fields"),
     )
@@ -90,6 +101,7 @@ class CloudKit(db.Model):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    cover_photo_id: Mapped[UUID | None] = mapped_column(Uuid)
     fields: Mapped[dict[str, Any]] = mapped_column(JSONB)
     create_digest: Mapped[bytes] = mapped_column(LargeBinary)
     revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
@@ -170,6 +182,7 @@ class CloudExpense(db.Model):
 class CloudKitPhoto(db.Model):
     __tablename__ = "cloud_kit_photos"
     __table_args__ = (
+        UniqueConstraint("user_id", "kit_id", "id", name="uq_cloud_kit_photos_cover"),
         ForeignKeyConstraint(
             ["user_id", "kit_id"],
             ["cloud_kits.user_id", "cloud_kits.id"],

@@ -122,6 +122,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Private photo API | All 62 pytest cases passed with disposable PostgreSQL and a private development directory. The HTTP fixture verifies cross-account denial, invalid photo rejection, repeated upload, journal attachment and detachment, private full-size and thumbnail delivery, stale revisions and removal of both files. Ruff and OpenAPI route discovery passed. |
 
+| Cloud kit covers | All 62 pytest cases passed with disposable PostgreSQL. A kit can select a current photo from its own gallery. The route rejects another kit’s photo and clears the cover in the same transaction that deletes it. The migration’s composite reference agrees with the model. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

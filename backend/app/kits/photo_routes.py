@@ -179,6 +179,13 @@ def delete_photo(kit_id: str, photo_id: str) -> Response:
     if photo.revision != _expected_revision() or photo.revision == MAX_REVISION:
         abort(409)
     key = photo.object_key
+    kit = db.session.get(CloudKit, (photo.user_id, photo.kit_id))
+    if kit.cover_photo_id == photo.id:
+        if kit.revision == MAX_REVISION:
+            abort(409)
+        kit.cover_photo_id = None
+        kit.revision += 1
+        kit.updated_at = datetime.now(UTC)
     photo.deleted_at = photo.updated_at = datetime.now(UTC)
     photo.revision += 1
     photo.entry_id = None
