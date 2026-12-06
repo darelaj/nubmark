@@ -52,6 +52,16 @@ internal interface CloudOutboxDao {
 
     @Query(
         """
+        SELECT EXISTS(
+            SELECT 1 FROM sync_outbox
+            WHERE accountId = :accountId AND parentKitId = :parent AND deleted = 0
+        )
+        """,
+    )
+    suspend fun hasPendingChildren(accountId: String, parent: String): Boolean
+
+    @Query(
+        """
         DELETE FROM sync_outbox
         WHERE accountId = :accountId AND entity = :entity AND recordId = :recordId
           AND generation = :generation
