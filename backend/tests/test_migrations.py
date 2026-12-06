@@ -115,7 +115,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0009_kit_photo_covers"
+            == "0010_sync_change_feed"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -839,3 +839,113 @@ def test_photo_reconciliation_keeps_active_files_and_removes_only_managed_orphan
     with client.get(f"{base}/{kits[0]}/photos/{photos[0]}", headers=auth) as reply:
         assert reply.status_code == 200
         assert reply.mimetype == "image/jpeg"
+
+
+def test_change_feed_is_cursor_bound_and_captures_transactional_deletions(
+    migrated_postgres,
+):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        users = [
+            User(email=f"feed-{n}@example.invalid", password_hash="synthetic")
+            for n in range(2)
+        ]
+        db.session.add_all(users)
+        db.session.flush()
+        owner, outsider = [
+            {"Authorization": f"Bearer {issue_session(user.id).access_token}"}
+            for user in users
+        ]
+    client = app.test_client()
+    feed = "/api/v1/sync/changes"
+    base = "/api/v1/kits"
+    kit = "005577aa-2134-4356-8968-010101010101"
+    child = "bb5577aa-2134-4356-8968-010101010101"
+    assert client.get(feed).status_code == 401
+    assert client.get(feed, headers=owner).json == {
+        "changes": [],
+        "nextCursor": None,
+        "hasMore": False,
+    }
+    created = client.post(
+        base,
+        headers=owner,
+        json={"id": kit, "name": "Synthetic", "grade": "HG", "status": "BUILDING"},
+    )
+    assert created.status_code == 201
+    stage = {"id": child, "template": "ARMOR", "position": 0, "state": "TODO"}
+    assert (
+        client.post(f"{base}/{kit}/stage", headers=owner, json=stage).status_code == 201
+    )
+
+    first = client.get(feed + "?limit=1", headers=owner).json
+    assert first["hasMore"] is True
+    assert first["changes"][0]["entity"] == "kit"
+    assert first["changes"][0]["record"]["id"] == kit
+    assert "ownerId" not in first["changes"][0]["record"]
+    follow = feed + "?cursor=" + first["nextCursor"]
+    second = client.get(follow, headers=owner).json
+    assert second["hasMore"] is False
+    assert second["changes"][0]["entity"] == "buildStage"
+    assert second["changes"][0]["record"]["kitId"] == kit
+    assert client.get(follow, headers=outsider).status_code == 422
+
+    assert (
+        client.patch(
+            f"{base}/{kit}",
+            headers={**owner, "If-Match": '"1"'},
+            json={"status": "INVALID"},
+        ).status_code
+        == 422
+    )
+    caught_up = feed + "?cursor=" + second["nextCursor"]
+    assert client.get(caught_up, headers=owner).json == {
+        "changes": [],
+        "nextCursor": second["nextCursor"],
+        "hasMore": False,
+    }
+    assert (
+        client.delete(f"{base}/{kit}", headers={**owner, "If-Match": '"1"'}).status_code
+        == 204
+    )
+    deleted = client.get(caught_up, headers=owner).json["changes"]
+    assert [event["entity"] for event in deleted] == ["buildStage", "kit"]
+    assert [event["revision"] for event in deleted] == [2, 2]
+    assert all(event["deletedAt"].endswith("Z") for event in deleted)
+    assert all("record" not in event for event in deleted)
+
+
+def test_change_feed_backfills_an_existing_kit_on_upgrade(migrated_postgres):
+    app = migrated_postgres
+    runner = app.test_cli_runner()
+    step = runner.invoke(
+        args=[
+            "db",
+            "downgrade",
+            "0009_kit_photo_covers",
+            "--directory",
+            str(MIGRATIONS),
+        ]
+    )
+    assert step.exit_code == 0, step.output
+    with app.app_context(), db.session.begin():
+        user = User(email="existing-kit@example.invalid", password_hash="synthetic")
+        db.session.add(user)
+        db.session.flush()
+        token = issue_session(user.id).access_token
+    headers = {"Authorization": f"Bearer {token}"}
+    kit_id = "005577aa-2134-4356-8968-010101010101"
+    client = app.test_client()
+    created = client.post(
+        "/api/v1/kits",
+        headers=headers,
+        json={"id": kit_id, "name": "Existing", "grade": "HG", "status": "BACKLOG"},
+    )
+    assert created.status_code == 201
+    applied = runner.invoke(args=["db", "upgrade", "--directory", str(MIGRATIONS)])
+    assert applied.exit_code == 0, applied.output
+    page = client.get("/api/v1/sync/changes", headers=headers).json
+    assert len(page["changes"]) == 1
+    assert page["changes"][0]["record"]["id"] == kit_id
+    assert page["changes"][0]["record"]["name"] == "Existing"
+    assert page["changes"][0]["record"]["revision"] == 1

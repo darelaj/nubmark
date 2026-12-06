@@ -126,11 +126,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Private photo reconciliation | All 63 pytest cases passed with disposable PostgreSQL. The local CLI preview lists counts for abandoned staging files and unreferenced photo pairs. Applying it to a disposable store preserves the active JPEG, thumbnail and unrelated files while clearing tombstoned and abandoned objects. The scanner coordinates with upload transactions through a database lock. |
 
+| Durable sync change feed | All 66 pytest cases passed with disposable PostgreSQL. The feed records committed revisions and deletion markers for each account and uses a cursor bound to that account’s stream. Tests verify migration backfill, bounded pagination, cursor isolation, rollback, and parent and child tombstones. That test also caught a partial ORM flush before deletion, which was corrected before checkpointing. Push and the Android client remain pending. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue with the durable change feed and sync operation contract on the local backend. Define collection and sync operation payloads before any Android cloud client.
+3. Continue with the idempotent sync push contract and API on the local backend. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

@@ -153,8 +153,7 @@ def mutate_record(kit_id: str, kind: str, record_id: str) -> Response:
     record = _child(kit_id, kind, record_id, lock=True)
     if record.revision != _expected_revision() or record.revision == MAX_REVISION:
         abort(409)
-    record.revision += 1
-    record.updated_at = datetime.now(UTC)
+    now = datetime.now(UTC)
     if request.method == "DELETE":
         if kind == "journal":
             linked = (
@@ -177,18 +176,19 @@ def mutate_record(kit_id: str, kind: str, record_id: str) -> Response:
                 .where(*linked)
                 .values(
                     entry_id=None,
-                    updated_at=record.updated_at,
+                    updated_at=now,
                     revision=CloudKitPhoto.revision + 1,
                 )
             )
-        record.deleted_at = record.updated_at
+        record.deleted_at = now
         record.fields = {}
-        response = Response(status=204)
     else:
         patch = _json_object()
         if not patch:
             abort(422)
         record.fields = _checked_fields(kind, {**record.fields, **patch})
-        response = _response(record)
+    record.updated_at = now
+    record.revision += 1
+    response = Response(status=204) if request.method == "DELETE" else _response(record)
     db.session.commit()
     return response

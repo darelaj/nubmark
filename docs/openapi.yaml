@@ -385,6 +385,33 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/sync/changes:
+    get:
+      operationId: readSyncChanges
+      description: >
+        Read the authenticated account's committed change stream in order.
+        Omit the cursor to start at the beginning. Store nextCursor with the changes
+        it covers and pass it back unchanged. Records can reference resources on a later page.
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            $ref: '#/components/schemas/SyncCursor'
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Committed upserts and deletions for this owner.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncChangePage'
+        '422':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/health:
     get:
       operationId: getHealth
@@ -1041,6 +1068,72 @@ components:
             $ref: '#/components/schemas/KitPhotoRecord'
         nextAfter:
           $ref: '#/components/schemas/NullableRecordId'
+    SyncCursor:
+      type: string
+      minLength: 32
+      maxLength: 32
+      pattern: '^[A-Za-z0-9_-]{32}$'
+      description: Opaque position bound to one account's stream.
+    SyncChangePage:
+      type: object
+      required: [changes, nextCursor, hasMore]
+      additionalProperties: false
+      properties:
+        changes:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SyncChange'
+        nextCursor:
+          anyOf:
+            - $ref: '#/components/schemas/SyncCursor'
+            - type: 'null'
+        hasMore: {type: boolean}
+    SyncChange:
+      oneOf:
+        - $ref: '#/components/schemas/SyncTombstone'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: kit}
+            record:
+              $ref: '#/components/schemas/KitRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: buildStage}
+            record:
+              $ref: '#/components/schemas/BuildStageRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: buildLogEntry}
+            record:
+              $ref: '#/components/schemas/BuildLogEntryRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: buildSession}
+            record:
+              $ref: '#/components/schemas/BuildSessionRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: expense}
+            record:
+              $ref: '#/components/schemas/ExpenseRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: kitPhoto}
+            record:
+              $ref: '#/components/schemas/KitPhotoRecord'
     SyncTombstone:
       type: object
       description: A server-recorded deletion that preserves identity and revision in the change stream.
