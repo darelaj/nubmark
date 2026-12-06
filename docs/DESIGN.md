@@ -243,7 +243,9 @@ checklist progress in Home and Collection cards.
 
 **Interactions:** Tap a card to open Kit Detail. Use the grade filter in the Collection header to narrow results by grade. Search, grade, and status filters work together. Swipe actions are not required for the MVP. An optional `⋮` menu can expose Edit/Delete.
 
-**Empty states:** `No kits yet` or `No kits match this filter`, with an option to clear filters where relevant.
+**Empty states:** `No kits yet` or `No kits match this filter`. Show the no-results
+message immediately below the filters so it remains visible while typing, and
+provide an action to clear the filters.
 
 ### 7.3 Kit Detail — Overview, Build Log, Photos, Notes
 

@@ -70,7 +70,7 @@ internal fun KitStatusBadge(status: KitStatus) {
 
 @Composable
 internal fun ListMessage(
-    @DrawableRes icon: Int,
+    @DrawableRes icon: Int?,
     @StringRes title: Int,
     @StringRes detail: Int,
     @StringRes action: Int,
@@ -78,17 +78,19 @@ internal fun ListMessage(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (icon == null) 8.dp else 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(76.dp))
-        Surface(
-            modifier = Modifier.size(96.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.primaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+        if (icon != null) {
+            Spacer(Modifier.height(76.dp))
+            Surface(
+                modifier = Modifier.size(96.dp),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.primaryContainer,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
         }
         Text(stringResource(title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)

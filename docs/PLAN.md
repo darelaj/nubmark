@@ -475,11 +475,12 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Home and Profile statistics show owned-kit status and grade counts, spending, and recorded time from completed sessions. Home includes shortcuts to Collection, Wishlist, Builds, and Statistics.
 - [x] ZIP export and replacement restore with checksums, reference validation, staged photos, and interrupted-restore recovery.
 - [ ] Consistent currency formatting, accessibility, empty/loading/error states.
+  - [x] Collection and Wishlist show the no-results message below the filters while the keyboard is open.
 
 **Exit:** Expense totals reconcile and full local data/photos can be restored.
 
 #### Phase 5 — Android local release hardening
-- [ ] Instrumented Room/migration tests, Compose flow tests, performance with 500+ kits.
+- [x] Instrumented Room and migration tests, Compose flow tests, and a 522-kit Collection check on Android 15. Physical-device timing remains pending.
 - [x] App icon, splash, language resources, privacy copy, and an empty first launch. Verified on the optimized Android 15 release variant.
 - [x] Keep all five tab labels readable on narrow screens at 200% font. Verified the optimized Android 15 build in English and Indonesian.
 - [ ] Android permission audit, QA on supported API levels, release signing hygiene.
@@ -569,10 +570,10 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 ### Definition of Done — Local MVP
 
 - [ ] P0 features work on supported Android versions without requiring internet/login.
-- [ ] The approved `DESIGN.md` navigation and clean light visual language are implemented.
-- [ ] Counts, progress, build times and spending reconcile with persisted data.
+- [x] The approved `DESIGN.md` navigation and clean light visual language are implemented.
+- [x] Counts, progress, build times and spending reconcile with persisted data in Android 15 fixtures.
 - [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
-- [ ] App relaunch/process death does not lose an active session; reboot uncertainty is handled honestly.
+- [x] App relaunch and process death preserve an active session. Injected clock and boot tests verify review after an uncertain interval.
 - [ ] Required Android tests/lint/build pass in CI.
 
 ### Definition of Done — Cloud Beta
