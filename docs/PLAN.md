@@ -493,7 +493,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 
 #### Phase 6 — Flask backend foundation
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
-- [ ] Set up PostgreSQL, SQLAlchemy, Alembic/Flask-Migrate and reproducible migrations.
+- [x] Set up PostgreSQL, SQLAlchemy and Alembic through Flask-Migrate. The initial account schema passed upgrade, downgrade and re-upgrade on disposable PostgreSQL 17.
 - [~] Set up Docker dev environment, DB health check and production WSGI entrypoint.
 - [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Operation request and response contracts remain pending.
 - [ ] Add API CI using an ephemeral PostgreSQL test DB.
@@ -507,7 +507,8 @@ and tests. `/api/v1/health` is the only implemented API path.
 operations. A contract test rejects malformed UUIDs, invalid revisions, fractional
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
-PostgreSQL, migrations, operation request and response contracts, and API CI remain pending;
+The database foundation has a PostgreSQL account migration. The database
+readiness check, operation request and response contracts, and API CI remain pending;
 the Phase 6 exit criteria have not been met. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.

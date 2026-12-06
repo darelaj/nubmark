@@ -3,9 +3,15 @@ from typing import Any
 from uuid import uuid4
 
 from flask import Flask, Response, g
+from flask_migrate import Migrate
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 from app.api import api
 from app.errors import register_error_handlers
+from app.models import db
+
+migrate = Migrate(render_as_batch=False)
 
 
 def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
@@ -14,6 +20,21 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
     app.config.from_prefixed_env(prefix="NUBMARK")
     if test_config is not None:
         app.config.update(test_config)
+
+    if database_url := app.config.get("DATABASE_URL"):
+        try:
+            url = make_url(database_url)
+        except ArgumentError:
+            raise ValueError(
+                "NUBMARK_DATABASE_URL is not a valid database URL."
+            ) from None
+        if url.drivername == "postgresql":
+            url = url.set(drivername="postgresql+psycopg")
+        if url.drivername != "postgresql+psycopg":
+            raise ValueError("NUBMARK_DATABASE_URL must use PostgreSQL with psycopg.")
+        app.config["SQLALCHEMY_DATABASE_URI"] = url
+        db.init_app(app)
+        migrate.init_app(app, db)
 
     @app.before_request
     def assign_request_id() -> None:

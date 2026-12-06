@@ -7,7 +7,12 @@ name = "nubmark-backend"
 version = "0.1.0"
 description = "Flask backend for Nubmark's optional cloud service"
 requires-python = ">=3.12"
-dependencies = ["Flask>=3.1,<4"]
+dependencies = [
+  "Flask>=3.1,<4",
+  "Flask-Migrate>=4.1,<5",
+  "Flask-SQLAlchemy>=3.1,<4",
+  "psycopg[binary]>=3.2,<4",
+]
 
 [project.optional-dependencies]
 dev = ["jsonschema>=4.24,<5", "PyYAML>=6,<7", "pytest>=8,<10", "ruff>=0.11,<1"]

@@ -65,6 +65,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-06 | `fix(android): keep empty search results visible above the keyboard` | Made the filtered empty state compact and added keyboard-aware checks for the visible message and clear action. |
 | 2026-12-06 | `ci(android): run build, JVM and lint checks on GitHub` | Restored the executable Gradle wrapper and configured the build, JVM and lint checks for Android pull requests. |
 | 2026-12-06 | `docs(api): define draft sync record contracts` | Documented the six synced record types, canonical IDs, revisions, and deletion tombstones. Added contract tests that run without a database or server. |
+| 2026-12-06 | `feat(backend): add PostgreSQL migrations for accounts` | Added opt-in PostgreSQL wiring and a reversible initial account migration. Flask startup and liveness remain available without a database. |
 
 ## Recorded verification
 
@@ -95,6 +96,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Collection no-results and integrated Android candidate | Both debug APKs and the optimized unsigned release APK built. All 15 JVM tests passed. Both lint runs reported 0 errors and 38 warnings. On Android 15, 33 persistence tests, 10 launcher and Collection tests, and 9 Home workflow tests passed. They include all four Room migrations, the 522-kit fixture, and the keyboard-related failures observed on the preceding candidate. The optimized APK showed the no-results message and Clear action above the keyboard. With system backup disabled, it restored and re-exported the disposable ZIP with exact matches for the records, the cover and thumbnail bytes, and the linked journal and 21m 35s session. |
 | Build workflow and minimum Android version | The executable wrapper passed the workflow's six Gradle targets locally. The debug and instrumentation APK hashes matched the tested Android 15 candidate. The optimized build reused its compiled code and resources and repackaged the APK after refreshing Git metadata. The API 26 AOSP image passed its upstream checksum check. The emulator refused to allocate its required 7,372.80 MB userdata partition with 2,093.27 MB available, so API 26 runtime testing remains pending. |
 | Cloud Beta record schemas | The locked backend environment passed 34 pytest cases and both Ruff checks. The route list contains only `/api/v1/health`. Tests cover canonical UUIDs, UTC times, revisions, whole IDR, record shapes, and deletion markers without starting a server. |
+| PostgreSQL foundation | The locked backend suite, Ruff and Compose configuration checks passed. A disposable PostgreSQL 17.12 instance listened only on a private Unix socket. Alembic rendered offline SQL and passed upgrade, model parity, downgrade, repeated upgrade, and duplicate and noncanonical email rejection. |
 
 ## Next implementation tasks
 
