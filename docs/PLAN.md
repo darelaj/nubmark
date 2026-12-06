@@ -371,7 +371,7 @@ All paths below begin with `/api/v1`. Exact JSON schemas must be specified in Op
 | `GET/PATCH/DELETE` | `/kits/{id}/{kind}/{record_id}` | Read, edit or delete a build record |
 | `GET/POST` | `/expenses` | List or create ledger entries |
 | `GET/PATCH/DELETE` | `/expenses/{id}` | Read, edit or delete a ledger entry |
-| `POST` | `/kits/{id}/photos` | Validate/authenticate and upload photo |
+| `GET/POST` | `/kits/{id}/photos` | Validate/authenticate and upload photo |
 | `GET` | `/kits/{id}/photos/{photo_id}` | Authorized photo retrieval / short-lived URL |
 | `DELETE` | `/kits/{id}/photos/{photo_id}` | Delete metadata and schedule object cleanup |
 | `POST` | `/sync/push` | Idempotent batch of local changes with revision checks |
@@ -514,7 +514,7 @@ operations. A contract test rejects malformed UUIDs, invalid revisions, fraction
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
 The database foundation has a PostgreSQL account migration and hosted CI.
-OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo and sync operations need contracts. Android remains local-only.
+OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. Sync operations need contracts. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
@@ -528,7 +528,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 #### Phase 7 — Auth and cloud data APIs
 - [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Reuse revokes that session and preserves separate sessions. Expired credential cleanup, deployment controls and public account recovery remain open.
 - [x] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense. Kit endpoints now enforce account-scoped UUIDs, bounded UUID pagination, repeatable creates, conditional revisions and deletion tombstones. PostgreSQL also scopes build stages, journal entries and sessions to their parent kit. Deleting a kit tombstones its build records in the same transaction. The child API now supports paginated reads and revisioned writes for stages, journal entries and completed sessions. Expense entries support bounded reads and revisioned writes. Deleting a kit unlinks its expenses and retains them in the ledger.
-- [~] Implement photo upload/retrieve/delete with validation and private storage. The local Linux adapter bounds uploads, checks file contents, normalizes JPEG and PNG, and writes a private full-size image and thumbnail. Owner-scoped metadata and HTTP routes remain pending.
+- [~] Implement photo upload/retrieve/delete with validation and private storage. The local Linux adapter bounds uploads, checks file contents, normalizes JPEG and PNG, and writes a private full-size image and thumbnail. The authenticated API lists, uploads, retrieves and deletes photo metadata and files. It validates journal attachments within the same kit. Cover selection and orphan reconciliation remain pending.
 - [~] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
 - [ ] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
 

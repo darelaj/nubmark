@@ -202,6 +202,100 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/photos:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+    get:
+      operationId: listKitPhotos
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Owner's active photo metadata for the kit in UUID order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitPhotoPage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: uploadKitPhoto
+      description: The original ID, metadata, and image form a repeatable upload.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [id, type, image]
+              additionalProperties: false
+              properties:
+                id:
+                  $ref: '#/components/schemas/RecordId'
+                type: {enum: [BOX, WIP, FINAL]}
+                entryId:
+                  $ref: '#/components/schemas/RecordId'
+                image:
+                  type: string
+                  format: binary
+                  description: Single-frame JPEG or PNG up to 10 MiB and 12 million pixels.
+            encoding:
+              image:
+                contentType: image/jpeg, image/png
+      responses:
+        '200':
+          $ref: '#/components/responses/PhotoMetadata'
+        '201':
+          $ref: '#/components/responses/PhotoMetadata'
+        '413':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/photos/{photo_id}:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+      - name: photo_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getKitPhoto
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: variant
+          in: query
+          schema: {enum: [full, thumbnail], default: full}
+      responses:
+        '200':
+          description: Private normalized JPEG.
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteKitPhoto
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The photo was deleted and a tombstone retains the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/expenses:
     get:
       operationId: listExpenses
@@ -492,6 +586,17 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ExpenseRecord'
+    PhotoMetadata:
+      description: Current kit photo metadata, without private storage keys or device paths.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/KitPhotoRecord'
     Kit:
       description: Owner's current kit, with an ETag for subsequent mutations.
       headers:
@@ -906,7 +1011,7 @@ components:
           $ref: '#/components/schemas/NullableRecordId'
     KitPhotoRecord:
       description: >-
-        Draft photo metadata. Photo bytes are handled by the separate authorized
+        Photo metadata. Photo bytes are handled by the separate authorized
         photo endpoint. Device paths and private storage keys stay outside this shape.
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
@@ -920,6 +1025,18 @@ components:
                 - $ref: '#/components/schemas/RecordId'
                 - type: 'null'
       unevaluatedProperties: false
+    KitPhotoPage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/KitPhotoRecord'
+        nextAfter:
+          $ref: '#/components/schemas/NullableRecordId'
     SyncTombstone:
       type: object
       description: A server-recorded deletion that preserves identity and revision in the change stream.

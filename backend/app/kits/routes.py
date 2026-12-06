@@ -10,7 +10,7 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app.auth.routes import bearer_user_id, database_unavailable, disable_cache
 from app.kits.validation import MAX_REVISION, canonical_id, kit_fields, utc_text
-from app.models import CloudBuildRecord, CloudExpense, CloudKit, db
+from app.models import CloudBuildRecord, CloudExpense, CloudKit, CloudKitPhoto, db
 
 kits = Blueprint("kits", __name__)
 kits.after_request(disable_cache)
@@ -29,7 +29,7 @@ def _lookup(query):
     return query.where(CloudKit.user_id == g.kit_owner, CloudKit.deleted_at.is_(None))
 
 
-def _record(kit: CloudKit | CloudBuildRecord | CloudExpense) -> dict:
+def _record(kit: CloudKit | CloudBuildRecord | CloudExpense | CloudKitPhoto) -> dict:
     record = {
         **kit.fields,
         "id": str(kit.id),
@@ -37,13 +37,13 @@ def _record(kit: CloudKit | CloudBuildRecord | CloudExpense) -> dict:
         "updatedAt": utc_text(kit.updated_at),
         "revision": kit.revision,
     }
-    if isinstance(kit, CloudBuildRecord | CloudExpense):
+    if isinstance(kit, CloudBuildRecord | CloudExpense | CloudKitPhoto):
         record["kitId"] = str(kit.kit_id) if kit.kit_id is not None else None
     return record
 
 
 def _response(
-    kit: CloudKit | CloudBuildRecord | CloudExpense, status: int = 200
+    kit: CloudKit | CloudBuildRecord | CloudExpense | CloudKitPhoto, status: int = 200
 ) -> Response:
     response = jsonify(_record(kit))
     response.status_code = status
@@ -185,6 +185,30 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
                 kit_id=None,
                 updated_at=kit.updated_at,
                 revision=CloudExpense.revision + 1,
+            )
+        )
+        active_photos = (
+            CloudKitPhoto.user_id == kit.user_id,
+            CloudKitPhoto.kit_id == kit.id,
+            CloudKitPhoto.deleted_at.is_(None),
+        )
+        if (
+            db.session.scalar(
+                select(CloudKitPhoto.id)
+                .where(*active_photos, CloudKitPhoto.revision == MAX_REVISION)
+                .limit(1)
+            )
+            is not None
+        ):
+            abort(409)
+        db.session.execute(
+            update(CloudKitPhoto)
+            .where(*active_photos)
+            .values(
+                entry_id=None,
+                deleted_at=kit.updated_at,
+                updated_at=kit.updated_at,
+                revision=CloudKitPhoto.revision + 1,
             )
         )
         kit.deleted_at = kit.updated_at

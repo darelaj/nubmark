@@ -120,6 +120,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Private development photo storage | All 61 tests passed with disposable PostgreSQL. The photo cases verify rotation, size limits, metadata removal, MIME matching, full-size and thumbnail round trips, cleanup and directory permissions. The Linux adapter uses generated keys and a private directory. Photo HTTP routes and production object storage remain pending. |
 
+| Private photo API | All 62 pytest cases passed with disposable PostgreSQL and a private development directory. The HTTP fixture verifies cross-account denial, invalid photo rejection, repeated upload, journal attachment and detachment, private full-size and thumbnail delivery, stale revisions and removal of both files. Ruff and OpenAPI route discovery passed. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
