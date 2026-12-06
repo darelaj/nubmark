@@ -138,6 +138,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android Cloud Sync settings | The configured debug build shows bilingual sign-in and consent settings in Profile. Twenty-six JVM tests passed and the two new Compose tests compiled in the test APK. The Compose and Android Keystore paths still await a device run. The settings preserve guest access and separate upload consent from sign-in. |
 
+| Two-client backend contract | The opt-in JVM test ran against a fresh disposable PostgreSQL database and a loopback Flask process. Separate HTTP clients registered and signed in, exchanged a kit and tombstone, checked exact replay, rotated one access credential and verified that revocation left the other session active. This is host runtime evidence. Android device behavior remains pending. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

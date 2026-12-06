@@ -152,3 +152,18 @@ loopback pada port 8000, teruskan port ke emulator dengan
 Menu Sinkronisasi Cloud muncul pada tab Profil. Build debug menerima HTTP
 hanya ke alamat loopback tersebut. Build release tidak memiliki URL cloud
 atau izin jaringan.
+
+
+## Uji kontrak Android lewat backend sementara
+
+Jalankan dari direktori `backend/` pada Linux dengan PostgreSQL pengujian
+dan Android SDK terpasang. Harness membuat database sintetis sementara dan
+membuka HTTP hanya pada loopback.
+
+```sh
+bash tests/run-with-postgres.sh uv run --locked --extra dev python tests/run_android_contract.py
+```
+
+Dua klien JVM akan membuat akun sintetis, membaca perubahan yang dibuat
+klien lain, menguji pengulangan operasi, dan memeriksa pemisahan sesi.
+Harness menghentikan backend dan menghapus database sementara saat selesai.

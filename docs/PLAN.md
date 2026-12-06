@@ -540,7 +540,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [~] Implement durable outbox and WorkManager push/pull with server cursors. The backend now emits committed per-account revisions and tombstones through the pull endpoint. The push API handles conditional batches and replay acknowledgments. The Android outbox and WorkManager are pending.
 - [ ] Implement conflict UI, tombstones, signed-in/signed-out transitions.
 - [ ] Implement resumable/retryable photo sync and sync status indications.
-- [ ] Test with two devices, offline edits, token expiry and backend outage.
+- [~] Test with two devices, offline edits, token expiry and backend outage. Two independent JVM clients used a disposable Flask and PostgreSQL instance to prove shared state, deletion, refresh and separate sessions. Android device recovery and offline Room convergence remain pending.
 
 **Exit:** Second-device restoration works; offline edits later sync without silent data loss.
 
