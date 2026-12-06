@@ -1,6 +1,6 @@
 # Nubmark implementation progress
 
-Snapshot updated on **2026-12-05**.
+Snapshot updated on **2026-12-06**.
 Android has reached **Milestone A, Phase 4**. The optional Flask backend has a separate Phase 6 foundation.
 See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md) for the UI contract.
 
@@ -100,13 +100,15 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Cloud Beta record schemas | The locked backend environment passed 34 pytest cases and both Ruff checks. The route list contains only `/api/v1/health`. Tests cover canonical UUIDs, UTC times, revisions, whole IDR, record shapes, and deletion markers without starting a server. |
 | PostgreSQL foundation | The locked backend suite, Ruff and Compose configuration checks passed. A disposable PostgreSQL 17.12 instance listened only on a private Unix socket. Alembic rendered offline SQL and passed upgrade, model parity, downgrade, repeated upgrade, and duplicate and noncanonical email rejection. |
 | PostgreSQL readiness | All 39 backend tests passed with disposable PostgreSQL. Verified readiness with current migrations and safe `503` responses before migrations, after downgrade, without database configuration and when the database was unreachable. Liveness stayed available. Ruff and Compose configuration checks passed. The updated image build remains pending because the cloud Docker engine ran out of storage while pulling the test image. |
-| Build checks | The [Android workflow](https://github.com/darelaj/nubmark/actions/runs/47596303566) passed all six Gradle targets after correcting the platform package name to `android-37.0`. The backend workflow's disposable PostgreSQL harness passed all 39 tests locally. Ruff lint and formatting passed. |
+| Build checks | The [Android workflow](https://github.com/darelaj/nubmark/actions/runs/47596303566) passed all six Gradle targets after correcting the platform package name to `android-37.0`. The [backend workflow](https://github.com/darelaj/nubmark/actions/runs/47597296163) passed all 39 tests with disposable PostgreSQL. It also validated Compose and built an image that served liveness without a network and contained the migration files. Ruff lint and formatting passed. |
+
+| Cloud Beta authentication contract | Draft OpenAPI operations define registration, login, refresh, logout and account lookup. The service-free contract tests check request and response shapes, maximum lengths and access-token requirements. API route discovery still advertises liveness and readiness only. |
 
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
-2. Confirm the hosted build checks and complete authorized internal testing.
-3. Continue the Cloud Beta foundation with disposable local database tests. Define the operation payloads before any Android cloud client.
+2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
+3. Implement the draft authentication operations with disposable local database tests. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

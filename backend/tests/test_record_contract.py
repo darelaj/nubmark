@@ -105,3 +105,60 @@ def test_tombstone_keeps_only_identity_revision_and_deletion_time():
     schema.validate(tombstone)
     assert not schema.is_valid({**tombstone, "ownerId": RECORD_ID})
     assert not schema.is_valid({**tombstone, "entity": "user"})
+
+
+def test_draft_auth_path_items_map_to_the_planned_operations():
+    path_items = DOCUMENT["components"]["pathItems"]
+    assert path_items["DraftMe"]["get"]["operationId"] == "getCurrentAccount"
+    assert {
+        item["post"]["operationId"] for item in path_items.values() if "post" in item
+    } == {
+        "register",
+        "login",
+        "refresh",
+        "logout",
+    }
+    assert path_items["DraftMe"]["get"]["security"] == [{"DraftAccessToken": []}]
+    assert "content" not in path_items["DraftLogout"]["post"]["responses"]["204"]
+
+
+@pytest.mark.parametrize(
+    ("name", "valid", "invalid"),
+    [
+        (
+            "DraftRegistration",
+            {"email": "fixture@example.invalid", "password": "x" * 15},
+            {"password": "x" * 14},
+        ),
+        (
+            "DraftLogin",
+            {"email": "fixture@example.invalid", "password": "x"},
+            {"password": "x" * 129},
+        ),
+        (
+            "DraftRefreshCredential",
+            {"refreshToken": "A" * 43},
+            {"refreshToken": "A" * 42 + "="},
+        ),
+        (
+            "DraftAccount",
+            {"id": RECORD_ID, "email": "fixture@example.invalid", "createdAt": NOW},
+            {"passwordHash": "x"},
+        ),
+        (
+            "DraftTokenPair",
+            {
+                "tokenType": "Bearer",
+                "accessToken": "A" * 43,
+                "expiresIn": 900,
+                "refreshToken": "B" * 43,
+            },
+            {"expiresIn": 901},
+        ),
+    ],
+)
+def test_draft_auth_payloads(name, valid, invalid):
+    schema = validator(name)
+    schema.validate(valid)
+    assert not schema.is_valid({**valid, **invalid})
+    assert not schema.is_valid({**valid, "userId": RECORD_ID})
