@@ -339,6 +339,11 @@ and explains local data, ZIP exports and Android device transfer. Android's app
 language setting offers English and Indonesian on supported versions. Advanced
 charts are planned for later.
 
+In the configured Cloud Beta debug build, Cloud Sync opens from Profile.
+While sync is enabled, it shows queued photo changes and a list of changes that
+need review. Each conflicting item opens a dialog that explains what the cloud
+change does and offers the available actions.
+
 ---
 
 ## 8. Interaction & Motion

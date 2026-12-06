@@ -78,6 +78,30 @@ internal class PrivatePhotoStore(filesDir: File, private val dispatcher: Corouti
         }
     }
 
+    fun imageFile(id: UUID): File = File(File(root, id.toString()), "image.jpg")
+
+    suspend fun hasFiles(id: UUID): Boolean = withContext(dispatcher) {
+        val directory = File(root, id.toString())
+        File(directory, "image.jpg").isFile && File(directory, "thumbnail.jpg").isFile
+    }
+
+    suspend fun publishVerified(id: UUID, image: File, thumbnail: File): Unit = withContext(dispatcher) {
+        val pending = File(root, "$PENDING_PREFIX$id")
+        val destination = File(root, id.toString())
+        if (!pending.deleteRecursively() || !pending.mkdirs()) {
+            throw IOException("Could not stage the downloaded photo.")
+        }
+        try {
+            stageNormalizedJpeg(image, File(pending, "image.jpg"), FULL_EDGE)
+            stageNormalizedJpeg(thumbnail, File(pending, "thumbnail.jpg"), THUMBNAIL_EDGE)
+            if (!destination.deleteRecursively() || !pending.renameTo(destination)) {
+                throw IOException("Could not publish the downloaded photo.")
+            }
+        } finally {
+            pending.deleteRecursively()
+        }
+    }
+
     suspend fun remove(id: UUID) {
         withContext(dispatcher) { File(root, id.toString()).deleteRecursively() }
     }
@@ -106,5 +130,21 @@ private fun Bitmap.writeJpeg(file: File, quality: Int) {
     file.outputStream().use { output ->
         if (!compress(Bitmap.CompressFormat.JPEG, quality, output)) throw IOException("Could not encode the photo.")
         output.fd.sync()
+    }
+}
+
+private fun stageNormalizedJpeg(source: File, target: File, maxEdge: Int) {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(source.path, bounds)
+    if (bounds.outMimeType != "image/jpeg" || bounds.outWidth !in 1..maxEdge ||
+        bounds.outHeight !in 1..maxEdge
+    ) throw IOException("Downloaded photo is not a normalized JPEG.")
+    val decoded = BitmapFactory.decodeFile(source.path) ?: throw IOException("Could not decode downloaded photo.")
+    decoded.recycle()
+    source.inputStream().use { input ->
+        target.outputStream().use { output ->
+            input.copyTo(output)
+            output.fd.sync()
+        }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,8 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.data.sync.CloudConflict
+import id.my.chromazone.nubmark.data.sync.CloudConflictChoice
+import id.my.chromazone.nubmark.data.sync.CloudConflictResult
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountIssue
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountState
+import id.my.chromazone.nubmark.domain.cloud.CloudPhotoQueue
 
 @Composable
 internal fun CloudSettingsRoute(
@@ -82,7 +88,13 @@ internal fun CloudSettingsScreen(
             when (val account = state.account) {
                 CloudAccountState.Unavailable -> Text(stringResource(R.string.cloud_unavailable))
                 CloudAccountState.Guest -> GuestAccount(state.busy, onBack, onEvent)
-                is CloudAccountState.SignedIn -> ConnectedAccount(account, state.busy, onEvent)
+                is CloudAccountState.SignedIn -> {
+                    ConnectedAccount(account, state.busy, onEvent)
+                    if (account.uploadAllowed) {
+                        state.photoQueue?.let { PhotoQueueStatus(it) }
+                        ConflictControls(state, onEvent)
+                    }
+                }
             }
         }
     }
@@ -173,6 +185,118 @@ private fun ConnectedAccount(
             },
         )
     }
+}
+
+@Composable
+private fun PhotoQueueStatus(queue: CloudPhotoQueue) {
+    Text(
+        stringResource(R.string.cloud_photo_queue_title),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
+    if (queue.outgoing == 0 && queue.incoming == 0) {
+        Text(stringResource(R.string.cloud_photo_queue_empty))
+    }
+    if (queue.outgoing > 0) {
+        Text(pluralStringResource(R.plurals.cloud_photo_queue_outgoing, queue.outgoing, queue.outgoing))
+    }
+    if (queue.incoming > 0) {
+        Text(pluralStringResource(R.plurals.cloud_photo_queue_incoming, queue.incoming, queue.incoming))
+    }
+}
+
+@Composable
+private fun ConflictControls(state: CloudSettingsState, onEvent: (CloudSettingsEvent) -> Unit) {
+    var selected by remember { mutableStateOf<CloudConflict?>(null) }
+    state.conflictResult?.let { result ->
+        Text(
+            stringResource(
+                when (result) {
+                    CloudConflictResult.RESOLVED -> R.string.cloud_conflict_resolved
+                    CloudConflictResult.UPDATED -> R.string.cloud_conflict_changed
+                    CloudConflictResult.HAS_CHILD_EDITS -> R.string.cloud_conflict_children
+                    CloudConflictResult.INCOMPATIBLE -> R.string.cloud_conflict_incompatible
+                },
+            ),
+        )
+    }
+    if (state.conflicts.isNotEmpty()) {
+        Text(
+            stringResource(R.string.cloud_conflicts_title),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+    for (conflict in state.conflicts) {
+        OutlinedCard(
+            onClick = { selected = conflict },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            enabled = !state.busy,
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Text(conflictTitle(conflict), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(conflictDescription(conflict)), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    val conflict = selected?.takeIf { it in state.conflicts } ?: return
+    AlertDialog(
+        onDismissRequest = { selected = null },
+        title = { Text(conflictTitle(conflict)) },
+        text = { Text(stringResource(reviewDescription(conflict))) },
+        confirmButton = {
+            if (conflict.remoteRevision != null) {
+                TextButton(onClick = {
+                    selected = null
+                    onEvent(CloudSettingsEvent.Resolve(conflict, CloudConflictChoice.USE_CLOUD))
+                }) { Text(stringResource(R.string.cloud_conflict_use_cloud)) }
+            }
+        },
+        dismissButton = {
+            if (conflict.remoteRevision != null || conflict.changedSinceRejection) {
+                TextButton(onClick = {
+                    selected = null
+                    onEvent(CloudSettingsEvent.Resolve(conflict, CloudConflictChoice.KEEP_DEVICE))
+                }) {
+                    Text(stringResource(
+                        if (conflict.remoteRevision == null) R.string.cloud_conflict_retry_edit
+                        else R.string.cloud_conflict_keep_device,
+                    ))
+                }
+            } else {
+                TextButton(onClick = { selected = null }) { Text(stringResource(R.string.cloud_cancel)) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun conflictTitle(conflict: CloudConflict): String {
+    val category = stringResource(
+        when (conflict.entity) {
+            "kit" -> R.string.kit_detail_title
+            "buildStage" -> R.string.build_stages_title
+            "buildLogEntry" -> R.string.kit_detail_journal
+            "buildSession" -> R.string.statistics_sessions
+            "expense" -> R.string.cloud_conflict_expense
+            "kitPhoto" -> R.string.kit_detail_photos
+            else -> R.string.cloud_conflicts_title
+        },
+    )
+    return conflict.name ?: stringResource(R.string.cloud_conflict_record, category, conflict.recordId.take(8))
+}
+
+private fun conflictDescription(conflict: CloudConflict): Int = when {
+    conflict.remoteRevision == null -> R.string.cloud_conflict_rejected
+    conflict.deletedInCloud -> R.string.cloud_conflict_deleted
+    else -> R.string.cloud_conflict_edit
+}
+
+private fun reviewDescription(conflict: CloudConflict): Int = when {
+    conflict.remoteRevision == null -> R.string.cloud_conflict_review_rejected
+    conflict.deletedInCloud -> R.string.cloud_conflict_review_deleted
+    conflict.keepsLocalCopy -> R.string.cloud_conflict_review_local_copy
+    else -> R.string.cloud_conflict_review_edit
 }
 
 private fun CloudAccountIssue.label(): Int = when (this) {

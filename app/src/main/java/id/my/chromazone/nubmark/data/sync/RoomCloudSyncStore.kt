@@ -57,8 +57,15 @@ internal class RoomCloudSyncStore(private val database: NubmarkDatabase) : Cloud
             null
         }
 
-    override suspend fun accept(lease: SyncPushLease, revision: Long): Boolean =
-        progress.acceptReceipt(lease, revision)
+    override suspend fun accept(lease: SyncPushLease, revision: Long): Boolean = database.withTransaction {
+        val retainCover = lease.entity == "kit" && lease.prepared().operation.action == CloudAction.CREATE &&
+            database.kits().findById(lease.recordId.recordId())?.coverPhotoId?.let {
+                !isDeviceOnlyPhoto(lease.accountId, it)
+            } == true
+        progress.acceptReceipt(lease, revision, retainEntry = retainCover)
+    }
+
+    suspend fun hasReadyPush(accountId: String): Boolean = outbox.nextForPush(accountId, retryOnly = false) != null
 
     override suspend fun block(lease: SyncPushLease) = progress.block(lease)
 
@@ -77,7 +84,10 @@ internal class RoomCloudSyncStore(private val database: NubmarkDatabase) : Cloud
         val id = entry.recordId.recordId()
         val parent = entry.parentKitId?.recordId()
         return when (kind) {
-            CloudEntity.KIT -> database.kits().findById(id)?.cloudValues()
+            CloudEntity.KIT -> database.kits().findById(id)?.let { kit ->
+                val keptLocal = kit.coverPhotoId?.let { isDeviceOnlyPhoto(entry.accountId, it) } == true
+                kit.cloudValues(includeCover = action == CloudAction.UPDATE && !keptLocal)
+            }
             CloudEntity.STAGE -> parent?.let { database.buildStages().find(it, id) }?.cloudValues()
             CloudEntity.JOURNAL -> parent?.let { database.buildLogs().find(it, id) }?.cloudValues()
             CloudEntity.SESSION -> database.buildSessions().find(id)?.cloudValues()
@@ -85,6 +95,9 @@ internal class RoomCloudSyncStore(private val database: NubmarkDatabase) : Cloud
             CloudEntity.PHOTO -> null
         }
     }
+
+    private suspend fun isDeviceOnlyPhoto(accountId: String, id: UUID): Boolean =
+        database.cloudSyncInbox().find(accountId, "kitPhoto", id.toString())?.keptLocal == true
 
     private companion object {
         val ChildKinds = setOf(CloudEntity.STAGE, CloudEntity.JOURNAL, CloudEntity.SESSION)

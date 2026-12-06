@@ -9,7 +9,10 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.remote.CloudAccounts
+import id.my.chromazone.nubmark.data.storage.PhotoFileLock
+import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountIssue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -25,9 +28,34 @@ class CloudSyncWorker(context: Context, parameters: WorkerParameters) : Coroutin
             else -> return@withLock Result.retry()
         }
         val session = accounts.uploadAccess(owner) ?: return@withLock Result.success()
-        val store = RoomCloudSyncStore(dependencies.database())
+        val database = dependencies.database()
+        val storage = PrivatePhotoStore(applicationContext.filesDir, Dispatchers.IO)
+        val lock = dependencies.photoFileLock()
+        val push = RoomCloudPhotoPush(database, storage, lock, session.api, Dispatchers.IO)
+        val pull = RoomCloudPhotoPull(
+            database, storage, lock, CloudPhotoDownloader(session.api, applicationContext.cacheDir, Dispatchers.IO),
+        )
+        val store = RoomCloudSyncStore(database)
         val cycle = CloudSyncCycle(session.api, store)
-        when (cycle.run(owner, session.authorization) { accounts.uploadAccess(owner) != null }) {
+        val stillAllowed: suspend () -> Boolean = { accounts.uploadAccess(owner) != null }
+        val phases = listOf<suspend () -> SyncCycleOutcome>(
+            { push.run(owner, session.authorization, retryOnly = true, stillAllowed = stillAllowed) },
+            { cycle.run(owner, session.authorization, stillAllowed) },
+            { pull.run(owner, session.authorization, stillAllowed) },
+            { push.run(owner, session.authorization, retryOnly = false, stillAllowed = stillAllowed) },
+        )
+        var outcome = SyncCycleOutcome.COMPLETE
+        for (runPhase in phases) {
+            if (outcome != SyncCycleOutcome.COMPLETE || !stillAllowed()) break
+            outcome = runPhase()
+        }
+        if (outcome == SyncCycleOutcome.COMPLETE && stillAllowed() && store.hasReadyPush(owner)) {
+            outcome = cycle.run(owner, session.authorization, stillAllowed)
+            if (outcome == SyncCycleOutcome.COMPLETE && stillAllowed()) {
+                outcome = push.run(owner, session.authorization, retryOnly = false, stillAllowed = stillAllowed)
+            }
+        }
+        when (outcome) {
             SyncCycleOutcome.COMPLETE -> Result.success()
             SyncCycleOutcome.RETRY -> Result.retry()
             SyncCycleOutcome.AUTH_REQUIRED -> when (accounts.refreshExpiredSession(force = true, expectedAccountId = owner)) {
@@ -42,6 +70,7 @@ class CloudSyncWorker(context: Context, parameters: WorkerParameters) : Coroutin
     internal interface Dependencies {
         fun accounts(): CloudAccounts
         fun database(): NubmarkDatabase
+        fun photoFileLock(): PhotoFileLock
     }
 
     internal companion object {

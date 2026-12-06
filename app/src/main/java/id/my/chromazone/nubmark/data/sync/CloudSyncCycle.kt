@@ -58,8 +58,9 @@ internal class CloudSyncCycle(private val api: CloudApi, private val store: Clou
             if (!stillAllowed() || !store.storePage(accountId, cursor, page)) {
                 return SyncCycleOutcome.COMPLETE
             }
-            store.applyPending(accountId)
             if (!page.hasMore) {
+                // A kit deletion and its child tombstones can straddle pages.
+                store.applyPending(accountId)
                 return send(accountId, authorization, retryOnly = false, stillAllowed)
                     ?: SyncCycleOutcome.COMPLETE
             }

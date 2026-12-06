@@ -1,6 +1,8 @@
 import os
+from base64 import b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 from threading import Barrier
 from uuid import UUID
@@ -736,6 +738,8 @@ def test_photo_api_upload_download_attachment_and_removal(migrated_postgres, tmp
         with client.get(detail + query, headers=first) as downloaded:
             assert downloaded.headers["Cache-Control"] == "no-store"
             assert downloaded.mimetype == "image/jpeg"
+            digest = b64encode(sha256(downloaded.data).digest()).decode("ascii")
+            assert downloaded.headers["Content-Digest"] == f"sha-256=:{digest}:"
             with Image.open(BytesIO(downloaded.data)) as decoded:
                 assert decoded.size == expected
 

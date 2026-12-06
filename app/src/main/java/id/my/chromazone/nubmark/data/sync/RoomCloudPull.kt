@@ -31,24 +31,40 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
             val applied = progress.remoteRevision(accountId, entity, recordId)
             val deferred = inbox.find(accountId, entity, recordId)
             if (revision > (applied?.revision ?: 0) && revision > (deferred?.revision ?: 0)) {
-                inbox.save(SyncIncoming(accountId, entity, recordId, revision, change.wireBody()))
+                val keptLocal = deferred?.keptLocal == true
+                inbox.save(
+                    SyncIncoming(accountId, entity, recordId, revision, change.wireBody(), keptLocal, keptLocal),
+                )
             }
         }
     }
 
-    suspend fun applyPending(accountId: String) = database.withTransaction {
+    suspend fun applyPending(accountId: String, reviewed: SyncIncoming? = null) = database.withTransaction {
         if (outbox.capture()?.accountId != accountId) return@withTransaction
         capture.applyWithoutCapture {
-            for (entry in inbox.pending(accountId)) {
+            val pending = reviewed?.let(::listOf) ?: inbox.pending(accountId)
+            for (entry in pending) {
                 val applied = progress.remoteRevision(accountId, entry.entity, entry.recordId)
                 if (applied != null && applied.revision >= entry.revision) {
                     inbox.remove(entry)
                     continue
                 }
                 val change = cloudJson.decodeFromString<CloudChange>(entry.body)
+                val parentId = inbox.parentKit(entry.entity, entry.recordId)
+                if (parentId != null && inbox.find(accountId, "kit", parentId)?.conflict == true) continue
                 val local = outbox.find(accountId, entry.entity, entry.recordId)
                 if (local?.deleted == true && change is CloudChange.Tombstone) {
                     progress.settleKnownDeletion(local, entry.revision)
+                    inbox.remove(entry)
+                    continue
+                }
+                if (local != null && !local.deleted && change is CloudChange.Photo &&
+                    matchesSyncedPhoto(change, applied)
+                ) {
+                    outbox.acknowledge(accountId, entry.entity, entry.recordId, local.generation)
+                    val leases = database.cloudSyncProgress()
+                    leases.lease(accountId, entry.entity, entry.recordId)?.let { leases.deleteLease(it) }
+                    progress.saveRevision(SyncRemoteRevision(accountId, entry.entity, entry.recordId, entry.revision, false))
                     inbox.remove(entry)
                     continue
                 }
@@ -78,6 +94,13 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
                 }
             }
         }
+    }
+
+    private suspend fun matchesSyncedPhoto(change: CloudChange.Photo, applied: SyncRemoteRevision?): Boolean {
+        if (applied == null || applied.deleted) return false
+        val remote = change.record
+        val photo = database.kitPhotos().find(remote.kitId.recordId(), remote.id.recordId()) ?: return false
+        return photo.type.name == remote.type && photo.entryId?.toString() == remote.entryId
     }
 
     private suspend fun canLinkKit(id: UUID): Boolean =

@@ -70,6 +70,26 @@ class CloudSyncCycleTest {
         }
     }
 
+    @Test
+    fun holdsIncompletePageSequencesUntilTheirFinalPageArrives() = runBlocking {
+        MockWebServer().use { server ->
+            val store = FixtureStore()
+            val cycle = CloudSyncCycle(createCloudApi(server.url("/")), store)
+            server.enqueue(json("""{"changes":[],"nextCursor":"more","hasMore":true}""", 200))
+            server.enqueue(json("{}", 503))
+            assertEquals(SyncCycleOutcome.RETRY, cycle.run("fixture", "Bearer synthetic") { true })
+            assertEquals(1, store.pages)
+            assertEquals(emptyList<Int>(), store.appliedAfterPages)
+
+            server.enqueue(json("""{"changes":[],"nextCursor":"done","hasMore":false}""", 200))
+            assertEquals(SyncCycleOutcome.COMPLETE, cycle.run("fixture", "Bearer synthetic") { true })
+            assertEquals(listOf(2), store.appliedAfterPages)
+            server.takeRequest()
+            assertEquals("/api/v1/sync/changes?cursor=more", server.takeRequest().path)
+            assertEquals("/api/v1/sync/changes?cursor=more", server.takeRequest().path)
+        }
+    }
+
     private fun operation(id: String): PreparedCloudPush {
         val op = CloudOperation(
             operationId = id, entity = CloudEntity.KIT, recordId = KIT, action = CloudAction.CREATE,
@@ -95,6 +115,8 @@ class CloudSyncCycleTest {
         val accepted = mutableListOf<String>()
         val blocked = mutableListOf<String>()
         var pages = 0
+        val appliedAfterPages = mutableListOf<Int>()
+        private var savedCursor: String? = null
 
         override suspend fun nextPush(accountId: String, retryOnly: Boolean) =
             old ?: new.takeUnless { retryOnly }
@@ -112,14 +134,17 @@ class CloudSyncCycleTest {
             if (new?.lease == lease) new = null
         }
 
-        override suspend fun cursor(accountId: String): String? = null
+        override suspend fun cursor(accountId: String): String? = savedCursor
 
         override suspend fun storePage(accountId: String, cursor: String?, page: CloudChangePage): Boolean {
             pages++
+            savedCursor = page.nextCursor
             return true
         }
 
-        override suspend fun applyPending(accountId: String) = Unit
+        override suspend fun applyPending(accountId: String) {
+            appliedAfterPages += pages
+        }
     }
 
     private companion object {

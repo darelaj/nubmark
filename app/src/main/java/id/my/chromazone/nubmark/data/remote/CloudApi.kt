@@ -15,6 +15,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
 import retrofit2.http.Path
@@ -71,6 +72,14 @@ internal interface CloudApi {
         @Query("cursor") cursor: String? = null,
         @Query("limit") limit: Int? = null,
     ): Response<CloudChangePage>
+
+    @PATCH("api/v1/kits/{kitId}")
+    suspend fun updateCover(
+        @Header("Authorization") authorization: String,
+        @Path("kitId") kitId: String,
+        @Header("If-Match") etag: String,
+        @Body cover: CloudCover,
+    ): Response<CloudKit>
 
     @Multipart
     @POST("api/v1/kits/{kitId}/photos")

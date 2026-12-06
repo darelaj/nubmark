@@ -277,6 +277,10 @@ paths:
       responses:
         '200':
           description: Private normalized JPEG.
+          headers:
+            Content-Digest:
+              description: SHA-256 digest of the exact returned JPEG bytes.
+              schema: {type: string}
           content:
             image/jpeg:
               schema: {type: string, format: binary}

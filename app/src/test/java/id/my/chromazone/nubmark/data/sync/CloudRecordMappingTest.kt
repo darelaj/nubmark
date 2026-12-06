@@ -30,6 +30,8 @@ class CloudRecordMappingTest {
         assertEquals(JsonNull, wire["rating"])
         assertFalse("coverPhotoId" in wire)
         assertFalse("revision" in wire)
+        assertEquals(LEAF, local.cloudValues(includeCover = true).getValue("coverPhotoId").jsonPrimitive.content)
+        assertEquals(JsonNull, local.copy(coverPhotoId = null).cloudValues(includeCover = true)["coverPhotoId"])
     }
 
     @Test

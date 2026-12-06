@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
 import androidx.room.withTransaction
+import kotlinx.coroutines.flow.Flow
 
 @Entity(
     tableName = "sync_push_leases",
@@ -52,6 +53,19 @@ internal interface CloudSyncProgressDao {
         """,
     )
     suspend fun lease(accountId: String, entity: String, recordId: String): SyncPushLease?
+
+    @Query(
+        """
+        SELECT lease.* FROM sync_push_leases AS lease
+        WHERE lease.accountId = :accountId AND lease.blocked = 1 AND NOT EXISTS (
+            SELECT 1 FROM sync_inbox AS entry
+            WHERE entry.accountId = lease.accountId AND entry.entity = lease.entity
+              AND entry.recordId = lease.recordId AND entry.keptLocal = 1
+        )
+        ORDER BY lease.entity, lease.recordId LIMIT 50
+        """,
+    )
+    fun observeBlocked(accountId: String): Flow<List<SyncPushLease>>
 
     @Insert
     suspend fun insertLease(lease: SyncPushLease)
@@ -113,14 +127,18 @@ internal class RoomCloudSyncProgress(private val database: NubmarkDatabase) {
         lease
     }
 
-    suspend fun acceptReceipt(lease: SyncPushLease, revision: Long): Boolean = database.withTransaction {
+    suspend fun acceptReceipt(
+        lease: SyncPushLease,
+        revision: Long,
+        retainEntry: Boolean = false,
+    ): Boolean = database.withTransaction {
         require(revision > 0)
         val stored = progress.lease(lease.accountId, lease.entity, lease.recordId)
         if (stored != lease) return@withTransaction false
         saveRevision(
             SyncRemoteRevision(lease.accountId, lease.entity, lease.recordId, revision, lease.deleted),
         )
-        outbox.acknowledge(lease.accountId, lease.entity, lease.recordId, lease.generation)
+        if (!retainEntry) outbox.acknowledge(lease.accountId, lease.entity, lease.recordId, lease.generation)
         progress.deleteLease(lease)
         true
     }

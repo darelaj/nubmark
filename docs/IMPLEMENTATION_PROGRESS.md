@@ -154,11 +154,25 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android WorkManager scheduling | Ten focused account and sync-cycle JVM tests passed and the debug instrumentation APK built. A configured debug build schedules immediate and periodic work once the user consents. Workers check the same account before accessing the API. Pause and sign-out cancel that account’s work. Runtime WorkManager behavior awaits an Android device, and photo transfers and conflict controls remain pending. |
 
+| Android sync conflict review | Profile exposes English and Indonesian conflict choices. Room v10 preserves existing unresolved rows, rejects stale selections and protects local children when reviewing a remote kit deletion. Ten focused JVM tests passed. The debug app and test APKs built, and host SQLite validated the generated migration and held-child queries. Android 15 passed eight targeted cases on the initial conflict commit, including Room 9 → 10 and the Profile confirmation dialog. The first instrumentation process timed out during startup, and the warmed rerun completed with 0 failures and 0 ignored tests. |
+
+| Private photo checksums | The backend sends a SHA-256 Content-Digest for each normalized JPEG and thumbnail. A focused test verified both digests against the exact bytes returned from disposable PostgreSQL and private file storage. Ruff and formatting passed for the changed Python files. |
+
+| Paginated Android tombstones | Four focused sync-cycle JVM tests passed. The inbox retains partial pull sequences across retry so a kit deletion can protect its children even when their tombstones straddle pages. Conflict review applies only the chosen row during an active pull. |
+
+| Android photo outbox | The worker replays frozen photo writes, waits for the photo receipt before publishing its cover, and uses the change feed to settle deletions with lost replies. Five focused JVM mapping and cycle tests passed. Host SQLite verified upload selection, owner isolation, cover ordering, retained photos and queue counts. Both configured debug APKs built. Android 15 passed the replay case with two independent Room databases against disposable Flask and PostgreSQL. It recovered lost upload and deletion replies, synchronized the cover, and removed the reader’s file after deletion. |
+
+| Photo queue and conflict status | Profile shows account-scoped incoming and outgoing photo counts from Room while sync is enabled. Explicit cloud deletion choices are queued for file cleanup. Android 15 passed the photo deletion review and Profile queue count cases. A same-ID photo with unverified local bytes still requires a manual choice to keep the local copy. |
+
+| Android private photo downloads | Three focused JVM integrity tests passed for exact chunked payloads, digest mismatch and the thumbnail byte limit. The app and instrumentation APKs built. Download retries retain their Room metadata until verified files are published, and remote tombstones remove the photo and its files. One Android 15 test against disposable Flask and PostgreSQL passed on the combined photo and Builds candidate. Two authenticated clients verified byte-identical full and thumbnail files, delayed cover linking, the journal attachment, and file removal after a remote tombstone. |
+
+| Consented debug worker | The configured Android 15 APK ran the shipping WorkManager worker against disposable Flask and PostgreSQL. It made no upload before consent, sent the queued kit after consent, and preserved the local kit through sign-out. The four targeted tests for photo replay, worker consent, photo deletion review and Profile queue all passed on code at `ab8d373`. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Finish user-facing conflict resolution and retryable private photo transfer. Define collection and sync operation payloads before any Android cloud client.
+3. Review replacement of a same-ID photo with unverified local bytes, and run Cloud Beta QA on separate supported devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
