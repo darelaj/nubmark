@@ -483,8 +483,9 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Instrumented Room and migration tests, Compose flow tests, and a 522-kit Collection check on Android 15. Physical-device timing remains pending.
 - [x] App icon, splash, language resources, privacy copy, and an empty first launch. Verified on the optimized Android 15 release variant.
 - [x] Keep all five tab labels readable on narrow screens at 200% font. Verified the optimized Android 15 build in English and Indonesian.
-- [ ] Android permission audit, QA on supported API levels, release signing hygiene.
-- [ ] Internal/closed Android testing build.
+- [x] Audit Android permissions and signing for the optimized local APK. Offline Android 15 smoke testing passed with a disposable signature.
+- [ ] Verify the optimized build at the Android API 26 minimum. The cloud emulator was unable to allocate its userdata partition.
+- [ ] Internal/closed Android testing. The optimized unsigned APK is available for local QA.
 
 **Exit:** Milestone A definition of done is met without a server.
 
@@ -574,7 +575,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [x] Counts, progress, build times and spending reconcile with persisted data in Android 15 fixtures.
 - [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
 - [x] App relaunch and process death preserve an active session. Injected clock and boot tests verify review after an uncertain interval.
-- [ ] Required Android tests/lint/build pass in CI.
+- [ ] Required Android tests, lint and builds pass in GitHub Actions. The workflow builds both variants and runs JVM tests and lint. Emulator regression is a separate device check.
 
 ### Definition of Done — Cloud Beta
 
