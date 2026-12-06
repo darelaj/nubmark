@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >-
     Flask foundation for the optional cloud service. Liveness, database readiness and account authentication are implemented.
-    Components also define draft Cloud Beta records for future operations.
+    Components also define draft Cloud Beta sync push payloads.
 paths:
   /api/v1/auth/register:
     $ref: '#/components/pathItems/AuthRegister'
@@ -1068,6 +1068,176 @@ components:
             $ref: '#/components/schemas/KitPhotoRecord'
         nextAfter:
           $ref: '#/components/schemas/NullableRecordId'
+    DraftSyncPushRequest:
+      type: object
+      required: [operations]
+      additionalProperties: false
+      properties:
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/DraftSyncOperation'
+    DraftSyncOperation:
+      type: object
+      description: >
+        Apply one operation from a client outbox. The account comes from authentication.
+        Retrying the same operation UUID requires the same payload.
+      required: [operationId, entity, recordId, action]
+      additionalProperties: false
+      properties:
+        operationId:
+          $ref: '#/components/schemas/RecordId'
+        entity: {enum: [kit, buildStage, buildLogEntry, buildSession, expense]}
+        recordId:
+          $ref: '#/components/schemas/RecordId'
+        parentKitId:
+          $ref: '#/components/schemas/RecordId'
+        action: {enum: [create, update, delete]}
+        expectedRevision:
+          $ref: '#/components/schemas/Revision'
+        values: {type: object}
+      allOf:
+        - if:
+            properties:
+              entity: {enum: [buildStage, buildLogEntry, buildSession]}
+          then:
+            required: [parentKitId]
+          else:
+            not: {required: [parentKitId]}
+        - oneOf:
+            - properties:
+                action: {const: create}
+              required: [values]
+              not: {required: [expectedRevision]}
+            - properties:
+                action: {const: update}
+              required: [values, expectedRevision]
+            - properties:
+                action: {const: delete}
+              required: [expectedRevision]
+              not: {required: [values]}
+        - if:
+            properties:
+              entity: {const: kit}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/KitFields'
+                  - required: [name, grade, status]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: kit}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/KitPatch'
+        - if:
+            properties:
+              entity: {const: buildStage}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/BuildStageFields'
+                  - required: [template, position, state]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: buildStage}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/BuildStagePatch'
+        - if:
+            properties:
+              entity: {const: buildLogEntry}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/BuildLogEntryFields'
+                  - required: [loggedAt, body]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: buildLogEntry}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/BuildLogEntryPatch'
+        - if:
+            properties:
+              entity: {const: buildSession}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/BuildSessionFields'
+                  - required: [startedAt, endedAt, durationMs]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: buildSession}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/BuildSessionPatch'
+        - if:
+            properties:
+              entity: {const: expense}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/ExpenseFields'
+                  - required: [category, amount, date]
+                    properties:
+                      kitId:
+                        $ref: '#/components/schemas/NullableRecordId'
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: expense}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/ExpensePatch'
+    DraftSyncPushResult:
+      type: object
+      required: [results]
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [operationId, entity, recordId, revision, outcome]
+            additionalProperties: false
+            properties:
+              operationId:
+                $ref: '#/components/schemas/RecordId'
+              entity: {enum: [kit, buildStage, buildLogEntry, buildSession, expense]}
+              recordId:
+                $ref: '#/components/schemas/RecordId'
+              revision:
+                $ref: '#/components/schemas/Revision'
+              outcome: {enum: [applied, replayed]}
     SyncCursor:
       type: string
       minLength: 32

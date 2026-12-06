@@ -514,7 +514,7 @@ operations. A contract test rejects malformed UUIDs, invalid revisions, fraction
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
 The database foundation has a PostgreSQL account migration and hosted CI.
-OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. The pull change feed has a cursor and page contract. The push operation contract remains pending. Android remains local-only.
+OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. The pull change feed has a cursor and page contract. The draft push contract defines bounded batches, operation UUIDs, create and conditional mutation payloads, and replay acknowledgments. Its route is pending. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
@@ -619,4 +619,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the idempotent push operation contract.
+**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the idempotent push endpoint.
