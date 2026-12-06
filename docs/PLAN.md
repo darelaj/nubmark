@@ -523,7 +523,7 @@ host HTTP health returned 200, and the runtime user was confirmed non-root with
 pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 #### Phase 7 — Auth and cloud data APIs
-- [ ] Implement register/login/refresh/logout/me and secure password/token handling.
+- [~] Implement register/login/refresh/logout/me and secure password/token handling. PostgreSQL now persists revocable sessions with hashed credentials, a 15-minute access lifetime and a rolling 30-day refresh lifetime. Concurrent refresh consumes a credential only once. HTTP endpoints, password verification and rate limiting remain pending.
 - [ ] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense.
 - [ ] Implement photo upload/retrieve/delete with validation and private storage.
 - [ ] Add consistent validation, pagination, idempotency, rate limiting, structured errors.
