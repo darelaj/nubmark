@@ -495,9 +495,9 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 6 — Flask backend foundation
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
 - [x] Set up PostgreSQL, SQLAlchemy and Alembic through Flask-Migrate. The initial account schema passed upgrade, downgrade and re-upgrade on disposable PostgreSQL 17.
-- [~] Set up Docker dev environment, DB health check and production WSGI entrypoint. Liveness and readiness passed local tests. The updated image still needs a container build check.
-- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Operation request and response contracts remain pending.
-- [~] Add API CI using an ephemeral PostgreSQL test DB. The workflow and socket-only test harness passed locally. Hosted execution is pending.
+- [x] Set up Docker dev environment, DB health check and production WSGI entrypoint. Hosted CI built and started the image without a network, and verified that it contains the migrations.
+- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Draft authentication operation contracts are now covered. Collection and sync operation contracts remain pending.
+- [x] Add API CI using an ephemeral PostgreSQL test DB. Both the socket-only local harness and hosted API workflow passed.
 
 **Exit:** Backend boots reproducibly; `/api/v1/health` and migration/test checks pass.
 
@@ -509,9 +509,9 @@ and tests. `/api/v1/health` reports process liveness and
 operations. A contract test rejects malformed UUIDs, invalid revisions, fractional
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
-The database foundation has a PostgreSQL account migration. The operation
-request and response contracts and API CI remain pending;
-the Phase 6 exit criteria have not been met. Android remains local-only.
+The database foundation has a PostgreSQL account migration and hosted CI.
+Draft authentication operations live in OpenAPI components until their routes are
+implemented. Collection and sync operations still need contracts. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
@@ -616,4 +616,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** connect the Builds tab to active kits and their persisted checklist progress. Keep cloud integration in Milestone B.
+**Next actionable steps:** run the supported-device Local MVP checks and implement the draft authentication operations on disposable PostgreSQL.

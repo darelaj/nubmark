@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >-
     Flask foundation for the optional cloud service. Liveness and database readiness are implemented.
-    Components also define draft Cloud Beta records for future endpoints.
+    Components also define draft Cloud Beta records and authentication operations.
 paths:
   /api/v1/health:
     get:
@@ -53,6 +53,97 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 components:
+  securitySchemes:
+    DraftAccessToken:
+      type: http
+      scheme: bearer
+      description: Short-lived opaque access token. Send it in the Authorization header over HTTPS.
+  pathItems:
+    DraftRegister:
+      post:
+        operationId: register
+        description: >
+          Create an account. Trim surrounding email whitespace and lowercase the address.
+          Preserve the password exactly. Rate-limit attempts and use generic errors.
+        requestBody:
+          $ref: '#/components/requestBodies/DraftRegistration'
+        responses:
+          '201':
+            $ref: '#/components/responses/DraftAccount'
+          default:
+            $ref: '#/components/responses/Error'
+    DraftLogin:
+      post:
+        operationId: login
+        description: >
+          Issue a new session. Unknown accounts and incorrect passwords return the same 401.
+          Rate-limit attempts.
+        requestBody:
+          $ref: '#/components/requestBodies/DraftLogin'
+        responses:
+          '200':
+            $ref: '#/components/responses/DraftTokenPair'
+          default:
+            $ref: '#/components/responses/Error'
+    DraftRefresh:
+      post:
+        operationId: refresh
+        description: >
+          Rotate the refresh credential atomically and issue a new pair.
+          An expired, revoked, or already consumed refresh credential returns 401.
+          Rate-limit attempts.
+        requestBody:
+          $ref: '#/components/requestBodies/DraftRefreshCredential'
+        responses:
+          '200':
+            $ref: '#/components/responses/DraftTokenPair'
+          default:
+            $ref: '#/components/responses/Error'
+    DraftLogout:
+      post:
+        operationId: logout
+        description: >
+          Revoke the session and invalidate its access and refresh credentials.
+          A syntactically valid credential without a live session receives the same response.
+          Rate-limit attempts.
+        requestBody:
+          $ref: '#/components/requestBodies/DraftRefreshCredential'
+        responses:
+          '204':
+            description: No response body.
+          default:
+            $ref: '#/components/responses/Error'
+    DraftMe:
+      get:
+        operationId: getCurrentAccount
+        security:
+          - DraftAccessToken: []
+        responses:
+          '200':
+            $ref: '#/components/responses/DraftAccount'
+          '401':
+            $ref: '#/components/responses/Error'
+          default:
+            $ref: '#/components/responses/Error'
+  requestBodies:
+    DraftRegistration:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DraftRegistration'
+    DraftLogin:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DraftLogin'
+    DraftRefreshCredential:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DraftRefreshCredential'
   headers:
     RequestId:
       description: Server-generated identifier for this request.
@@ -60,6 +151,28 @@ components:
         type: string
         format: uuid
   responses:
+    DraftAccount:
+      description: Current account identity.
+      headers:
+        Cache-Control:
+          schema: {const: no-store}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DraftAccount'
+    DraftTokenPair:
+      description: New access and refresh credentials for this session.
+      headers:
+        Cache-Control:
+          schema: {const: no-store}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/DraftTokenPair'
     Error:
       description: HTTP error with a safe message and request identifier.
       headers:
@@ -84,6 +197,78 @@ components:
         requestId:
           type: string
           format: uuid
+    DraftEmail:
+      type: string
+      format: email
+      minLength: 3
+      maxLength: 254
+      description: Validate email syntax after trimming surrounding whitespace.
+    DraftPassword:
+      type: string
+      minLength: 1
+      maxLength: 128
+      writeOnly: true
+    DraftRegistration:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: '#/components/schemas/DraftEmail'
+        password:
+          $ref: '#/components/schemas/DraftPassword'
+          minLength: 15
+    DraftLogin:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: '#/components/schemas/DraftEmail'
+        password:
+          $ref: '#/components/schemas/DraftPassword'
+    DraftToken:
+      type: string
+      minLength: 43
+      maxLength: 43
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: Opaque URL-safe token. Keep credentials out of logs.
+    DraftRefreshCredential:
+      type: object
+      required: [refreshToken]
+      additionalProperties: false
+      properties:
+        refreshToken:
+          $ref: '#/components/schemas/DraftToken'
+          writeOnly: true
+    DraftAccount:
+      type: object
+      required: [id, email, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable server-generated account ID.
+        email:
+          $ref: '#/components/schemas/DraftEmail'
+        createdAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+    DraftTokenPair:
+      type: object
+      required: [tokenType, accessToken, expiresIn, refreshToken]
+      additionalProperties: false
+      properties:
+        tokenType: {const: Bearer}
+        accessToken:
+          $ref: '#/components/schemas/DraftToken'
+        expiresIn:
+          type: integer
+          minimum: 1
+          maximum: 900
+          description: Access token lifetime in seconds.
+        refreshToken:
+          $ref: '#/components/schemas/DraftToken'
     RecordId:
       type: string
       format: uuid
