@@ -102,7 +102,9 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | PostgreSQL readiness | All 39 backend tests passed with disposable PostgreSQL. Verified readiness with current migrations and safe `503` responses before migrations, after downgrade, without database configuration and when the database was unreachable. Liveness stayed available. Ruff and Compose configuration checks passed. The updated image build remains pending because the cloud Docker engine ran out of storage while pulling the test image. |
 | Build checks | The [Android workflow](https://github.com/darelaj/nubmark/actions/runs/47596303566) passed all six Gradle targets after correcting the platform package name to `android-37.0`. The [backend workflow](https://github.com/darelaj/nubmark/actions/runs/47597296163) passed all 39 tests with disposable PostgreSQL. It also validated Compose and built an image that served liveness without a network and contained the migration files. Ruff lint and formatting passed. |
 
-| Cloud Beta authentication contract | Draft OpenAPI operations define registration, login, refresh, logout and account lookup. The service-free contract tests check request and response shapes, maximum lengths and access-token requirements. API route discovery still advertises liveness and readiness only. |
+| Cloud Beta authentication contract | Draft OpenAPI operations define registration, login, refresh, logout and account lookup. All 45 tests passed with disposable PostgreSQL. The contract cases check request and response shapes, maximum lengths and access-token requirements. API route discovery still advertises liveness and readiness only. |
+
+| PostgreSQL authentication sessions | All 47 backend tests passed with disposable PostgreSQL, including migration parity, preservation of existing accounts during session downgrade, credential rotation, simultaneous refresh, expiry, revocation, isolation between sessions, and account deletion cascade. Ruff passed. The backend stores token digests and session expiry. Authentication HTTP routes remain pending. |
 
 ## Next implementation tasks
 

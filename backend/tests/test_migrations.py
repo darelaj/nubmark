@@ -1,5 +1,8 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Barrier
 from uuid import UUID
 
 import pytest
@@ -8,7 +11,13 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 
 from app import create_app
-from app.models import User, db
+from app.auth.sessions import (
+    authenticated_user_id,
+    issue_session,
+    revoke_session,
+    rotate_session,
+)
+from app.models import AuthSession, User, db
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -33,7 +42,8 @@ def test_invalid_database_configuration_has_a_safe_message():
     assert str(error.value) == "NUBMARK_DATABASE_URL is not a valid database URL."
 
 
-def test_postgres_migrations_and_user_constraints():
+@pytest.fixture
+def postgres_app():
     uri = os.environ.get("NUBMARK_TEST_DATABASE_URL")
     if not uri:
         pytest.skip(
@@ -48,7 +58,11 @@ def test_postgres_migrations_and_user_constraints():
             "test database must use an absolute local socket without a password"
         )
 
-    app = create_app({"DATABASE_URL": url})
+    return create_app({"DATABASE_URL": url})
+
+
+def test_postgres_migrations_and_user_constraints(postgres_app):
+    app = postgres_app
     runner = app.test_cli_runner()
     client = app.test_client()
 
@@ -73,6 +87,16 @@ def test_postgres_migrations_and_user_constraints():
                 db.session.commit()
             db.session.rollback()
 
+        with db.session.begin():
+            issue_session(user.id)
+        migration("downgrade", "0001_users")
+        assert not inspect(db.engine).has_table("auth_sessions")
+        assert db.session.get(User, user.id) is not None
+        db.session.rollback()
+        migration("upgrade")
+        assert db.session.query(AuthSession).count() == 0
+        db.session.rollback()
+
         migration("downgrade", "base")
         assert not inspect(db.engine).has_table("users")
         assert client.get("/api/v1/ready").status_code == 503
@@ -83,7 +107,95 @@ def test_postgres_migrations_and_user_constraints():
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0001_users"
+            == "0002_auth_sessions"
         )
         db.session.rollback()
         migration("downgrade", "base")
+
+
+@pytest.fixture
+def migrated_postgres(postgres_app):
+    app = postgres_app
+    runner = app.test_cli_runner()
+    upgrade = runner.invoke(args=["db", "upgrade", "--directory", str(MIGRATIONS)])
+    assert upgrade.exit_code == 0, upgrade.output
+    try:
+        yield app
+    finally:
+        downgrade = runner.invoke(
+            args=["db", "downgrade", "base", "--directory", str(MIGRATIONS)]
+        )
+        assert downgrade.exit_code == 0, downgrade.output
+
+
+def test_session_rotation_revocation_expiry_and_account_cascade(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        first = User(email="one@example.invalid", password_hash="synthetic-fixture")
+        second = User(email="two@example.invalid", password_hash="synthetic-fixture")
+        db.session.add_all([first, second])
+        db.session.flush()
+        first_id, second_id = first.id, second.id
+        pair = issue_session(first_id)
+        other = issue_session(second_id)
+
+    with app.app_context(), db.session.begin():
+        assert authenticated_user_id(pair.access_token) == first_id
+        assert authenticated_user_id(pair.refresh_token) is None
+        assert rotate_session(pair.access_token) is None
+        assert pair.access_token not in repr(pair)
+        row = db.session.query(AuthSession).filter_by(user_id=first_id).one()
+        assert len(row.access_digest) == len(row.refresh_digest) == 32
+        rotated = rotate_session(pair.refresh_token)
+        assert rotated is not None
+
+    with app.app_context(), db.session.begin():
+        assert rotate_session(pair.refresh_token) is None
+        assert authenticated_user_id(pair.access_token) is None
+        assert authenticated_user_id(rotated.access_token) == first_id
+        revoke_session(pair.refresh_token)
+        assert authenticated_user_id(rotated.access_token) == first_id
+        revoke_session(rotated.refresh_token)
+        revoke_session(rotated.refresh_token)
+        assert authenticated_user_id(rotated.access_token) is None
+        assert authenticated_user_id(other.access_token) == second_id
+
+    with app.app_context(), db.session.begin():
+        row = db.session.query(AuthSession).filter_by(user_id=second_id).one()
+        row.access_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+        assert authenticated_user_id(other.access_token) is None
+        rotated_other = rotate_session(other.refresh_token)
+        assert rotated_other is not None
+        row.access_expires_at = row.refresh_expires_at = datetime.now(UTC)
+        db.session.flush()
+        assert authenticated_user_id(rotated_other.access_token) is None
+        assert rotate_session(rotated_other.refresh_token) is None
+        db.session.delete(db.session.get(User, second_id))
+        db.session.flush()
+        assert db.session.query(AuthSession).count() == 0
+
+
+def test_concurrent_refresh_only_rotates_once(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        account = User(email="race@example.invalid", password_hash="synthetic-fixture")
+        db.session.add(account)
+        db.session.flush()
+        account_id = account.id
+        pair = issue_session(account_id)
+
+    barrier = Barrier(2)
+
+    def refresh():
+        with app.app_context(), db.session.begin():
+            barrier.wait(timeout=5)
+            return rotate_session(pair.refresh_token)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(refresh)
+        second = pool.submit(refresh)
+        winners = [result for result in (first.result(8), second.result(8)) if result]
+    assert len(winners) == 1
+    with app.app_context(), db.session.begin():
+        assert authenticated_user_id(winners[0].access_token) == account_id
+        assert authenticated_user_id(pair.access_token) is None
