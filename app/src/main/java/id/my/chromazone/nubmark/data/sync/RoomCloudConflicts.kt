@@ -93,8 +93,9 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
                 outbox.acknowledge(it.accountId, it.entity, it.recordId, it.generation)
             }
             lease?.let { leases.deleteLease(it) }
-            inbox.save(incoming.copy(conflict = false))
-            pull.applyPending(accountId)
+            val reviewed = incoming.copy(conflict = false)
+            inbox.save(reviewed)
+            pull.applyPending(accountId, reviewed)
             if (inbox.find(accountId, selected.entity, selected.recordId) != null) {
                 throw IncompatibleResolution()
             }

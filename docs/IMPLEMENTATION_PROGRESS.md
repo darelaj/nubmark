@@ -158,6 +158,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Private photo checksums | The backend sends a SHA-256 Content-Digest for each normalized JPEG and thumbnail. A focused test verified both digests against the exact bytes returned from disposable PostgreSQL and private file storage. Ruff and formatting passed for the changed Python files. |
 
+| Paginated Android tombstones | Four focused sync-cycle JVM tests passed. The inbox retains partial pull sequences across retry so a kit deletion can protect its children even when their tombstones straddle pages. Conflict review applies only the chosen row during an active pull. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

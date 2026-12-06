@@ -39,10 +39,11 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
         }
     }
 
-    suspend fun applyPending(accountId: String) = database.withTransaction {
+    suspend fun applyPending(accountId: String, reviewed: SyncIncoming? = null) = database.withTransaction {
         if (outbox.capture()?.accountId != accountId) return@withTransaction
         capture.applyWithoutCapture {
-            for (entry in inbox.pending(accountId)) {
+            val pending = reviewed?.let(::listOf) ?: inbox.pending(accountId)
+            for (entry in pending) {
                 val applied = progress.remoteRevision(accountId, entry.entity, entry.recordId)
                 if (applied != null && applied.revision >= entry.revision) {
                     inbox.remove(entry)
