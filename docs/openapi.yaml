@@ -109,6 +109,8 @@ components:
         description: >
           Rotate the refresh credential atomically and issue a new pair.
           An expired, revoked, or already consumed refresh credential returns 401.
+          Reusing a consumed refresh credential also revokes its session.
+          Clients must serialize refresh requests and sign in again if rotation cannot be confirmed.
           POST authentication operations share a rate limit per source address.
         requestBody:
           $ref: '#/components/requestBodies/AuthRefreshCredential'
