@@ -137,4 +137,32 @@ class NubmarkMigrationTest {
             }
         }
     }
+
+
+    @Test
+    fun versionSixPreservesLocalRecordsAndDoesNotQueueGuestWrites() {
+        val name = "migration-5-6"
+        val kitId = "00000000-0000-0000-0000-000000000005"
+        helper.createDatabase(name, 5).use { database ->
+            database.execSQL(
+                "INSERT INTO kits (id, name, grade, status, createdAt, updatedAt) VALUES (?, 'Local kit', 'HG', 'BACKLOG', 10, 20)",
+                arrayOf(kitId),
+            )
+        }
+        helper.runMigrationsAndValidate(name, 6, true, cloudOutboxMigration).use { database ->
+            database.query("SELECT name FROM kits WHERE id = ?", arrayOf(kitId)).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Local kit", cursor.getString(0))
+            }
+            database.execSQL("UPDATE kits SET name = 'Edited offline' WHERE id = ?", arrayOf(kitId))
+            database.query("SELECT COUNT(*) FROM sync_outbox").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+            database.query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sync_%'").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(18, cursor.getInt(0))
+            }
+        }
+    }
 }

@@ -13,8 +13,9 @@ import java.util.UUID
     entities = [
         KitEntity::class, ExpenseEntity::class, BuildStageEntity::class, BuildLogEntity::class,
         KitPhotoEntity::class, BuildSessionEntity::class,
+        SyncCaptureEntity::class, SyncOutboxEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
@@ -30,6 +31,7 @@ internal abstract class NubmarkDatabase : RoomDatabase() {
     abstract fun kitPhotos(): KitPhotoDao
     abstract fun buildSessions(): BuildSessionDao
     abstract fun backup(): BackupDao
+    abstract fun cloudOutbox(): CloudOutboxDao
 
     companion object {
         fun open(context: Context): NubmarkDatabase =
@@ -37,7 +39,9 @@ internal abstract class NubmarkDatabase : RoomDatabase() {
                 context.applicationContext,
                 NubmarkDatabase::class.java,
                 "nubmark.db",
-            ).build()
+            ).addMigrations(cloudOutboxMigration)
+                .addCallback(cloudOutboxCallback)
+                .build()
     }
 }
 
