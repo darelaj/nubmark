@@ -150,6 +150,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android pull inbox | Five JVM mapping and wire tests passed. Host SQLite verified the generated Room 7 → 8 inbox schema and preserved the existing cursor. The instrumentation APK compiled conflict, deletion, and cover deferral cases. The inbox preserves local edits and holds attachments until their files arrive. Device execution, conflict resolution controls and media transfer remain pending. |
 
+| Android bounded sync cycle | Three focused JVM tests passed and the instrumentation APK built. The tests cover replay before pull, new writes, consent, an outage, unauthorized credentials, and a non-advancing page. Host SQLite verified the Room 8 → 9 migration and that blocked pushes remain durable without retrying automatically. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
