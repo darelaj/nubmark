@@ -62,7 +62,7 @@ def validator(name):
 
 
 def test_draft_components_are_valid_without_advertising_unimplemented_routes():
-    assert set(DOCUMENT["paths"]) == {"/api/v1/health"}
+    assert set(DOCUMENT["paths"]) == {"/api/v1/health", "/api/v1/ready"}
     for schema in SCHEMAS.values():
         Draft202012Validator.check_schema(schema)
 

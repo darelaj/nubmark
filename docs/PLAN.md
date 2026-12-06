@@ -356,6 +356,7 @@ All paths below begin with `/api/v1`. Exact JSON schemas must be specified in Op
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/health` | Liveness (no sensitive server metadata) |
+| `GET` | `/ready` | Check PostgreSQL readiness and migration state |
 | `POST` | `/auth/register` | Create optional cloud account |
 | `POST` | `/auth/login` | Issue access and refresh tokens |
 | `POST` | `/auth/refresh` | Rotate refresh token and renew access |
@@ -494,7 +495,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 #### Phase 6 — Flask backend foundation
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
 - [x] Set up PostgreSQL, SQLAlchemy and Alembic through Flask-Migrate. The initial account schema passed upgrade, downgrade and re-upgrade on disposable PostgreSQL 17.
-- [~] Set up Docker dev environment, DB health check and production WSGI entrypoint.
+- [~] Set up Docker dev environment, DB health check and production WSGI entrypoint. Liveness and readiness passed local tests. The updated image still needs a container build check.
 - [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Operation request and response contracts remain pending.
 - [ ] Add API CI using an ephemeral PostgreSQL test DB.
 
@@ -502,21 +503,21 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 
 Foundation initialized by explicit request ahead of the Android milestones:
 `backend/` provides `/api/v1/health`, JSON HTTP errors, request IDs, a WSGI entrypoint,
-and tests. `/api/v1/health` is the only implemented API path.
+and tests. `/api/v1/health` reports process liveness and
+`/api/v1/ready` checks PostgreSQL connectivity and migration state.
 `docs/openapi.yaml` also describes shared Cloud Beta record shapes for future
 operations. A contract test rejects malformed UUIDs, invalid revisions, fractional
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
-The database foundation has a PostgreSQL account migration. The database
-readiness check, operation request and response contracts, and API CI remain pending;
+The database foundation has a PostgreSQL account migration. The operation
+request and response contracts and API CI remain pending;
 the Phase 6 exit criteria have not been met. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
 Docker runtime is configured through `backend/Dockerfile` and root `compose.yaml`,
 using Gunicorn, a non-root user, locked production dependencies, and an HTTP
-liveness check. The combined Docker/DB checklist item remains pending until
-PostgreSQL and its readiness check are implemented.
+health check. With a configured database URL, the health check uses database readiness.
 Verification: Compose config and image build passed; the container became healthy,
 host HTTP health returned 200, and the runtime user was confirmed non-root with
 pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.

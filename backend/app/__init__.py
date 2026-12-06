@@ -33,6 +33,9 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
         if url.drivername != "postgresql+psycopg":
             raise ValueError("NUBMARK_DATABASE_URL must use PostgreSQL with psycopg.")
         app.config["SQLALCHEMY_DATABASE_URI"] = url
+        app.config.setdefault(
+            "SQLALCHEMY_ENGINE_OPTIONS", {"connect_args": {"connect_timeout": 3}}
+        )
         db.init_app(app)
         migrate.init_app(app, db)
 
