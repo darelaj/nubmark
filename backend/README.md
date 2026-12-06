@@ -136,5 +136,8 @@ Rute foto memerlukan akun dan kit milik akun tersebut. File JPEG dan PNG
 diperiksa dan disimpan sebagai pasangan JPEG penuh dan thumbnail privat.
 Path perangkat dan nama object internal tidak dikirim ke klien.
 
-Gunakan direktori ini hanya untuk pengembangan. Penjadwalan pembersihan file
-tanpa referensi dan object storage privat produksi masih dalam rencana.
+Gunakan direktori khusus untuk database pengembangan ini. Periksa foto lokal
+tanpa referensi aktif dengan `flask --app app:create_app reconcile-photos`.
+Jalankan kembali dengan `--apply` untuk menghapus hasil pemeriksaan. File
+yang masih direferensikan tetap tersedia. Object storage dan penjadwalan
+pembersihan untuk produksi masih dalam rencana.

@@ -757,3 +757,85 @@ def test_photo_api_upload_download_attachment_and_removal(migrated_postgres, tmp
     assert not list(root.iterdir())
     cleared = client.get(kit_detail, headers=first)
     assert cleared.json["coverPhotoId"] is None and cleared.json["revision"] == 3
+
+
+def test_photo_reconciliation_keeps_active_files_and_removes_only_managed_orphans(
+    migrated_postgres,
+    tmp_path,
+):
+    from io import BytesIO
+
+    from PIL import Image
+
+    from app.storage.photos import normalize_photo
+
+    root = tmp_path / "private-photo-reconcile"
+    root.mkdir(mode=0o700)
+    app = create_app(
+        {
+            "DATABASE_URL": migrated_postgres.config["DATABASE_URL"],
+            "PHOTO_ROOT": str(root),
+        }
+    )
+    store = app.extensions["local_photo_store"]
+    with app.app_context(), db.session.begin():
+        user = User(email="reconcile@example.invalid", password_hash="synthetic")
+        db.session.add(user)
+        db.session.flush()
+        token = issue_session(user.id).access_token
+    auth = {"Authorization": f"Bearer {token}"}
+    client = app.test_client()
+    base = "/api/v1/kits"
+    kits = [
+        "005577aa-2134-4356-8968-010101010101",
+        "bb5577aa-2134-4356-8968-010101010101",
+    ]
+    photos = [
+        "aa5577aa-2134-4356-8968-010101010101",
+        "cc5577aa-2134-4356-8968-010101010101",
+    ]
+    with BytesIO() as stream, Image.new("RGB", (12, 10), "blue") as synthetic:
+        synthetic.save(stream, format="JPEG")
+        raw = stream.getvalue()
+    for kit, photo in zip(kits, photos, strict=True):
+        assert (
+            client.post(
+                base,
+                headers=auth,
+                json={"id": kit, "name": "Sample", "grade": "HG", "status": "BACKLOG"},
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                f"{base}/{kit}/photos",
+                headers=auth,
+                data={
+                    "id": photo,
+                    "type": "BOX",
+                    "image": (BytesIO(raw), "synthetic.jpg"),
+                },
+            ).status_code
+            == 201
+        )
+    deleted = client.delete(f"{base}/{kits[1]}", headers={**auth, "If-Match": '"1"'})
+    assert deleted.status_code == 204
+    abandoned = store.write(normalize_photo(BytesIO(raw), "image/jpeg"))
+    (root / ".photo-abcd1234").write_bytes(b"synthetic staging")
+    other = root / "keep.txt"
+    other.write_text("Keep unrelated files.")
+    runner = app.test_cli_runner()
+    preview = runner.invoke(args=["reconcile-photos"])
+    assert preview.exit_code == 0, preview.output
+    assert "Found 2 unreferenced photo set(s) and 1 staging file(s)" in preview.output
+    assert abandoned in set(store.keys())
+    applied = runner.invoke(args=["reconcile-photos", "--apply"])
+    assert applied.exit_code == 0, applied.output
+    assert "Removed 2 unreferenced photo set(s) and 1 staging file(s)" in applied.output
+    assert other.exists()
+    assert abandoned not in set(store.keys())
+    assert not (root / ".photo-abcd1234").exists()
+    assert len(set(store.keys())) == 1
+    with client.get(f"{base}/{kits[0]}/photos/{photos[0]}", headers=auth) as reply:
+        assert reply.status_code == 200
+        assert reply.mimetype == "image/jpeg"
