@@ -536,7 +536,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 #### Phase 8 — Android/cloud integration
 - [x] Add Retrofit client and typed API DTOs **without exposing them to Compose UI**. JVM tests use loopback HTTP fixtures to verify auth, updates, paged changes, and private photo transfers.
-- [ ] Add optional sign-in/profile sync settings and clear local-to-cloud consent flow.
+- [~] Add optional sign-in/profile sync settings and clear local-to-cloud consent flow. The account state persists encrypted session data outside backups, with consent bound to the authenticated account. Profile entry and consent confirmation remain pending.
 - [~] Implement durable outbox and WorkManager push/pull with server cursors. The backend now emits committed per-account revisions and tombstones through the pull endpoint. The push API handles conditional batches and replay acknowledgments. The Android outbox and WorkManager are pending.
 - [ ] Implement conflict UI, tombstones, signed-in/signed-out transitions.
 - [ ] Implement resumable/retryable photo sync and sync status indications.
