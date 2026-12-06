@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -135,6 +136,7 @@ private fun ActiveBuildCard(build: ActiveBuild, onOpen: () -> Unit) {
                 Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                     Text(
                         build.progress.localizedPercent(),
+                        modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.labelMedium,
                     )
                     CircularProgressIndicator(

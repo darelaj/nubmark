@@ -198,8 +198,9 @@ When the localized labels no longer fit in one row, arrange the same five tabs
 in two rows within the bottom navigation bar.
 
 The Android shell follows the tab order above. The current Figma canvas places
-Builds before Wishlist. Android uses the Figma navigation palette and the five
-24 dp icons from the [navigation component](https://www.figma.com/design/bFClgupa4BKpWsVHin7Yj5/Nubmark?node-id=10-467).
+Builds before Wishlist. Android uses the Figma navigation palette and 24 dp icon sizing. Builds uses a
+single open-ended wrench drawn in the matching outline style. The other icons
+use the bundled [navigation component](https://www.figma.com/design/bFClgupa4BKpWsVHin7Yj5/Nubmark?node-id=10-467) assets.
 
 ---
 
