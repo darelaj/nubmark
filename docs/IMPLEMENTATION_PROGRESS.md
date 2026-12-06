@@ -67,6 +67,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-06 | `docs(api): define draft sync record contracts` | Documented the six synced record types, canonical IDs, revisions, and deletion tombstones. Added contract tests that run without a database or server. |
 | 2026-12-06 | `feat(backend): add PostgreSQL migrations for accounts` | Added opt-in PostgreSQL wiring and a reversible initial account migration. Flask startup and liveness remain available without a database. |
 | 2026-12-06 | `feat(backend): report PostgreSQL readiness` | Added a separate readiness route that checks the configured PostgreSQL connection and migration version. The container opts into this check when a database URL is supplied. |
+| 2026-12-06 | `ci(backend): test with disposable PostgreSQL` | Added a socket-only database test harness and a hosted backend workflow that also builds and checks the container. |
 
 ## Recorded verification
 
@@ -99,6 +100,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Cloud Beta record schemas | The locked backend environment passed 34 pytest cases and both Ruff checks. The route list contains only `/api/v1/health`. Tests cover canonical UUIDs, UTC times, revisions, whole IDR, record shapes, and deletion markers without starting a server. |
 | PostgreSQL foundation | The locked backend suite, Ruff and Compose configuration checks passed. A disposable PostgreSQL 17.12 instance listened only on a private Unix socket. Alembic rendered offline SQL and passed upgrade, model parity, downgrade, repeated upgrade, and duplicate and noncanonical email rejection. |
 | PostgreSQL readiness | All 39 backend tests passed with disposable PostgreSQL. Verified readiness with current migrations and safe `503` responses before migrations, after downgrade, without database configuration and when the database was unreachable. Liveness stayed available. Ruff and Compose configuration checks passed. The updated image build remains pending because the cloud Docker engine ran out of storage while pulling the test image. |
+| Build checks | The [Android workflow](https://github.com/darelaj/nubmark/actions/runs/47596303566) passed all six Gradle targets after correcting the platform package name to `android-37.0`. The backend workflow's disposable PostgreSQL harness passed all 39 tests locally. Ruff lint and formatting passed. |
 
 ## Next implementation tasks
 
