@@ -58,6 +58,16 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
                     inbox.remove(entry)
                     continue
                 }
+                if (local != null && !local.deleted && change is CloudChange.Photo &&
+                    matchesSyncedPhoto(change, applied)
+                ) {
+                    outbox.acknowledge(accountId, entry.entity, entry.recordId, local.generation)
+                    val leases = database.cloudSyncProgress()
+                    leases.lease(accountId, entry.entity, entry.recordId)?.let { leases.deleteLease(it) }
+                    progress.saveRevision(SyncRemoteRevision(accountId, entry.entity, entry.recordId, entry.revision, false))
+                    inbox.remove(entry)
+                    continue
+                }
                 val deletingParent = change is CloudChange.Tombstone && change.entity == CloudEntity.KIT
                 if (local != null || (deletingParent && outbox.hasPendingChildren(accountId, entry.recordId))) {
                     inbox.save(entry.copy(conflict = true))
@@ -84,6 +94,13 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
                 }
             }
         }
+    }
+
+    private suspend fun matchesSyncedPhoto(change: CloudChange.Photo, applied: SyncRemoteRevision?): Boolean {
+        if (applied == null || applied.deleted) return false
+        val remote = change.record
+        val photo = database.kitPhotos().find(remote.kitId.recordId(), remote.id.recordId()) ?: return false
+        return photo.type.name == remote.type && photo.entryId?.toString() == remote.entryId
     }
 
     private suspend fun canLinkKit(id: UUID): Boolean =

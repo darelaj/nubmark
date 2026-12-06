@@ -127,14 +127,18 @@ internal class RoomCloudSyncProgress(private val database: NubmarkDatabase) {
         lease
     }
 
-    suspend fun acceptReceipt(lease: SyncPushLease, revision: Long): Boolean = database.withTransaction {
+    suspend fun acceptReceipt(
+        lease: SyncPushLease,
+        revision: Long,
+        retainEntry: Boolean = false,
+    ): Boolean = database.withTransaction {
         require(revision > 0)
         val stored = progress.lease(lease.accountId, lease.entity, lease.recordId)
         if (stored != lease) return@withTransaction false
         saveRevision(
             SyncRemoteRevision(lease.accountId, lease.entity, lease.recordId, revision, lease.deleted),
         )
-        outbox.acknowledge(lease.accountId, lease.entity, lease.recordId, lease.generation)
+        if (!retainEntry) outbox.acknowledge(lease.accountId, lease.entity, lease.recordId, lease.generation)
         progress.deleteLease(lease)
         true
     }

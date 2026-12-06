@@ -23,7 +23,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-internal fun KitEntity.cloudValues(): JsonObject = buildJsonObject {
+internal fun KitEntity.cloudValues(includeCover: Boolean = false): JsonObject = buildJsonObject {
     put("name", name)
     put("grade", grade.name)
     put("status", status.name)
@@ -34,7 +34,7 @@ internal fun KitEntity.cloudValues(): JsonObject = buildJsonObject {
     put("notes", notes)
     put("startedAt", startedAt?.utcText())
     put("completedAt", completedAt?.utcText())
-    // The photo transfer establishes the server-side cover separately.
+    if (includeCover) put("coverPhotoId", coverPhotoId?.toString())
 }
 
 internal fun BuildStageEntity.cloudValues(): JsonObject = buildJsonObject {

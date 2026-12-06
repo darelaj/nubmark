@@ -29,18 +29,31 @@ class CloudSyncWorker(context: Context, parameters: WorkerParameters) : Coroutin
         }
         val session = accounts.uploadAccess(owner) ?: return@withLock Result.success()
         val database = dependencies.database()
+        val storage = PrivatePhotoStore(applicationContext.filesDir, Dispatchers.IO)
+        val lock = dependencies.photoFileLock()
+        val push = RoomCloudPhotoPush(database, storage, lock, session.api, Dispatchers.IO)
+        val pull = RoomCloudPhotoPull(
+            database, storage, lock, CloudPhotoDownloader(session.api, applicationContext.cacheDir, Dispatchers.IO),
+        )
         val store = RoomCloudSyncStore(database)
         val cycle = CloudSyncCycle(session.api, store)
         val stillAllowed: suspend () -> Boolean = { accounts.uploadAccess(owner) != null }
-        val records = cycle.run(owner, session.authorization, stillAllowed)
-        val outcome = if (records == SyncCycleOutcome.COMPLETE && stillAllowed()) {
-            RoomCloudPhotoPull(
-                database, PrivatePhotoStore(applicationContext.filesDir, Dispatchers.IO),
-                dependencies.photoFileLock(),
-                CloudPhotoDownloader(session.api, applicationContext.cacheDir, Dispatchers.IO),
-            ).run(owner, session.authorization, stillAllowed)
-        } else {
-            records
+        val phases = listOf<suspend () -> SyncCycleOutcome>(
+            { push.run(owner, session.authorization, retryOnly = true, stillAllowed = stillAllowed) },
+            { cycle.run(owner, session.authorization, stillAllowed) },
+            { pull.run(owner, session.authorization, stillAllowed) },
+            { push.run(owner, session.authorization, retryOnly = false, stillAllowed = stillAllowed) },
+        )
+        var outcome = SyncCycleOutcome.COMPLETE
+        for (runPhase in phases) {
+            if (outcome != SyncCycleOutcome.COMPLETE || !stillAllowed()) break
+            outcome = runPhase()
+        }
+        if (outcome == SyncCycleOutcome.COMPLETE && stillAllowed() && store.hasReadyPush(owner)) {
+            outcome = cycle.run(owner, session.authorization, stillAllowed)
+            if (outcome == SyncCycleOutcome.COMPLETE && stillAllowed()) {
+                outcome = push.run(owner, session.authorization, retryOnly = false, stillAllowed = stillAllowed)
+            }
         }
         when (outcome) {
             SyncCycleOutcome.COMPLETE -> Result.success()

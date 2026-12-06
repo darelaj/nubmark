@@ -167,3 +167,24 @@ bash tests/run-with-postgres.sh uv run --locked --extra dev python tests/run_and
 Dua klien JVM akan membuat akun sintetis, membaca perubahan yang dibuat
 klien lain, menguji pengulangan operasi, dan memeriksa pemisahan sesi.
 Harness menghentikan backend dan menghapus database sementara saat selesai.
+
+Untuk menguji transfer foto dari Android, pasang APK debug dan APK pengujian
+pada emulator yang disiapkan untuk QA. Atur `ANDROID_SERIAL` ke ID emulator
+itu sebelum menjalankan perintah berikut dari direktori `backend/`. Harness
+meneruskan port loopback sementara dan menutupnya setelah pengujian.
+
+```sh
+bash tests/run-with-postgres.sh uv run --locked --extra dev python tests/run_android_contract.py \
+  sh -ec '
+    case "${ANDROID_SERIAL:-}" in emulator-*) ;; *) exit 2 ;; esac
+    port=${NUBMARK_TEST_BACKEND_URL#http://127.0.0.1:}
+    port=${port%/}
+    adb reverse "tcp:$port" "tcp:$port"
+    cleanup() { adb reverse --remove "tcp:$port"; }
+    trap cleanup EXIT
+    app=id.my.chromazone.nubmark
+    adb shell am instrument -w -r -e nubmarkBackendUrl "$NUBMARK_TEST_BACKEND_URL" \
+      -e class "$app.data.sync.RoomCloudPhotoBackendTest" \
+      "$app.test/androidx.test.runner.AndroidJUnitRunner"
+  '
+```

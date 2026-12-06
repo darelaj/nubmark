@@ -6,6 +6,7 @@ import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Query
 import androidx.room.Upsert
+import id.my.chromazone.nubmark.domain.cloud.CloudPhotoQueue
 import kotlinx.coroutines.flow.Flow
 
 @Entity(
@@ -68,6 +69,36 @@ internal interface CloudSyncInboxDao {
         """,
     )
     suspend fun pendingPhotos(accountId: String): List<SyncIncoming>
+
+    @Query(
+        """
+        SELECT (
+            SELECT COUNT(*) FROM sync_outbox AS item
+            WHERE item.accountId = :accountId AND item.entity = 'kitPhoto'
+              AND NOT EXISTS (
+                  SELECT 1 FROM sync_inbox AS review
+                  WHERE review.accountId = item.accountId AND review.conflict = 1
+                    AND ((review.entity = item.entity AND review.recordId = item.recordId)
+                      OR (review.entity = 'kit' AND review.recordId = item.parentKitId AND review.keptLocal = 1))
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM sync_push_leases AS lease
+                  WHERE lease.accountId = item.accountId AND lease.entity = item.entity
+                    AND lease.recordId = item.recordId AND lease.blocked = 1
+              )
+        ) AS outgoing, (
+            SELECT COUNT(*) FROM sync_inbox AS item
+            WHERE item.accountId = :accountId AND item.entity = 'kitPhoto' AND item.conflict = 0
+              AND NOT EXISTS (
+                  SELECT 1 FROM kit_photos AS photo
+                  JOIN sync_inbox AS parent ON parent.recordId = photo.kitId
+                  WHERE photo.id = item.recordId AND parent.accountId = item.accountId
+                    AND parent.entity = 'kit' AND parent.keptLocal = 1
+              )
+        ) AS incoming
+        """,
+    )
+    fun observePhotoQueue(accountId: String): Flow<CloudPhotoQueue>
 
     @Upsert
     suspend fun save(change: SyncIncoming)

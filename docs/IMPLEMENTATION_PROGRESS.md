@@ -160,6 +160,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Paginated Android tombstones | Four focused sync-cycle JVM tests passed. The inbox retains partial pull sequences across retry so a kit deletion can protect its children even when their tombstones straddle pages. Conflict review applies only the chosen row during an active pull. |
 
+| Android photo outbox | The worker replays frozen photo writes, waits for the photo receipt before publishing its cover, and uses the change feed to settle deletions with lost replies. Five focused JVM mapping and cycle tests passed. Host SQLite verified upload selection, owner isolation, cover ordering, retained photos and queue counts. Both configured debug APKs built. The replay test using two independent Android Room databases awaits device execution. |
+
 | Android private photo downloads | Three focused JVM integrity tests passed for exact chunked payloads, digest mismatch and the thumbnail byte limit. The app and instrumentation APKs built. Download retries retain their Room metadata until verified files are published, and remote tombstones remove the photo and its files. One Android 15 test against disposable Flask and PostgreSQL passed on the combined photo and Builds candidate. Two authenticated clients verified byte-identical full and thumbnail files, delayed cover linking, the journal attachment, and file removal after a remote tombstone. |
 
 ## Next implementation tasks

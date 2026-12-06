@@ -4,29 +4,40 @@ import android.graphics.Bitmap
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.data.local.KitEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.local.RoomCloudOutbox
 import id.my.chromazone.nubmark.data.local.cloudOutboxCallback
 import id.my.chromazone.nubmark.data.remote.CloudAction
+import id.my.chromazone.nubmark.data.remote.CloudApi
 import id.my.chromazone.nubmark.data.remote.CloudCover
 import id.my.chromazone.nubmark.data.remote.CloudEntity
 import id.my.chromazone.nubmark.data.remote.CloudOperation
+import id.my.chromazone.nubmark.data.remote.CloudPhoto
 import id.my.chromazone.nubmark.data.remote.CloudPushBatch
 import id.my.chromazone.nubmark.data.remote.Credentials
 import id.my.chromazone.nubmark.data.remote.createCloudApi
+import id.my.chromazone.nubmark.data.repository.RoomKitPhotoRepository
 import id.my.chromazone.nubmark.data.storage.PhotoFileLock
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
+import id.my.chromazone.nubmark.domain.cloud.CloudPhotoQueue
+import id.my.chromazone.nubmark.domain.model.KitGrade
+import id.my.chromazone.nubmark.domain.model.KitPhotoType
+import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -36,6 +47,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import retrofit2.Response
 
 @RunWith(AndroidJUnit4::class)
 class RoomCloudPhotoBackendTest {
@@ -71,9 +83,7 @@ class RoomCloudPhotoBackendTest {
             },
         )
         assertTrue(api.push(authorization, CloudPushBatch(listOf(build, entry))).isSuccessful)
-        val bitmap = Bitmap.createBitmap(48, 24, Bitmap.Config.ARGB_8888)
-        val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
-        bitmap.recycle()
+        val jpeg = syntheticJpeg()
         val uploaded = api.uploadPhoto(
             authorization, kit.toString(), photo.toString().toRequestBody(), "WIP".toRequestBody(),
             journal.toString().toRequestBody(),
@@ -122,4 +132,137 @@ class RoomCloudPhotoBackendTest {
         }
         Unit
     }
+
+    @Test
+    fun replaysAPhotoUploadAndSettlesADeletionAfterLostReceipts() = runBlocking {
+        val endpoint = InstrumentationRegistry.getArguments().getString("nubmarkBackendUrl")
+        assumeTrue("Requires the disposable Nubmark loopback backend", !endpoint.isNullOrBlank())
+        val url = requireNotNull(endpoint).toHttpUrl()
+        require(url.scheme == "http" && url.host == "127.0.0.1")
+        val api = createCloudApi(url)
+        val credentials = Credentials("fixture-${UUID.randomUUID()}@example.com", "synthetic photo replay password")
+        val account = requireNotNull(api.register(credentials).body())
+        val authorization = "Bearer ${requireNotNull(api.login(credentials).body()).accessToken}"
+        val otherSession = "Bearer ${requireNotNull(api.login(credentials).body()).accessToken}"
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val isolated = File(context.cacheDir, "photo-replay-${UUID.randomUUID()}")
+        assertTrue(isolated.mkdirs())
+        val db = Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java)
+            .addCallback(cloudOutboxCallback)
+            .build()
+        val readerDb = Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java)
+            .addCallback(cloudOutboxCallback)
+            .build()
+        val readerRoot = File(isolated, "reader")
+        try {
+            assertTrue(readerRoot.mkdirs())
+            val storage = PrivatePhotoStore(isolated, Dispatchers.IO)
+            val lock = PhotoFileLock()
+            val local = RoomKitPhotoRepository(db, storage, lock)
+            val recordCycle = CloudSyncCycle(api, RoomCloudSyncStore(db))
+            val push = RoomCloudPhotoPush(db, storage, lock, api, Dispatchers.IO)
+            val outbox = RoomCloudOutbox(db)
+            outbox.beginCapture(account.id)
+            val kit = UUID.randomUUID()
+            db.kits().insert(
+                KitEntity(kit, "Photo replay fixture", KitGrade.HG, status = KitStatus.BACKLOG, createdAt = 1, updatedAt = 1),
+            )
+            val jpeg = syntheticJpeg()
+            assertTrue(local.importPhoto(kit, KitPhotoType.WIP, null, { jpeg.inputStream() }, 20))
+            val photo = db.kitPhotos().allIds().single()
+            assertEquals(CloudPhotoQueue(1, 0), db.cloudSyncInbox().observePhotoQueue(account.id).first())
+            assertEquals(SyncCycleOutcome.COMPLETE, recordCycle.run(account.id, authorization) { true })
+            assertTrue(outbox.pending(account.id).any { it.entity == "kit" && it.recordId == kit.toString() })
+
+            val withoutReceipt = RoomCloudPhotoPush(
+                db, storage, lock, LoseInitialPhotoReceipt(api), Dispatchers.IO,
+            )
+            assertEquals(SyncCycleOutcome.RETRY, withoutReceipt.run(account.id, authorization, retryOnly = false) { true })
+            assertTrue(db.cloudSyncProgress().lease(account.id, "kitPhoto", photo.toString()) != null)
+            assertEquals(CloudPhotoQueue(1, 0), db.cloudSyncInbox().observePhotoQueue(account.id).first())
+            assertEquals(SyncCycleOutcome.COMPLETE, push.run(account.id, authorization, retryOnly = true) { true })
+            assertNull(db.cloudSyncProgress().lease(account.id, "kitPhoto", photo.toString()))
+            assertEquals(CloudPhotoQueue(0, 0), db.cloudSyncInbox().observePhotoQueue(account.id).first())
+
+            assertEquals(SyncCycleOutcome.COMPLETE, recordCycle.run(account.id, authorization) { true })
+            val reader = createCloudApi(url)
+            RoomCloudOutbox(readerDb).beginCapture(account.id)
+            val readerCycle = CloudSyncCycle(reader, RoomCloudSyncStore(readerDb))
+            val readerMedia = RoomCloudPhotoPull(
+                readerDb, PrivatePhotoStore(readerRoot, Dispatchers.IO), PhotoFileLock(),
+                CloudPhotoDownloader(reader, readerRoot, Dispatchers.IO),
+            )
+            assertEquals(SyncCycleOutcome.COMPLETE, readerCycle.run(account.id, otherSession) { true })
+            assertNull(readerDb.kits().findById(kit)?.coverPhotoId)
+            assertEquals(CloudPhotoQueue(0, 1), readerDb.cloudSyncInbox().observePhotoQueue(account.id).first())
+            assertEquals(SyncCycleOutcome.COMPLETE, readerMedia.run(account.id, otherSession) { true })
+            assertEquals(photo, readerDb.kits().findById(kit)?.coverPhotoId)
+            assertEquals(CloudPhotoQueue(0, 0), readerDb.cloudSyncInbox().observePhotoQueue(account.id).first())
+            val downloaded = File(readerRoot, kitPhotoPath(photo, false))
+            assertTrue(downloaded.isFile)
+            assertEquals(SyncCycleOutcome.COMPLETE, readerCycle.run(account.id, otherSession) { false })
+            assertTrue(downloaded.isFile)
+            assertTrue(local.remove(kit, photo, 30))
+            assertEquals(CloudPhotoQueue(1, 0), db.cloudSyncInbox().observePhotoQueue(account.id).first())
+            assertEquals(SyncCycleOutcome.COMPLETE, recordCycle.run(account.id, authorization) { true })
+            val withoutDeleteReceipt = RoomCloudPhotoPush(
+                db, storage, lock, LosePhotoDeleteReceipt(api), Dispatchers.IO,
+            )
+            assertEquals(SyncCycleOutcome.RETRY, withoutDeleteReceipt.run(account.id, authorization, retryOnly = false) { true })
+            assertEquals(CloudPhotoQueue(1, 0), db.cloudSyncInbox().observePhotoQueue(account.id).first())
+            assertEquals(SyncCycleOutcome.COMPLETE, push.run(account.id, authorization, retryOnly = true) { true })
+            assertEquals(SyncCycleOutcome.COMPLETE, recordCycle.run(account.id, authorization) { true })
+            assertEquals(CloudPhotoQueue(0, 0), db.cloudSyncInbox().observePhotoQueue(account.id).first())
+            assertNull(db.cloudSyncProgress().lease(account.id, "kitPhoto", photo.toString()))
+            assertTrue(db.cloudSyncProgress().remoteRevision(account.id, "kitPhoto", photo.toString())?.deleted == true)
+            assertEquals(SyncCycleOutcome.COMPLETE, readerCycle.run(account.id, otherSession) { true })
+            assertEquals(SyncCycleOutcome.COMPLETE, readerMedia.run(account.id, otherSession) { true })
+            assertNull(readerDb.kitPhotos().findById(photo))
+            assertNull(readerDb.kits().findById(kit)?.coverPhotoId)
+            assertFalse(downloaded.exists())
+        } finally {
+            readerDb.close()
+            db.close()
+            isolated.deleteRecursively()
+        }
+        Unit
+    }
+
+    private class LoseInitialPhotoReceipt(private val api: CloudApi) : CloudApi by api {
+        override suspend fun uploadPhoto(
+            authorization: String,
+            kitId: String,
+            photoId: RequestBody,
+            type: RequestBody,
+            entryId: RequestBody?,
+            image: MultipartBody.Part,
+        ): Response<CloudPhoto> {
+            assertEquals(201, api.uploadPhoto(authorization, kitId, photoId, type, entryId, image).code())
+            throw IOException("Synthetic loss of the successful upload response.")
+        }
+    }
+
+    private class LosePhotoDeleteReceipt(private val api: CloudApi) : CloudApi by api {
+        override suspend fun deletePhoto(
+            authorization: String,
+            kitId: String,
+            photoId: String,
+            etag: String,
+        ): Response<Unit> {
+            assertEquals(204, api.deletePhoto(authorization, kitId, photoId, etag).code())
+            throw IOException("Synthetic loss of the successful deletion response.")
+        }
+    }
+
+    private fun syntheticJpeg(): ByteArray {
+        val bitmap = Bitmap.createBitmap(48, 24, Bitmap.Config.ARGB_8888)
+        return try {
+            ByteArrayOutputStream().also {
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it))
+            }.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
 }

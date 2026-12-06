@@ -78,6 +78,8 @@ internal class PrivatePhotoStore(filesDir: File, private val dispatcher: Corouti
         }
     }
 
+    fun imageFile(id: UUID): File = File(File(root, id.toString()), "image.jpg")
+
     suspend fun hasFiles(id: UUID): Boolean = withContext(dispatcher) {
         val directory = File(root, id.toString())
         File(directory, "image.jpg").isFile && File(directory, "thumbnail.jpg").isFile
