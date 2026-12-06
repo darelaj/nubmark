@@ -65,4 +65,44 @@ class RoomCloudOutboxTest {
             db.close()
         }
     }
+
+    @Test
+    fun frozenPushAndCursorSurviveRetriesAndKeepSubsequentEdits() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java)
+            .addCallback(cloudOutboxCallback)
+            .build()
+        try {
+            val outbox = RoomCloudOutbox(db)
+            val progress = RoomCloudSyncProgress(db)
+            val id = UUID.fromString("00000000-0000-0000-0000-000000000007")
+            val kit = KitEntity(
+                id = id, name = "Initial", grade = KitGrade.HG, status = KitStatus.BACKLOG,
+                createdAt = 1L, updatedAt = 1L,
+            )
+            db.kits().insert(kit)
+            outbox.beginCapture("selected")
+            val first = outbox.pending("selected").single()
+            val lease = requireNotNull(progress.freeze(first, "original", """{"value":"Initial"}"""))
+            db.kits().update(kit.copy(name = "A newer edit"))
+            val newest = outbox.pending("selected").single()
+            assertEquals(lease, progress.freeze(newest, "proposed", """{"value":"A newer edit"}"""))
+            assertTrue(progress.acceptReceipt(lease, 1))
+            assertFalse(progress.acceptReceipt(lease, 1))
+            assertEquals(newest, outbox.pending("selected").single())
+            assertEquals(1L, progress.remoteRevision("selected", "kit", id.toString())?.revision)
+            assertEquals(null, progress.remoteRevision("other", "kit", id.toString()))
+
+            assertFalse(progress.applyPage("other", null, "bad") { error("wrong owner") })
+            assertTrue(progress.applyPage("selected", null, "next") {
+                db.kits().update(kit.copy(name = "Pulled"))
+            })
+            assertFalse(progress.applyPage("selected", null, "outdated") { error("stale cursor") })
+            assertEquals("next", progress.cursor("selected"))
+            assertEquals("Pulled", db.kits().findById(id)?.name)
+            assertEquals(newest, outbox.pending("selected").single())
+        } finally {
+            db.close()
+        }
+    }
 }

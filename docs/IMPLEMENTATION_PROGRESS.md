@@ -144,11 +144,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android transactional outbox | Room v6 adds account-scoped capture and durable change intents for all six syncable tables. A JVM test passed and host SQLite executed the Kotlin-generated migration and triggers against a Room v5 fixture. It verified schema parity, guest isolation, account scoping, generation order, rollback, cascade and pull suppression. The new Room migration and DAO instrumentation tests compiled and still need a device. No worker or upload is armed by this checkpoint. |
 
+| Android sync receipts and cursors | The Room v7 instrumentation APK compiled. Host SQLite ran the generated 6 → 7 migration, preserved queued changes, and verified frozen payloads, stale acknowledgment protection, owner isolation and cursor rollback. The Android lease and cursor tests compiled and still need a device. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue with durable push operation receipts and WorkManager sync. Define collection and sync operation payloads before any Android cloud client.
+3. Map persisted records to the sync contract, then wire WorkManager push and pull. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

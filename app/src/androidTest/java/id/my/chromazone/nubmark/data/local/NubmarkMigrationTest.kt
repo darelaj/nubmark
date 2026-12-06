@@ -165,4 +165,24 @@ class NubmarkMigrationTest {
             }
         }
     }
+
+    @Test
+    fun versionSevenPreservesQueuedEditsAndAddsReceiptStorage() {
+        val name = "migration-6-7"
+        helper.createDatabase(name, 6).use { database ->
+            database.execSQL(
+                "INSERT INTO sync_outbox VALUES ('fixture', 'kit', 'synthetic', NULL, 0, 3)",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 7, true).use { database ->
+            database.query("SELECT generation FROM sync_outbox").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(3, cursor.getInt(0))
+            }
+            database.query("SELECT COUNT(*) FROM sync_push_leases").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(0, cursor.getInt(0))
+            }
+        }
+    }
 }
