@@ -17,6 +17,7 @@ import id.my.chromazone.nubmark.data.remote.CloudStage
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitPhotoType
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -122,6 +123,118 @@ class RoomCloudPullTest {
             assertTrue(outbox.pending(OWNER).isEmpty())
             assertNull(db.cloudSyncInbox().find(OWNER, "kit", OTHER))
             assertTrue(progress.remoteRevision(OWNER, "kit", OTHER)?.deleted == true)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun conflictChoiceChecksTheLatestLocalGenerationAndAccountBeforeAcceptingCloud() = runBlocking {
+        val db = database()
+        try {
+            val outbox = RoomCloudOutbox(db)
+            val pull = RoomCloudPull(db)
+            val conflicts = RoomCloudConflicts(db)
+            outbox.beginCapture(OWNER)
+            val initial = CloudChange.Kit(CloudEntity.KIT, cloudKit(LOCAL, "Original"))
+            assertTrue(pull.storePage(OWNER, null, CloudChangePage(listOf(initial), "first", false)))
+            pull.applyPending(OWNER)
+            val kit = requireNotNull(db.kits().findById(LOCAL.recordId()))
+            db.kits().update(kit.copy(name = "First local edit"))
+            val edited = initial.copy(record = initial.record.copy(revision = 2, name = "Cloud edit"))
+            assertTrue(pull.storePage(OWNER, "first", CloudChangePage(listOf(edited), "second", false)))
+            pull.applyPending(OWNER)
+            val stale = conflicts.observe(OWNER).first().single()
+            db.kits().update(kit.copy(name = "Latest local edit"))
+
+            assertEquals(
+                CloudConflictResult.UPDATED,
+                conflicts.resolve(OWNER, stale, CloudConflictChoice.USE_CLOUD),
+            )
+            val current = conflicts.observe(OWNER).first().single()
+            assertEquals(
+                CloudConflictResult.UPDATED,
+                conflicts.resolve("another-owner", current, CloudConflictChoice.USE_CLOUD),
+            )
+            assertEquals("Latest local edit", db.kits().findById(kit.id)?.name)
+            assertEquals(
+                CloudConflictResult.RESOLVED,
+                conflicts.resolve(OWNER, current, CloudConflictChoice.USE_CLOUD),
+            )
+            assertEquals("Cloud edit", db.kits().findById(kit.id)?.name)
+            assertTrue(outbox.pending(OWNER).isEmpty())
+            assertTrue(conflicts.observe(OWNER).first().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun keepDeviceRebasesPendingEditAgainstTheReviewedCloudRevision() = runBlocking {
+        val db = database()
+        try {
+            val outbox = RoomCloudOutbox(db)
+            val pull = RoomCloudPull(db)
+            val progress = RoomCloudSyncProgress(db)
+            val conflicts = RoomCloudConflicts(db)
+            db.kits().insert(KitEntity(LOCAL.recordId(), "Device", KitGrade.HG, status = KitStatus.BACKLOG, createdAt = 1, updatedAt = 1))
+            outbox.beginCapture(OWNER)
+            val pending = outbox.pending(OWNER).single()
+            val lease = requireNotNull(progress.freeze(pending, "previous-operation", "{}"))
+            progress.block(lease)
+            val edited = CloudChange.Kit(CloudEntity.KIT, cloudKit(LOCAL, "Cloud").copy(revision = 3))
+            assertTrue(pull.storePage(OWNER, null, CloudChangePage(listOf(edited), "first", false)))
+            pull.applyPending(OWNER)
+
+            assertEquals(
+                CloudConflictResult.RESOLVED,
+                conflicts.resolve(OWNER, conflicts.observe(OWNER).first().single(), CloudConflictChoice.KEEP_DEVICE),
+            )
+            assertEquals("Device", db.kits().findById(LOCAL.recordId())?.name)
+            assertEquals(3L, progress.remoteRevision(OWNER, "kit", LOCAL)?.revision)
+            assertNull(db.cloudSyncProgress().lease(OWNER, "kit", LOCAL))
+            assertEquals(pending, db.cloudOutbox().nextForPush(OWNER, retryOnly = false))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun keepingDeletedKitPreservesItsChildrenAndBlocksTheirPush() = runBlocking {
+        val db = database()
+        try {
+            val outbox = RoomCloudOutbox(db)
+            val pull = RoomCloudPull(db)
+            val conflicts = RoomCloudConflicts(db)
+            outbox.beginCapture(OWNER)
+            val stage = CloudChange.Stage(
+                CloudEntity.STAGE, CloudStage(CHILD, 1, NOW, NOW, OTHER, "ARMOR", 0, "TODO"),
+            )
+            val initial = listOf(CloudChange.Kit(CloudEntity.KIT, cloudKit(OTHER, "Remote kit")), stage)
+            assertTrue(pull.storePage(OWNER, null, CloudChangePage(initial, "first", false)))
+            pull.applyPending(OWNER)
+            val saved = requireNotNull(db.buildStages().find(OTHER.recordId(), CHILD.recordId()))
+            db.buildStages().update(saved.copy(name = "Device stage"))
+            val deletions = listOf(
+                CloudChange.Tombstone(CloudEntity.STAGE, CHILD, 2, NOW),
+                CloudChange.Tombstone(CloudEntity.KIT, OTHER, 2, NOW),
+            )
+            assertTrue(pull.storePage(OWNER, "first", CloudChangePage(deletions, "second", false)))
+            pull.applyPending(OWNER)
+            val selected = conflicts.observe(OWNER).first().single()
+            assertTrue(selected.deletedInCloud)
+            assertEquals(
+                CloudConflictResult.HAS_CHILD_EDITS,
+                conflicts.resolve(OWNER, selected, CloudConflictChoice.USE_CLOUD),
+            )
+            assertEquals(
+                CloudConflictResult.RESOLVED,
+                conflicts.resolve(OWNER, selected, CloudConflictChoice.KEEP_DEVICE),
+            )
+            pull.applyPending(OWNER)
+            assertEquals("Device stage", db.buildStages().find(OTHER.recordId(), CHILD.recordId())?.name)
+            assertTrue(conflicts.observe(OWNER).first().isEmpty())
+            assertNull(db.cloudOutbox().nextForPush(OWNER, retryOnly = false))
         } finally {
             db.close()
         }

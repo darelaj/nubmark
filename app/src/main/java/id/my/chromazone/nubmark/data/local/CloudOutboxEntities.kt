@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "sync_capture")
 internal data class SyncCaptureEntity(
@@ -42,6 +43,9 @@ internal interface CloudOutboxDao {
     )
     suspend fun pending(accountId: String): List<SyncOutboxEntity>
 
+    @Query("SELECT * FROM sync_outbox WHERE accountId = :accountId")
+    fun observePending(accountId: String): Flow<List<SyncOutboxEntity>>
+
     @Query(
         """
         SELECT * FROM sync_outbox WHERE accountId = :accountId AND entity = :entity
@@ -62,6 +66,11 @@ internal interface CloudOutboxDao {
         WHERE item.accountId = :accountId AND item.entity != 'kitPhoto'
           AND (lease.blocked IS NULL OR lease.blocked = 0)
           AND (incoming.conflict IS NULL OR incoming.conflict = 0)
+          AND NOT EXISTS (
+              SELECT 1 FROM sync_inbox AS parent
+              WHERE parent.accountId = item.accountId AND parent.entity = 'kit'
+                AND parent.recordId = item.parentKitId AND parent.conflict = 1
+          )
           AND (:retryOnly = 0 OR lease.operationId IS NOT NULL)
         ORDER BY CASE WHEN item.entity = 'kit' THEN 0 ELSE 1 END, item.recordId
         LIMIT 1

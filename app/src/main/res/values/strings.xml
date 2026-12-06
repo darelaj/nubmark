@@ -289,4 +289,20 @@
     <string name="cloud_rate_limited">Too many attempts. Try again in a minute.</string>
     <string name="cloud_connection_failed">Nubmark could not reach the cloud service.</string>
     <string name="cloud_storage_failed">Nubmark could not access secure account storage on this device.</string>
+    <string name="cloud_conflicts_title">Changes to review</string>
+    <string name="cloud_conflict_expense">Expense</string>
+    <string name="cloud_conflict_record">%1$s · %2$s</string>
+    <string name="cloud_conflict_edit">This item changed on your device and in the cloud.</string>
+    <string name="cloud_conflict_deleted">This item was deleted in the cloud.</string>
+    <string name="cloud_conflict_rejected">Cloud sync could not save this change.</string>
+    <string name="cloud_conflict_review_edit">Use cloud will replace the edit on this device. Keep on device will preserve your edit.</string>
+    <string name="cloud_conflict_review_deleted">Use cloud will apply the deletion on this device. Keep on device will keep this copy here only.</string>
+    <string name="cloud_conflict_review_rejected">Your edit is still on this device. You can revise it before retrying sync.</string>
+    <string name="cloud_conflict_use_cloud">Use cloud</string>
+    <string name="cloud_conflict_keep_device">Keep on device</string>
+    <string name="cloud_conflict_retry_edit">Retry updated edit</string>
+    <string name="cloud_conflict_resolved">Your choice was saved.</string>
+    <string name="cloud_conflict_changed">This item changed again. Review the latest version.</string>
+    <string name="cloud_conflict_children">This kit has unsynced changes. Keep it on this device to preserve those changes.</string>
+    <string name="cloud_conflict_incompatible">This choice is unavailable for the current item. Your local data is still here.</string>
 </resources>

@@ -283,4 +283,20 @@
     <string name="cloud_rate_limited">Terlalu banyak percobaan. Coba lagi dalam satu menit.</string>
     <string name="cloud_connection_failed">Nubmark tidak dapat terhubung ke layanan cloud.</string>
     <string name="cloud_storage_failed">Nubmark tidak dapat mengakses tempat penyimpanan akun yang aman di perangkat ini.</string>
+    <string name="cloud_conflicts_title">Perubahan yang perlu ditinjau</string>
+    <string name="cloud_conflict_expense">Pengeluaran</string>
+    <string name="cloud_conflict_record">%1$s · %2$s</string>
+    <string name="cloud_conflict_edit">Item ini berubah di perangkat dan di cloud.</string>
+    <string name="cloud_conflict_deleted">Item ini dihapus di cloud.</string>
+    <string name="cloud_conflict_rejected">Sinkronisasi gagal menyimpan perubahan ini.</string>
+    <string name="cloud_conflict_review_edit">Pakai versi cloud akan mengganti perubahan di perangkat ini. Simpan di perangkat akan mempertahankan perubahan Anda.</string>
+    <string name="cloud_conflict_review_deleted">Pakai versi cloud akan menerapkan penghapusan di perangkat ini. Simpan di perangkat akan mempertahankan salinan hanya di sini.</string>
+    <string name="cloud_conflict_review_rejected">Perubahan masih ada di perangkat ini. Anda dapat mengeditnya lagi sebelum mencoba sinkronisasi ulang.</string>
+    <string name="cloud_conflict_use_cloud">Pakai versi cloud</string>
+    <string name="cloud_conflict_keep_device">Simpan di perangkat</string>
+    <string name="cloud_conflict_retry_edit">Coba sinkronkan ulang</string>
+    <string name="cloud_conflict_resolved">Pilihan Anda tersimpan.</string>
+    <string name="cloud_conflict_changed">Item ini berubah lagi. Tinjau versi terbaru.</string>
+    <string name="cloud_conflict_children">Kit ini memiliki perubahan yang belum disinkronkan. Simpan kit di perangkat untuk mempertahankan perubahan tersebut.</string>
+    <string name="cloud_conflict_incompatible">Pilihan ini tidak tersedia untuk item ini. Data lokal Anda masih tersimpan.</string>
 </resources>

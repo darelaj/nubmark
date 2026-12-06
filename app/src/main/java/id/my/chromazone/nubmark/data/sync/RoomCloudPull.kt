@@ -31,7 +31,10 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
             val applied = progress.remoteRevision(accountId, entity, recordId)
             val deferred = inbox.find(accountId, entity, recordId)
             if (revision > (applied?.revision ?: 0) && revision > (deferred?.revision ?: 0)) {
-                inbox.save(SyncIncoming(accountId, entity, recordId, revision, change.wireBody()))
+                val keptLocal = deferred?.keptLocal == true
+                inbox.save(
+                    SyncIncoming(accountId, entity, recordId, revision, change.wireBody(), keptLocal, keptLocal),
+                )
             }
         }
     }
@@ -46,6 +49,8 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
                     continue
                 }
                 val change = cloudJson.decodeFromString<CloudChange>(entry.body)
+                val parentId = inbox.parentKit(entry.entity, entry.recordId)
+                if (parentId != null && inbox.find(accountId, "kit", parentId)?.conflict == true) continue
                 val local = outbox.find(accountId, entry.entity, entry.recordId)
                 if (local?.deleted == true && change is CloudChange.Tombstone) {
                     progress.settleKnownDeletion(local, entry.revision)

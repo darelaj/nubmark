@@ -154,11 +154,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android WorkManager scheduling | Ten focused account and sync-cycle JVM tests passed and the debug instrumentation APK built. A configured debug build schedules immediate and periodic work once the user consents. Workers check the same account before accessing the API. Pause and sign-out cancel that account’s work. Runtime WorkManager behavior awaits an Android device, and photo transfers and conflict controls remain pending. |
 
+| Android sync conflict review | Profile exposes English and Indonesian conflict choices. Room v10 preserves existing unresolved rows, rejects stale selections and protects local children when reviewing a remote kit deletion. Ten focused JVM tests passed. The debug app and test APKs built, and host SQLite validated the generated migration and held-child queries. The Android 15 emulator installed both APKs. Its first instrumentation process timed out during startup, before any assertions ran. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Finish user-facing conflict resolution and retryable private photo transfer. Define collection and sync operation payloads before any Android cloud client.
+3. Finish private photo transfer, photo-specific conflict behavior and sync status. Run the focused cloud device checks with a disposable backend.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

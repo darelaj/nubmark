@@ -18,6 +18,26 @@ class NubmarkMigrationTest {
     )
 
     @Test
+    fun migration9To10PreservesUnreviewedConflicts() {
+        val name = "migration-9-10"
+        helper.createDatabase(name, 9).use { database ->
+            database.execSQL(
+                """INSERT INTO sync_inbox (accountId, entity, recordId, revision, body, conflict)
+                    VALUES ('fixture', 'kit', 'record', 4, '{}', 1)""",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 10, true).use { database ->
+            database.query("SELECT body, revision, conflict, keptLocal FROM sync_inbox").use { cursor ->
+                check(cursor.moveToFirst())
+                assertEquals("{}", cursor.getString(0))
+                assertEquals(4, cursor.getInt(1))
+                assertEquals(1, cursor.getInt(2))
+                assertEquals(0, cursor.getInt(3))
+            }
+        }
+    }
+
+    @Test
     fun versionTwoAddsEmptyStagesAndPreservesTheOwnedKitAndItsExpense() {
         val name = "migration-1-2"
         val kitId = "00000000-0000-0000-0000-000000000001"
