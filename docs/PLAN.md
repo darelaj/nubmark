@@ -510,8 +510,7 @@ operations. A contract test rejects malformed UUIDs, invalid revisions, fraction
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
 The database foundation has a PostgreSQL account migration and hosted CI.
-Draft authentication operations live in OpenAPI components until their routes are
-implemented. Collection and sync operations still need contracts. Android remains local-only.
+OpenAPI describes the implemented authentication paths. Collection and sync operations still need contracts. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
@@ -523,10 +522,10 @@ host HTTP health returned 200, and the runtime user was confirmed non-root with
 pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 #### Phase 7 — Auth and cloud data APIs
-- [~] Implement register/login/refresh/logout/me and secure password/token handling. PostgreSQL now persists revocable sessions with hashed credentials, a 15-minute access lifetime and a rolling 30-day refresh lifetime. Concurrent refresh consumes a credential only once. HTTP endpoints, password verification and rate limiting remain pending.
+- [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Refresh reuse detection and expired session cleanup remain open before public cloud access.
 - [ ] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense.
 - [ ] Implement photo upload/retrieve/delete with validation and private storage.
-- [ ] Add consistent validation, pagination, idempotency, rate limiting, structured errors.
+- [~] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
 - [ ] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
 
 **Exit:** Authenticated API can safely persist an account's full collection without cross-user leaks.
@@ -616,4 +615,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable steps:** run the supported-device Local MVP checks and implement the draft authentication operations on disposable PostgreSQL.
+**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with session reuse handling and owner-scoped collection records.

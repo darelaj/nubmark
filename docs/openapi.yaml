@@ -3,9 +3,19 @@ info:
   title: Nubmark API
   version: 0.1.0
   description: >-
-    Flask foundation for the optional cloud service. Liveness and database readiness are implemented.
-    Components also define draft Cloud Beta records and authentication operations.
+    Flask foundation for the optional cloud service. Liveness, database readiness and account authentication are implemented.
+    Components also define draft Cloud Beta records for future operations.
 paths:
+  /api/v1/auth/register:
+    $ref: '#/components/pathItems/AuthRegister'
+  /api/v1/auth/login:
+    $ref: '#/components/pathItems/AuthLogin'
+  /api/v1/auth/refresh:
+    $ref: '#/components/pathItems/AuthRefresh'
+  /api/v1/auth/logout:
+    $ref: '#/components/pathItems/AuthLogout'
+  /api/v1/auth/me:
+    $ref: '#/components/pathItems/AuthMe'
   /api/v1/health:
     get:
       operationId: getHealth
@@ -54,96 +64,110 @@ paths:
           $ref: '#/components/responses/Error'
 components:
   securitySchemes:
-    DraftAccessToken:
+    AuthAccessToken:
       type: http
       scheme: bearer
       description: Short-lived opaque access token. Send it in the Authorization header over HTTPS.
   pathItems:
-    DraftRegister:
+    AuthRegister:
       post:
         operationId: register
         description: >
           Create an account. Trim surrounding email whitespace and lowercase the address.
-          Preserve the password exactly. Rate-limit attempts and use generic errors.
+          Preserve the password exactly. An existing address returns a generic 409.
         requestBody:
-          $ref: '#/components/requestBodies/DraftRegistration'
+          $ref: '#/components/requestBodies/AuthRegistration'
         responses:
           '201':
-            $ref: '#/components/responses/DraftAccount'
+            $ref: '#/components/responses/AuthAccount'
+          '409':
+            $ref: '#/components/responses/Error'
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
           default:
             $ref: '#/components/responses/Error'
-    DraftLogin:
+    AuthLogin:
       post:
         operationId: login
         description: >
           Issue a new session. Unknown accounts and incorrect passwords return the same 401.
-          Rate-limit attempts.
+          POST authentication operations share a rate limit per source address.
         requestBody:
-          $ref: '#/components/requestBodies/DraftLogin'
+          $ref: '#/components/requestBodies/AuthLogin'
         responses:
           '200':
-            $ref: '#/components/responses/DraftTokenPair'
+            $ref: '#/components/responses/AuthTokenPair'
+          '401':
+            $ref: '#/components/responses/Error'
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
           default:
             $ref: '#/components/responses/Error'
-    DraftRefresh:
+    AuthRefresh:
       post:
         operationId: refresh
         description: >
           Rotate the refresh credential atomically and issue a new pair.
           An expired, revoked, or already consumed refresh credential returns 401.
-          Rate-limit attempts.
+          POST authentication operations share a rate limit per source address.
         requestBody:
-          $ref: '#/components/requestBodies/DraftRefreshCredential'
+          $ref: '#/components/requestBodies/AuthRefreshCredential'
         responses:
           '200':
-            $ref: '#/components/responses/DraftTokenPair'
+            $ref: '#/components/responses/AuthTokenPair'
+          '401':
+            $ref: '#/components/responses/Error'
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
           default:
             $ref: '#/components/responses/Error'
-    DraftLogout:
+    AuthLogout:
       post:
         operationId: logout
         description: >
           Revoke the session and invalidate its access and refresh credentials.
           A syntactically valid credential without a live session receives the same response.
-          Rate-limit attempts.
+          POST authentication operations share a rate limit per source address.
         requestBody:
-          $ref: '#/components/requestBodies/DraftRefreshCredential'
+          $ref: '#/components/requestBodies/AuthRefreshCredential'
         responses:
           '204':
             description: No response body.
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
           default:
             $ref: '#/components/responses/Error'
-    DraftMe:
+    AuthMe:
       get:
         operationId: getCurrentAccount
         security:
-          - DraftAccessToken: []
+          - AuthAccessToken: []
         responses:
           '200':
-            $ref: '#/components/responses/DraftAccount'
+            $ref: '#/components/responses/AuthAccount'
           '401':
             $ref: '#/components/responses/Error'
           default:
             $ref: '#/components/responses/Error'
   requestBodies:
-    DraftRegistration:
+    AuthRegistration:
       required: true
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DraftRegistration'
-    DraftLogin:
+            $ref: '#/components/schemas/AuthRegistration'
+    AuthLogin:
       required: true
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DraftLogin'
-    DraftRefreshCredential:
+            $ref: '#/components/schemas/AuthLogin'
+    AuthRefreshCredential:
       required: true
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DraftRefreshCredential'
+            $ref: '#/components/schemas/AuthRefreshCredential'
   headers:
     RequestId:
       description: Server-generated identifier for this request.
@@ -151,7 +175,18 @@ components:
         type: string
         format: uuid
   responses:
-    DraftAccount:
+    AuthRateLimit:
+      description: Authentication request limit exceeded for this source address.
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    AuthAccount:
       description: Current account identity.
       headers:
         Cache-Control:
@@ -161,8 +196,8 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DraftAccount'
-    DraftTokenPair:
+            $ref: '#/components/schemas/AuthAccount'
+    AuthTokenPair:
       description: New access and refresh credentials for this session.
       headers:
         Cache-Control:
@@ -172,7 +207,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/DraftTokenPair'
+            $ref: '#/components/schemas/AuthTokenPair'
     Error:
       description: HTTP error with a safe message and request identifier.
       headers:
@@ -197,51 +232,51 @@ components:
         requestId:
           type: string
           format: uuid
-    DraftEmail:
+    AuthEmail:
       type: string
       format: email
       minLength: 3
       maxLength: 254
       description: Validate email syntax after trimming surrounding whitespace.
-    DraftPassword:
+    AuthPassword:
       type: string
       minLength: 1
       maxLength: 128
       writeOnly: true
-    DraftRegistration:
+    AuthRegistration:
       type: object
       required: [email, password]
       additionalProperties: false
       properties:
         email:
-          $ref: '#/components/schemas/DraftEmail'
+          $ref: '#/components/schemas/AuthEmail'
         password:
-          $ref: '#/components/schemas/DraftPassword'
+          $ref: '#/components/schemas/AuthPassword'
           minLength: 15
-    DraftLogin:
+    AuthLogin:
       type: object
       required: [email, password]
       additionalProperties: false
       properties:
         email:
-          $ref: '#/components/schemas/DraftEmail'
+          $ref: '#/components/schemas/AuthEmail'
         password:
-          $ref: '#/components/schemas/DraftPassword'
-    DraftToken:
+          $ref: '#/components/schemas/AuthPassword'
+    AuthToken:
       type: string
       minLength: 43
       maxLength: 43
       pattern: '^[A-Za-z0-9_-]{43}$'
       description: Opaque URL-safe token. Keep credentials out of logs.
-    DraftRefreshCredential:
+    AuthRefreshCredential:
       type: object
       required: [refreshToken]
       additionalProperties: false
       properties:
         refreshToken:
-          $ref: '#/components/schemas/DraftToken'
+          $ref: '#/components/schemas/AuthToken'
           writeOnly: true
-    DraftAccount:
+    AuthAccount:
       type: object
       required: [id, email, createdAt]
       additionalProperties: false
@@ -251,24 +286,24 @@ components:
           format: uuid
           description: Stable server-generated account ID.
         email:
-          $ref: '#/components/schemas/DraftEmail'
+          $ref: '#/components/schemas/AuthEmail'
         createdAt:
           $ref: '#/components/schemas/UtcTimestamp'
-    DraftTokenPair:
+    AuthTokenPair:
       type: object
       required: [tokenType, accessToken, expiresIn, refreshToken]
       additionalProperties: false
       properties:
         tokenType: {const: Bearer}
         accessToken:
-          $ref: '#/components/schemas/DraftToken'
+          $ref: '#/components/schemas/AuthToken'
         expiresIn:
           type: integer
           minimum: 1
           maximum: 900
           description: Access token lifetime in seconds.
         refreshToken:
-          $ref: '#/components/schemas/DraftToken'
+          $ref: '#/components/schemas/AuthToken'
     RecordId:
       type: string
       format: uuid

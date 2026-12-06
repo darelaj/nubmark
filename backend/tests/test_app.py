@@ -112,3 +112,17 @@ def test_body_size_limit_returns_json(app):
     assert response.status_code == 413
     assert response.json["code"] == "REQUEST_ENTITY_TOO_LARGE"
     assert response.json["requestId"] == response.headers["X-Request-ID"]
+
+
+def test_auth_fails_safely_without_a_database(app):
+    unavailable = create_app(
+        {
+            "DATABASE_URL": "postgresql://qa@/nubmark_test_missing?host=/nonexistent-nubmark-socket"
+        }
+    )
+    for target in (app, unavailable):
+        response = target.test_client().post("/api/v1/auth/login", json={})
+        assert response.status_code == 503
+        assert response.json["code"] == "SERVICE_UNAVAILABLE"
+        assert response.headers["Cache-Control"] == "no-store"
+        assert "nubmark_test_missing" not in response.text

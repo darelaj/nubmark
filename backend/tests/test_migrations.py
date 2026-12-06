@@ -17,7 +17,7 @@ from app.auth.sessions import (
     revoke_session,
     rotate_session,
 )
-from app.models import AuthSession, User, db
+from app.models import AuthAttempt, AuthSession, User, db
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -107,7 +107,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0002_auth_sessions"
+            == "0003_auth_attempts"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -199,3 +199,92 @@ def test_concurrent_refresh_only_rotates_once(migrated_postgres):
     with app.app_context(), db.session.begin():
         assert authenticated_user_id(winners[0].access_token) == account_id
         assert authenticated_user_id(pair.access_token) is None
+
+
+def test_auth_http_lifecycle(migrated_postgres):
+    app = migrated_postgres
+    client = app.test_client()
+    password = "  " + ("synthetic" * 2) + "漢 "
+    credentials = {"email": " Fixture@EXAMPLE.COM ", "password": password}
+
+    def post(route, body):
+        response = client.post(f"/api/v1/auth/{route}", json=body)
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.headers["X-Request-ID"]
+        return response
+
+    def account(access_token):
+        return client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {access_token}"}
+        )
+
+    response = post("register", credentials)
+    assert response.status_code == 201
+    identity = response.json
+    assert set(identity) == {"id", "email", "createdAt"}
+    assert identity["email"] == "fixture@example.com"
+    assert identity["createdAt"].endswith("Z")
+    assert post("register", credentials).status_code == 409
+    with app.app_context():
+        user = db.session.get(User, UUID(identity["id"]))
+        assert user.password_hash.startswith("$argon2id$")
+        assert password not in user.password_hash
+
+    wrong = post("login", {**credentials, "password": password.strip()})
+    missing = post("login", {**credentials, "email": "missing@example.com"})
+    assert wrong.status_code == missing.status_code == 401
+    assert wrong.json["code"] == missing.json["code"] == "UNAUTHORIZED"
+    assert wrong.json["message"] == missing.json["message"]
+    assert wrong.headers["WWW-Authenticate"] == "Bearer"
+
+    session = post("login", credentials)
+    assert session.status_code == 200
+    tokens = session.json
+    assert tokens["tokenType"] == "Bearer"
+    assert tokens["expiresIn"] == 900
+    current = account(tokens["accessToken"])
+    assert current.json == identity
+    assert current.headers["Cache-Control"] == "no-store"
+    assert account(tokens["refreshToken"]).status_code == 401
+
+    payload = {"refreshToken": tokens["refreshToken"]}
+    rotation = post("refresh", payload)
+    assert rotation.status_code == 200
+    renewed = rotation.json
+    assert renewed["refreshToken"] != tokens["refreshToken"]
+    assert post("refresh", payload).status_code == 401
+    assert account(tokens["accessToken"]).status_code == 401
+    assert account(renewed["accessToken"]).status_code == 200
+
+    logout = post("logout", {"refreshToken": renewed["refreshToken"]})
+    assert logout.status_code == 204 and not logout.data
+    assert account(renewed["accessToken"]).status_code == 401
+
+
+def test_auth_input_and_request_limits(migrated_postgres):
+    app = migrated_postgres
+    first = app.test_client()
+    other = app.test_client()
+    endpoint = "/api/v1/auth/register"
+    for invalid in [
+        {"email": "foo", "password": "x" * 15},
+        {"email": "fixture@example.com", "password": "x" * 14},
+        {"email": "fixture@example.com", "password": "x" * 15, "userId": "x"},
+    ]:
+        assert first.post(endpoint, json=invalid).status_code == 422
+    assert first.post(endpoint, json={"body": "x" * 5000}).status_code == 413
+    for _ in range(8):
+        assert first.post(endpoint, json={}).status_code == 422
+    response = other.post(endpoint, json={}, headers={"X-Forwarded-For": "192.0.2.1"})
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "60"
+    assert (
+        other.post(
+            endpoint, json={}, environ_overrides={"REMOTE_ADDR": "192.0.2.2"}
+        ).status_code
+        == 422
+    )
+    with app.app_context(), db.session.begin():
+        for attempt in db.session.query(AuthAttempt).all():
+            attempt.reset_at = datetime.now(UTC) - timedelta(seconds=1)
+    assert other.post(endpoint, json={}).status_code == 422

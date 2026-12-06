@@ -8,6 +8,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
 from app.api import api
+from app.auth.routes import auth
 from app.errors import register_error_handlers
 from app.models import db
 
@@ -34,7 +35,8 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
             raise ValueError("NUBMARK_DATABASE_URL must use PostgreSQL with psycopg.")
         app.config["SQLALCHEMY_DATABASE_URI"] = url
         app.config.setdefault(
-            "SQLALCHEMY_ENGINE_OPTIONS", {"connect_args": {"connect_timeout": 3}}
+            "SQLALCHEMY_ENGINE_OPTIONS",
+            {"connect_args": {"connect_timeout": 3}, "hide_parameters": True},
         )
         db.init_app(app)
         migrate.init_app(app, db)
@@ -50,4 +52,5 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
 
     register_error_handlers(app)
     app.register_blueprint(api, url_prefix="/api/v1")
+    app.register_blueprint(auth, url_prefix="/api/v1/auth")
     return app

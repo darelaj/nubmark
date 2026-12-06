@@ -5,6 +5,8 @@ import pytest
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
+from app import create_app
+
 DOCUMENT = yaml.safe_load(
     (Path(__file__).resolve().parents[2] / "docs" / "openapi.yaml").read_text()
 )
@@ -62,7 +64,9 @@ def validator(name):
 
 
 def test_draft_components_are_valid_without_advertising_unimplemented_routes():
-    assert set(DOCUMENT["paths"]) == {"/api/v1/health", "/api/v1/ready"}
+    assert set(DOCUMENT["paths"]) == {
+        rule.rule for rule in create_app().url_map.iter_rules()
+    }
     for schema in SCHEMAS.values():
         Draft202012Validator.check_schema(schema)
 
@@ -107,9 +111,9 @@ def test_tombstone_keeps_only_identity_revision_and_deletion_time():
     assert not schema.is_valid({**tombstone, "entity": "user"})
 
 
-def test_draft_auth_path_items_map_to_the_planned_operations():
+def test_auth_path_items_map_to_the_planned_operations():
     path_items = DOCUMENT["components"]["pathItems"]
-    assert path_items["DraftMe"]["get"]["operationId"] == "getCurrentAccount"
+    assert path_items["AuthMe"]["get"]["operationId"] == "getCurrentAccount"
     assert {
         item["post"]["operationId"] for item in path_items.values() if "post" in item
     } == {
@@ -118,35 +122,35 @@ def test_draft_auth_path_items_map_to_the_planned_operations():
         "refresh",
         "logout",
     }
-    assert path_items["DraftMe"]["get"]["security"] == [{"DraftAccessToken": []}]
-    assert "content" not in path_items["DraftLogout"]["post"]["responses"]["204"]
+    assert path_items["AuthMe"]["get"]["security"] == [{"AuthAccessToken": []}]
+    assert "content" not in path_items["AuthLogout"]["post"]["responses"]["204"]
 
 
 @pytest.mark.parametrize(
     ("name", "valid", "invalid"),
     [
         (
-            "DraftRegistration",
+            "AuthRegistration",
             {"email": "fixture@example.invalid", "password": "x" * 15},
             {"password": "x" * 14},
         ),
         (
-            "DraftLogin",
+            "AuthLogin",
             {"email": "fixture@example.invalid", "password": "x"},
             {"password": "x" * 129},
         ),
         (
-            "DraftRefreshCredential",
+            "AuthRefreshCredential",
             {"refreshToken": "A" * 43},
             {"refreshToken": "A" * 42 + "="},
         ),
         (
-            "DraftAccount",
+            "AuthAccount",
             {"id": RECORD_ID, "email": "fixture@example.invalid", "createdAt": NOW},
             {"passwordHash": "x"},
         ),
         (
-            "DraftTokenPair",
+            "AuthTokenPair",
             {
                 "tokenType": "Bearer",
                 "accessToken": "A" * 43,
@@ -157,7 +161,7 @@ def test_draft_auth_path_items_map_to_the_planned_operations():
         ),
     ],
 )
-def test_draft_auth_payloads(name, valid, invalid):
+def test_auth_payloads(name, valid, invalid):
     schema = validator(name)
     schema.validate(valid)
     assert not schema.is_valid({**valid, **invalid})
