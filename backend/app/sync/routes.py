@@ -5,10 +5,12 @@ from uuid import UUID
 from flask import Blueprint, Response, abort, g, jsonify, request
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, ProgrammingError
+from werkzeug.exceptions import HTTPException
 
 from app.auth.routes import database_unavailable, disable_cache
-from app.kits.routes import require_account
+from app.kits.routes import _json_object, require_account
 from app.models import SyncChange, SyncState, db
+from app.sync.push import apply_batch
 
 sync = Blueprint("sync", __name__)
 sync.before_request(require_account)
@@ -69,3 +71,14 @@ def changes() -> Response:
         nextCursor=next_cursor,
         hasMore=len(events) > count,
     )
+
+
+@sync.post("/push")
+def push() -> Response:
+    try:
+        results = apply_batch(_json_object())
+    except HTTPException:
+        db.session.rollback()
+        raise
+    db.session.commit()
+    return jsonify(results=results)

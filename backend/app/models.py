@@ -239,3 +239,14 @@ class SyncChange(db.Model):
     )
     sequence: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     value: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class ProcessedSyncOperation(db.Model):
+    __tablename__ = "processed_sync_operations"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    operation_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    request_digest: Mapped[bytes] = mapped_column(LargeBinary)
+    revision: Mapped[int] = mapped_column(BigInteger)

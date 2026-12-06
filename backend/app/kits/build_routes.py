@@ -14,6 +14,7 @@ from app.kits.routes import (
     _json_object,
     _page,
     _response,
+    check_revision,
     require_account,
 )
 from app.kits.validation import MAX_REVISION, canonical_id, timestamp_text, valid_text
@@ -103,10 +104,9 @@ def list_records(kit_id: str, kind: str) -> Response:
     return _page(_scope(_existing(kit_id), kind), CloudBuildRecord.id)
 
 
-@build_records.post("/<kit_id>/<any(stage, journal, session):kind>")
-def create_record(kit_id: str, kind: str) -> Response:
-    kit = _existing(kit_id, lock=True)
-    body = _json_object()
+def create_build_record(
+    kit: CloudKit, kind: str, body: dict
+) -> tuple[CloudBuildRecord, int]:
     record_id = canonical_id(body.pop("id", None))
     fields = _checked_fields(kind, body)
     digest = sha256(dumps(fields, sort_keys=True).encode("utf-8")).digest()
@@ -135,9 +135,15 @@ def create_record(kit_id: str, kind: str) -> Response:
         )
         if existing is None or existing.create_digest != digest:
             abort(409)
-        response = _response(existing)
-    else:
-        response = _response(inserted, 201)
+        return existing, 200
+    return inserted, 201
+
+
+@build_records.post("/<kit_id>/<any(stage, journal, session):kind>")
+def create_record(kit_id: str, kind: str) -> Response:
+    kit = _existing(kit_id, lock=True)
+    record, status = create_build_record(kit, kind, _json_object())
+    response = _response(record, status)
     db.session.commit()
     return response
 
@@ -147,14 +153,10 @@ def get_record(kit_id: str, kind: str, record_id: str) -> Response:
     return _response(_child(kit_id, kind, record_id))
 
 
-@build_records.patch("/<kit_id>/<any(stage, journal, session):kind>/<record_id>")
-@build_records.delete("/<kit_id>/<any(stage, journal, session):kind>/<record_id>")
-def mutate_record(kit_id: str, kind: str, record_id: str) -> Response:
-    record = _child(kit_id, kind, record_id, lock=True)
-    if record.revision != _expected_revision() or record.revision == MAX_REVISION:
-        abort(409)
+def write_build_record(record: CloudBuildRecord, patch: dict | None) -> None:
+    kind = record.kind
     now = datetime.now(UTC)
-    if request.method == "DELETE":
+    if patch is None:
         if kind == "journal":
             linked = (
                 CloudKitPhoto.user_id == record.user_id,
@@ -183,12 +185,20 @@ def mutate_record(kit_id: str, kind: str, record_id: str) -> Response:
         record.deleted_at = now
         record.fields = {}
     else:
-        patch = _json_object()
         if not patch:
             abort(422)
         record.fields = _checked_fields(kind, {**record.fields, **patch})
     record.updated_at = now
     record.revision += 1
+
+
+@build_records.patch("/<kit_id>/<any(stage, journal, session):kind>/<record_id>")
+@build_records.delete("/<kit_id>/<any(stage, journal, session):kind>/<record_id>")
+def mutate_record(kit_id: str, kind: str, record_id: str) -> Response:
+    record = _child(kit_id, kind, record_id, lock=True)
+    check_revision(record.revision, _expected_revision())
+    deleting = request.method == "DELETE"
+    write_build_record(record, None if deleting else _json_object())
     response = Response(status=204) if request.method == "DELETE" else _response(record)
     db.session.commit()
     return response

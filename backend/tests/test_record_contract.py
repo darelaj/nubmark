@@ -209,8 +209,8 @@ def test_sync_change_contract_matches_topic_and_excludes_private_fields():
     assert not feed.is_valid({"entity": "kit", "record": {**kit, "ownerId": RECORD_ID}})
 
 
-def test_draft_sync_push_contract_checks_owner_scope_actions_and_versions():
-    request = validator("DraftSyncPushRequest")
+def test_sync_push_contract_checks_owner_scope_actions_and_versions():
+    request = validator("SyncPushRequest")
     operation = {
         "operationId": RECORD_ID,
         "entity": "kit",
