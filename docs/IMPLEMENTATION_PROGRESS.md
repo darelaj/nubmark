@@ -134,6 +134,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android cloud transport | Five JVM tests passed against loopback HTTP fixtures. They cover the five account routes, typed sync records and tombstones, explicit nulls and replay acknowledgments, photo transfers, structured conflicts, and redirect and cleartext behavior. Production Kotlin compiled. The App still has no network permission or cloud entry point. |
 
+| Android protected account state | Six focused JVM tests passed, alongside the five transport tests. They cover registration, login, persisted account-scoped consent, token rotation, sign-out, endpoint changes, storage failure, and AES-GCM integrity. Android Keystore integration compiles. Device-level vault and Profile flow checks remain pending. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
