@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -10,6 +12,14 @@ plugins {
 room {
     schemaDirectory("$projectDir/schemas")
 }
+
+val localCloudUrl = providers.gradleProperty("nubmarkLocalCloudUrl").map { value ->
+    val uri = URI(value)
+    require(uri.scheme == "http" && uri.host == "127.0.0.1" && uri.port in 1..65535 &&
+        uri.rawPath == "/" && uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null
+    ) { "nubmarkLocalCloudUrl must be a loopback URL with a port and trailing slash." }
+    value
+}.orElse("")
 
 android {
     namespace = "id.my.chromazone.nubmark"
@@ -24,10 +34,15 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        buildConfigField("String", "CLOUD_URL", "\"\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "CLOUD_URL", "\"${localCloudUrl.get()}\"")
+        }
         release {
             optimization {
                 enable = true

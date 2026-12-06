@@ -1,0 +1,62 @@
+package id.my.chromazone.nubmark.feature.cloud
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.domain.cloud.CloudAccountState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class CloudSettingsScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun uploadsRequireAnExplicitConfirmation() {
+        val events = mutableListOf<CloudSettingsEvent>()
+        compose.setContent {
+            MaterialTheme {
+                CloudSettingsScreen(
+                    CloudSettingsState(CloudAccountState.SignedIn("fixture@example.invalid", false)),
+                    onBack = {},
+                    onEvent = { events.add(it) },
+                )
+            }
+        }
+        val review = context.getString(R.string.cloud_review_upload)
+        compose.onNodeWithText(review).performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.cloud_cancel)).performClick()
+        compose.runOnIdle { assertEquals(emptyList<CloudSettingsEvent>(), events) }
+        compose.onNodeWithText(review).performClick()
+        compose.onNodeWithText(context.getString(R.string.cloud_confirm_upload)).performClick()
+        compose.runOnIdle { assertEquals(listOf(CloudSettingsEvent.SetConsent(true)), events) }
+    }
+
+    @Test
+    fun guestCanReturnWithoutSubmittingCredentials() {
+        var backPresses = 0
+        val events = mutableListOf<CloudSettingsEvent>()
+        compose.setContent {
+            MaterialTheme {
+                CloudSettingsScreen(
+                    CloudSettingsState(CloudAccountState.Guest),
+                    onBack = { backPresses++ },
+                    onEvent = { events.add(it) },
+                )
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.cloud_continue_offline))
+            .performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(1, backPresses)
+            assertEquals(emptyList<CloudSettingsEvent>(), events)
+        }
+    }
+}
