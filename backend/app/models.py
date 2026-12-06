@@ -55,3 +55,11 @@ class AuthSession(db.Model):
     refresh_digest: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
     access_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     refresh_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AuthAttempt(db.Model):
+    __tablename__ = "auth_attempts"
+
+    source_digest: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    attempts: Mapped[int]
+    reset_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

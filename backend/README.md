@@ -1,9 +1,9 @@
 # Nubmark backend
 
 Fondasi Flask untuk layanan cloud opsional Nubmark. Endpoint yang tersedia
-mencakup liveness dan kesiapan database dengan penanganan error JSON. PostgreSQL dan migrasi akun
-tersedia untuk pengembangan. Autentikasi, API koleksi, dan sinkronisasi Android
-masih dalam rencana.
+mencakup liveness, kesiapan database, dan autentikasi akun dengan penanganan error JSON.
+Pengujian autentikasi menggunakan PostgreSQL lokal. API koleksi dan sinkronisasi
+Android masih dalam rencana.
 
 ## Menjalankan dengan Docker
 
@@ -112,3 +112,16 @@ Error berisi `code`, `message`, dan `requestId`; semua respons memiliki header
 `X-Request-ID` yang dibuat server. Tidak ada kebijakan CORS terbuka.
 
 Implementasi mengikuti [PLAN.md](../docs/PLAN.md) dan [AGENTS.md](../AGENTS.md).
+
+
+## Pengujian autentikasi akun
+
+Gunakan database pengujian lokal dan migrasi terbaru. Rute `/api/v1/auth`
+mencakup `register`, `login`, `refresh`, `logout`, dan `me`. Kontraknya
+tersedia di [OpenAPI](../docs/openapi.yaml). Validasi email bersifat sintaksis
+dan tidak memerlukan DNS. Uji dengan data sintetis melalui pytest.
+
+Operasi POST berbagi batas 12 permintaan per menit untuk alamat sumber yang
+diterima WSGI. Header `X-Forwarded-For` tidak dipercaya. Konfigurasi proxy
+tepercaya, pembatasan di sisi infrastruktur, dan pembersihan data sesi dan
+pembatasan yang kedaluwarsa masih menjadi pekerjaan sebelum akses publik.
