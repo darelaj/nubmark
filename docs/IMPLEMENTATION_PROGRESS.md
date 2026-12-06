@@ -112,6 +112,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Owner-scoped kit API | All 53 tests passed with disposable PostgreSQL. Authenticated kit routes support bounded pagination, repeatable creation, conditional updates and soft deletion. The tests verify cross-account isolation even with identical client UUIDs, one winner for concurrent writes, retained tombstones, and rejection of server-managed fields. Ruff passed. |
 
+| Owner-scoped build record storage | All 54 pytest cases passed with disposable PostgreSQL. A composite foreign key rejects a build record referencing another account’s kit. Kit deletion creates related tombstones in the same transaction, and account deletion removes the retained rows. HTTP operations for stages, journal entries and sessions are pending. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

@@ -20,6 +20,7 @@ from app.auth.sessions import (
 from app.models import (
     AuthAttempt,
     AuthSession,
+    CloudBuildRecord,
     CloudKit,
     ConsumedRefreshToken,
     User,
@@ -114,7 +115,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0005_cloud_kits"
+            == "0006_cloud_build_records"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -437,3 +438,66 @@ def test_kit_edits_with_the_same_revision_cannot_both_commit(migrated_postgres):
     latest = app.test_client().get(f"{base}/{kit_id}", headers=headers)
     assert latest.json == winner.json
     assert latest.json["revision"] == 2
+
+
+def test_build_records_require_an_owned_kit_and_follow_kit_deletion(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        first = User(email="builder@example.invalid", password_hash="synthetic")
+        second = User(email="other-builder@example.invalid", password_hash="synthetic")
+        db.session.add_all([first, second])
+        db.session.flush()
+        first_id, second_id = first.id, second.id
+        token = issue_session(first.id).access_token
+    kit_id = UUID("71b360c0-9a93-4bc1-9163-2267c0d80d92")
+    record_id = UUID("dd482add-638e-4017-9586-ead89c2b2cca")
+    client = app.test_client()
+    headers = {"Authorization": f"Bearer {token}"}
+    path = "/api/v1/kits"
+    created = client.post(
+        path,
+        headers=headers,
+        json={
+            "id": str(kit_id),
+            "name": "Synthetic",
+            "grade": "HG",
+            "status": "BUILDING",
+        },
+    )
+    assert created.status_code == 201
+    fields = {"template": "ARMOR", "state": "TODO", "position": 0}
+    with app.app_context(), pytest.raises(IntegrityError), db.session.begin():
+        db.session.add(
+            CloudBuildRecord(
+                user_id=second_id,
+                kit_id=kit_id,
+                id=record_id,
+                kind="stage",
+                fields=fields,
+                create_digest=b"synthetic",
+            )
+        )
+    with app.app_context(), db.session.begin():
+        db.session.add(
+            CloudBuildRecord(
+                user_id=first_id,
+                kit_id=kit_id,
+                id=record_id,
+                kind="stage",
+                fields=fields,
+                create_digest=b"synthetic",
+            )
+        )
+    deleted = client.delete(
+        f"{path}/{kit_id}",
+        headers={**headers, "If-Match": created.headers["ETag"]},
+    )
+    assert deleted.status_code == 204
+    with app.app_context(), db.session.begin():
+        stored = db.session.get(CloudBuildRecord, (first_id, "stage", record_id))
+        assert stored.deleted_at is not None
+        assert stored.fields == {}
+        assert stored.revision == 2
+        db.session.delete(db.session.get(User, first_id))
+        db.session.flush()
+        assert db.session.query(CloudBuildRecord).count() == 0

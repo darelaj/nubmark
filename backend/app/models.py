@@ -8,6 +8,8 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
+    Index,
     LargeBinary,
     String,
     Uuid,
@@ -88,6 +90,41 @@ class CloudKit(db.Model):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    fields: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    create_digest: Mapped[bytes] = mapped_column(LargeBinary)
+    revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CloudBuildRecord(db.Model):
+    __tablename__ = "cloud_build_records"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "kit_id"],
+            ["cloud_kits.user_id", "cloud_kits.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "kind IN ('stage', 'journal', 'session')",
+            name="ck_cloud_build_records_kind",
+        ),
+        CheckConstraint("revision > 0", name="ck_cloud_build_records_revision"),
+        CheckConstraint(
+            "jsonb_typeof(fields) = 'object'", name="ck_cloud_build_records_fields"
+        ),
+        Index("ix_cloud_build_records_kit", "user_id", "kit_id", "kind", "id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(7), primary_key=True)
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    kit_id: Mapped[UUID] = mapped_column(Uuid)
     fields: Mapped[dict[str, Any]] = mapped_column(JSONB)
     create_digest: Mapped[bytes] = mapped_column(LargeBinary)
     revision: Mapped[int] = mapped_column(BigInteger, server_default="1")

@@ -4,13 +4,13 @@ from json import dumps
 from re import fullmatch
 
 from flask import Blueprint, Response, abort, current_app, g, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app.auth.routes import bearer_user_id, database_unavailable, disable_cache
 from app.kits.validation import MAX_REVISION, canonical_id, kit_fields, utc_text
-from app.models import CloudKit, db
+from app.models import CloudBuildRecord, CloudKit, db
 
 kits = Blueprint("kits", __name__)
 kits.after_request(disable_cache)
@@ -131,6 +131,30 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
     kit.updated_at = datetime.now(UTC)
     kit.revision += 1
     if deleting:
+        active_children = (
+            CloudBuildRecord.user_id == kit.user_id,
+            CloudBuildRecord.kit_id == kit.id,
+            CloudBuildRecord.deleted_at.is_(None),
+        )
+        if (
+            db.session.scalar(
+                select(CloudBuildRecord.id)
+                .where(*active_children, CloudBuildRecord.revision == MAX_REVISION)
+                .limit(1)
+            )
+            is not None
+        ):
+            abort(409)
+        db.session.execute(
+            update(CloudBuildRecord)
+            .where(*active_children)
+            .values(
+                deleted_at=kit.updated_at,
+                updated_at=kit.updated_at,
+                fields={},
+                revision=CloudBuildRecord.revision + 1,
+            )
+        )
         kit.deleted_at = kit.updated_at
         kit.fields = {}
         response = Response(status=204)
