@@ -170,6 +170,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Same-UUID photo review | Android 15 verified that Keep on device preserves the original JPEG pair and cover, and Use cloud waits for both checked downloads before replacement. The local pair survived a failed thumbnail response and a simulated interruption before the Room receipt. The 10 → 11 migration and the affected local backup round trip also passed on Android. |
 
+| Android offline recovery | The configured app and an independent persisted Room client used disposable Flask and PostgreSQL. An offline kit edit survived a refused loopback connection and a scoped 503. The real WorkManager worker refreshed after expiry and replayed the pending edit once. The second client read revision 2. All four focused Android cases passed, including photo review, migration and the affected backup path. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

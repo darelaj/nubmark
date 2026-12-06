@@ -3,14 +3,19 @@
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 
+from flask import Flask, abort, request
+from sqlalchemy import update
 from sqlalchemy.engine import make_url
 from werkzeug.serving import make_server
 
 from app import create_app
+from app.auth.sessions import authenticated_user_id, token_digest
+from app.models import AuthSession, db
 
 BACKEND = Path(__file__).resolve().parents[1]
 DEFAULT_COMMAND = [
@@ -22,6 +27,44 @@ DEFAULT_COMMAND = [
     "--tests",
     "*CloudBackendContractTest",
 ]
+
+
+def install_recovery_fixture(app: Flask) -> None:
+    """Control only the test session on the disposable loopback server."""
+    unavailable = set()
+
+    def credential() -> str:
+        return request.headers.get("Authorization", "").removeprefix("Bearer ")
+
+    @app.before_request
+    def simulate_outage() -> None:
+        if request.path == "/api/v1/sync/push":
+            if token_digest(credential()) in unavailable:
+                abort(503)
+
+    @app.post("/__fixture/auth/<event>")
+    def session_event(event: str) -> tuple[str, int]:
+        token = credential()
+        owner = authenticated_user_id(token)
+        digest = token_digest(token)
+        if owner is None or digest is None:
+            abort(401)
+        if event == "expire":
+            db.session.execute(
+                update(AuthSession)
+                .where(
+                    AuthSession.user_id == owner, AuthSession.access_digest == digest
+                )
+                .values(access_expires_at=datetime.now(UTC) - timedelta(seconds=1))
+            )
+            db.session.commit()
+        elif event == "unavailable":
+            unavailable.add(digest)
+        elif event == "available":
+            unavailable.discard(digest)
+        else:
+            abort(404)
+        return "", 204
 
 
 def main() -> int:
@@ -47,6 +90,8 @@ def main() -> int:
         )
         if migration.exit_code:
             raise SystemExit(migration.output)
+        if os.environ.get("NUBMARK_ANDROID_RECOVERY_FIXTURE") == "1":
+            install_recovery_fixture(app)
         with make_server("127.0.0.1", 0, app, threaded=True) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()

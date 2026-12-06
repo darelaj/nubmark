@@ -188,3 +188,13 @@ bash tests/run-with-postgres.sh uv run --locked --extra dev python tests/run_and
       "$app.test/androidx.test.runner.AndroidJUnitRunner"
   '
 ```
+
+Untuk uji pemulihan WorkManager, build APK debug dengan
+`-PnubmarkLocalCloudUrl=http://127.0.0.1:18080/` dan jalankan harness dengan
+`NUBMARK_ANDROID_RECOVERY_FIXTURE=1`. Pada perintah ADB di atas, gunakan
+`adb reverse tcp:18080 "tcp:$port"` dan hapus aturan itu setelah pengujian.
+Jalankan metode `offlineEditSurvivesAnOutageAndExpiredAccessBeforeAnotherClientReadsIt`
+di kelas `id.my.chromazone.nubmark.data.sync.CloudSyncWorkerBackendTest` dengan
+argumen instrumentasi `-e nubmarkWorkerUrl http://127.0.0.1:18080/`. Fixture
+ini memakai satu sesi sintetis untuk pemadaman sementara dan kedaluwarsa
+token, serta sesi lain untuk membaca perubahan dari database Room terpisah.
