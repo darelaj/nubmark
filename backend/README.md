@@ -141,3 +141,14 @@ tanpa referensi aktif dengan `flask --app app:create_app reconcile-photos`.
 Jalankan kembali dengan `--apply` untuk menghapus hasil pemeriksaan. File
 yang masih direferensikan tetap tersedia. Object storage dan penjadwalan
 pembersihan untuk produksi masih dalam rencana.
+
+
+## Hubungkan build debug Android ke backend lokal
+
+Gunakan database dan akun sintetis. Dengan backend pengembangan berjalan di
+loopback pada port 8000, teruskan port ke emulator dengan
+`adb reverse tcp:8000 tcp:8000`. Dari root repositori, gunakan
+`./gradlew -PnubmarkLocalCloudUrl=http://127.0.0.1:8000/ assembleDebug`.
+Menu Sinkronisasi Cloud muncul pada tab Profil. Build debug menerima HTTP
+hanya ke alamat loopback tersebut. Build release tidak memiliki URL cloud
+atau izin jaringan.

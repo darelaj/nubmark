@@ -258,4 +258,29 @@
     <string name="kit_list_clear">Hapus pencarian dan filter</string>
     <plurals name="collection_kit_count"><item quantity="other">%1$d kit di koleksi</item></plurals>
     <plurals name="wishlist_kit_count"><item quantity="other">%1$d kit di incaran</item></plurals>
+    <string name="cloud_title">Sinkronisasi Cloud</string>
+    <string name="cloud_unavailable">Sinkronisasi Cloud tidak tersedia di versi ini.</string>
+    <string name="cloud_guest_description">Nubmark tetap bisa digunakan secara offline. Masuk jika ingin menghubungkan akun cloud.</string>
+    <string name="cloud_email">Alamat email</string>
+    <string name="cloud_password">Kata sandi</string>
+    <string name="cloud_sign_in">Masuk</string>
+    <string name="cloud_register">Buat akun</string>
+    <string name="cloud_registration_password_hint">Gunakan minimal 15 karakter untuk membuat akun.</string>
+    <string name="cloud_continue_offline">Lanjutkan offline</string>
+    <string name="cloud_signed_in_as">Masuk sebagai %1$s</string>
+    <string name="cloud_consent_saved">Izin unggah disimpan untuk akun ini.</string>
+    <string name="cloud_consent_required">Koleksi tetap di perangkat ini sampai Anda mengizinkan pengunggahan.</string>
+    <string name="cloud_review_upload">Tinjau pengunggahan</string>
+    <string name="cloud_pause_upload">Jeda unggahan cloud</string>
+    <string name="cloud_sign_out">Keluar</string>
+    <string name="cloud_confirm_title">Izinkan unggahan koleksi?</string>
+    <string name="cloud_confirm_description">Nubmark dapat mengunggah kit, entri jurnal, sesi rakit, pengeluaran, dan foto di perangkat ini ke akun tersebut. Unggahan dapat dijeda di Sinkronisasi Cloud.</string>
+    <string name="cloud_confirm_upload">Izinkan unggahan</string>
+    <string name="cloud_cancel">Batal</string>
+    <string name="cloud_invalid_input">Periksa alamat email dan kata sandi.</string>
+    <string name="cloud_rejected">Nubmark tidak dapat memverifikasi akun. Coba masuk lagi.</string>
+    <string name="cloud_already_registered">Alamat email ini sudah digunakan oleh akun lain.</string>
+    <string name="cloud_rate_limited">Terlalu banyak percobaan. Coba lagi dalam satu menit.</string>
+    <string name="cloud_connection_failed">Nubmark tidak dapat terhubung ke layanan cloud.</string>
+    <string name="cloud_storage_failed">Nubmark tidak dapat mengakses tempat penyimpanan akun yang aman di perangkat ini.</string>
 </resources>

@@ -264,4 +264,29 @@
     <string name="kit_list_clear">Clear search and filters</string>
     <plurals name="collection_kit_count"><item quantity="one">%1$d kit in your collection</item><item quantity="other">%1$d kits in your collection</item></plurals>
     <plurals name="wishlist_kit_count"><item quantity="one">%1$d kit on your wishlist</item><item quantity="other">%1$d kits on your wishlist</item></plurals>
+    <string name="cloud_title">Cloud Sync</string>
+    <string name="cloud_unavailable">Cloud Sync is unavailable in this build.</string>
+    <string name="cloud_guest_description">You can keep using Nubmark offline. Sign in if you want to connect an optional cloud account.</string>
+    <string name="cloud_email">Email</string>
+    <string name="cloud_password">Password</string>
+    <string name="cloud_sign_in">Sign in</string>
+    <string name="cloud_register">Create account</string>
+    <string name="cloud_registration_password_hint">Use at least 15 characters to create an account.</string>
+    <string name="cloud_continue_offline">Continue offline</string>
+    <string name="cloud_signed_in_as">Signed in as %1$s</string>
+    <string name="cloud_consent_saved">Upload permission saved for this account.</string>
+    <string name="cloud_consent_required">Your collection stays on this device until you approve an upload.</string>
+    <string name="cloud_review_upload">Review upload</string>
+    <string name="cloud_pause_upload">Pause cloud uploads</string>
+    <string name="cloud_sign_out">Sign out</string>
+    <string name="cloud_confirm_title">Allow collection uploads?</string>
+    <string name="cloud_confirm_description">Nubmark can upload the kits, journal entries, build sessions, expenses, and photos on this device to this account. You can pause uploads in Cloud Sync.</string>
+    <string name="cloud_confirm_upload">Allow uploads</string>
+    <string name="cloud_cancel">Cancel</string>
+    <string name="cloud_invalid_input">Check the email address and password.</string>
+    <string name="cloud_rejected">Nubmark could not verify the account. Try signing in again.</string>
+    <string name="cloud_already_registered">An account already uses this email address.</string>
+    <string name="cloud_rate_limited">Too many attempts. Try again in a minute.</string>
+    <string name="cloud_connection_failed">Nubmark could not reach the cloud service.</string>
+    <string name="cloud_storage_failed">Nubmark could not access secure account storage on this device.</string>
 </resources>

@@ -26,6 +26,7 @@ internal fun ProfileScreen(
     onBackup: () -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
+    onCloud: (() -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -56,6 +57,18 @@ internal fun ProfileScreen(
                 modifier = Modifier.padding(16.dp),
                 style = MaterialTheme.typography.titleMedium,
             )
+        }
+        if (onCloud != null) {
+            OutlinedCard(
+                onClick = onCloud,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.cloud_title),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
         OutlinedCard(onClick = onAbout, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(

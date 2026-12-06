@@ -44,9 +44,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import id.my.chromazone.nubmark.BuildConfig
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.feature.backup.BackupRoute
 import id.my.chromazone.nubmark.feature.builds.BuildsRoute
+import id.my.chromazone.nubmark.feature.cloud.CloudSettingsRoute
 import id.my.chromazone.nubmark.feature.collection.KitListRoute
 import id.my.chromazone.nubmark.feature.expenses.ExpenseRoute
 import id.my.chromazone.nubmark.feature.home.HomeRoute
@@ -91,6 +93,9 @@ internal data object LocalBackupDestination
 @Serializable
 internal data object AboutDestination
 
+@Serializable
+internal data object CloudSettingsDestination
+
 private enum class Tab(
     val route: TabRoute,
     @get:StringRes val label: Int,
@@ -113,7 +118,8 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
     val hideNavigationBar = currentEntry?.destination?.let {
         it.hasRoute<AddKitDestination>() || it.hasRoute<KitDetailDestination>() ||
             it.hasRoute<ExpenseDestination>() || it.hasRoute<StatisticsDestination>() ||
-            it.hasRoute<LocalBackupDestination>() || it.hasRoute<AboutDestination>()
+            it.hasRoute<LocalBackupDestination>() || it.hasRoute<AboutDestination>() ||
+            it.hasRoute<CloudSettingsDestination>()
     } == true
     val selected = Tab.entries.firstOrNull { tab ->
         currentEntry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
@@ -203,6 +209,9 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                     onStatistics = { navController.navigate(StatisticsDestination) { launchSingleTop = true } },
                     onBackup = { navController.navigate(LocalBackupDestination) { launchSingleTop = true } },
                     onAbout = { navController.navigate(AboutDestination) { launchSingleTop = true } },
+                    onCloud = if (BuildConfig.CLOUD_URL.isBlank()) null else {
+                        { navController.navigate(CloudSettingsDestination) { launchSingleTop = true } }
+                    },
                 )
             }
             composable<StatisticsDestination> {
@@ -213,6 +222,9 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
             }
             composable<AboutDestination> {
                 AboutScreen(onBack = { navController.popBackStack() })
+            }
+            composable<CloudSettingsDestination> {
+                CloudSettingsRoute(onBack = { navController.popBackStack() })
             }
             composable<KitDetailDestination> {
                 KitDetailRoute(
