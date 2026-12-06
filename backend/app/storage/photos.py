@@ -1,11 +1,13 @@
 """Normalize and store images in a private local development directory."""
 
 import os
+from collections.abc import Iterator
 from dataclasses import dataclass
 from io import BytesIO
 from os import close, fdopen, fsync
 from os import open as open_fd
 from pathlib import Path
+from re import fullmatch
 from stat import S_ISDIR
 from tempfile import NamedTemporaryFile
 from typing import BinaryIO
@@ -110,6 +112,23 @@ class LocalPhotoStore:
         return fdopen(
             open_fd(self._path(key, thumbnail), os.O_RDONLY | os.O_NOFOLLOW), "rb"
         )
+
+    def keys(self) -> Iterator[UUID]:
+        seen = set()
+        for entry in self.root.iterdir():
+            match = fullmatch(r"([0-9a-f]{32})(?:-thumb)?\.jpg", entry.name)
+            if match is not None:
+                key = UUID(hex=match[1])
+                if key not in seen:
+                    seen.add(key)
+                    yield key
+
+    def abandoned_staging_files(self) -> list[Path]:
+        return [
+            entry
+            for entry in self.root.iterdir()
+            if fullmatch(r"\.photo-[a-z0-9_]{8}", entry.name)
+        ]
 
     def delete(self, key: UUID) -> None:
         self._path(key, False).unlink(missing_ok=True)

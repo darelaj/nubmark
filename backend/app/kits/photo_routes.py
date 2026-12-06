@@ -22,6 +22,7 @@ from app.storage.photos import (
     PhotoTooLarge,
     normalize_photo,
 )
+from app.storage.reconcile import lock_photo_upload
 
 kit_photos = Blueprint("kit_photos", __name__)
 kit_photos.before_request(require_account)
@@ -122,6 +123,7 @@ def upload_photo(kit_id: str) -> Response:
     ):
         abort(404)
 
+    lock_photo_upload()
     try:
         key = store.write(normalized)
     except OSError:

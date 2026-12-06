@@ -17,6 +17,7 @@ from app.kits.photo_routes import kit_photos
 from app.kits.routes import kits
 from app.models import db
 from app.storage.photos import LocalPhotoStore
+from app.storage.reconcile import reconcile_photos
 
 migrate = Migrate(render_as_batch=False)
 
@@ -66,4 +67,5 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
     app.register_blueprint(build_records, url_prefix="/api/v1/kits")
     app.register_blueprint(expenses, url_prefix="/api/v1/expenses")
     app.register_blueprint(kit_photos, url_prefix="/api/v1/kits")
+    app.cli.add_command(reconcile_photos)
     return app
