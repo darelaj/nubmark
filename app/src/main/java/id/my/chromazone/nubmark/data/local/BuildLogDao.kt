@@ -24,4 +24,7 @@ internal interface BuildLogDao {
 
     @Delete
     suspend fun delete(entry: BuildLogEntity)
+
+    @Query("DELETE FROM build_logs WHERE id = :id")
+    suspend fun deleteById(id: UUID): Int
 }

@@ -114,6 +114,13 @@ internal class RoomCloudSyncProgress(private val database: NubmarkDatabase) {
         true
     }
 
+    suspend fun settleKnownDeletion(entry: SyncOutboxEntity, revision: Long) = database.withTransaction {
+        require(entry.deleted && revision > 0)
+        saveRevision(SyncRemoteRevision(entry.accountId, entry.entity, entry.recordId, revision, true))
+        progress.lease(entry.accountId, entry.entity, entry.recordId)?.let { progress.deleteLease(it) }
+        outbox.acknowledge(entry.accountId, entry.entity, entry.recordId, entry.generation)
+    }
+
     suspend fun <T> applyPage(
         accountId: String,
         expectedCursor: String?,

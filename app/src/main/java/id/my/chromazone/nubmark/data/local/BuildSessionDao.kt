@@ -3,6 +3,7 @@ package id.my.chromazone.nubmark.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 
@@ -19,4 +20,9 @@ internal interface BuildSessionDao {
 
     @Insert
     suspend fun insert(session: BuildSessionEntity)
+
+    @Query("DELETE FROM build_sessions WHERE id = :id")
+    suspend fun deleteById(id: UUID): Int
+    @Update
+    suspend fun update(session: BuildSessionEntity)
 }

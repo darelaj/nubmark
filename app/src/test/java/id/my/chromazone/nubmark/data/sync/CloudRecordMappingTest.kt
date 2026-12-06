@@ -1,10 +1,13 @@
 package id.my.chromazone.nubmark.data.sync
 
+import id.my.chromazone.nubmark.data.remote.CloudChange
+import id.my.chromazone.nubmark.data.remote.CloudEntity
 import id.my.chromazone.nubmark.data.remote.CloudExpense
 import id.my.chromazone.nubmark.data.remote.CloudJournal
 import id.my.chromazone.nubmark.data.remote.CloudKit
 import id.my.chromazone.nubmark.data.remote.CloudSession
 import id.my.chromazone.nubmark.data.remote.CloudStage
+import id.my.chromazone.nubmark.data.remote.cloudJson
 import java.time.Instant
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -58,6 +61,17 @@ class CloudRecordMappingTest {
     fun mappingRejectsNoncanonicalIdentifiersBeforeTheyReachRoom() {
         assertThrows(IllegalArgumentException::class.java) { LEAF.uppercase().recordId() }
         assertThrows(IllegalArgumentException::class.java) { "1-1-1-1-1".recordId() }
+    }
+
+    @Test
+    fun storedFeedChangesDecodeBackToTheirTypedRecordAndKeepTheWireEntity() {
+        val original = CloudChange.Kit(
+            CloudEntity.KIT, CloudKit(KIT, 3, NOW, NOW, "Fixture", "HG", "BUILDING"),
+        )
+        val decoded = cloudJson.decodeFromString<CloudChange>(original.wireBody())
+        assertEquals(original, decoded)
+        assertEquals(KIT to 3L, decoded.recordKey)
+        assertEquals("kit", decoded.entity.wireName)
     }
 
     private companion object {

@@ -40,6 +40,9 @@ internal interface BuildStageDao {
 
     @Delete
     suspend fun delete(stage: BuildStageEntity)
+
+    @Query("DELETE FROM build_stages WHERE id = :id")
+    suspend fun deleteById(id: UUID): Int
 }
 
 internal data class ActiveBuildRow(@Embedded val kit: KitEntity, val done: Int, val applicable: Int)
