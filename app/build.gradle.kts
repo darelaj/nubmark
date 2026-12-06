@@ -92,5 +92,6 @@ dependencies {
     // MigrationTestHelper's schema serializers run in the debug app's classloader.
     debugRuntimeOnly(libs.kotlinx.serialization.core)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.work.runtime)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

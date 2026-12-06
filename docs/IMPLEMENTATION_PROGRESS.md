@@ -152,11 +152,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android bounded sync cycle | Three focused JVM tests passed and the instrumentation APK built. The tests cover replay before pull, new writes, consent, an outage, unauthorized credentials, and a non-advancing page. Host SQLite verified the Room 8 → 9 migration and that blocked pushes remain durable without retrying automatically. |
 
+| Android WorkManager scheduling | Ten focused account and sync-cycle JVM tests passed and the debug instrumentation APK built. A configured debug build schedules immediate and periodic work once the user consents. Workers check the same account before accessing the API. Pause and sign-out cancel that account’s work. Runtime WorkManager behavior awaits an Android device, and photo transfers and conflict controls remain pending. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Wire bounded push and pull into WorkManager, then finish conflict resolution and media transfer. Define collection and sync operation payloads before any Android cloud client.
+3. Finish user-facing conflict resolution and retryable private photo transfer. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
