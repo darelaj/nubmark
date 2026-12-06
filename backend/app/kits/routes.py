@@ -10,7 +10,7 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app.auth.routes import bearer_user_id, database_unavailable, disable_cache
 from app.kits.validation import MAX_REVISION, canonical_id, kit_fields, utc_text
-from app.models import CloudBuildRecord, CloudExpense, CloudKit, CloudKitPhoto, db
+from app.models import CloudBuildRecord, CloudExpense, CloudKit, CloudKitPhoto, User, db
 
 kits = Blueprint("kits", __name__)
 kits.after_request(disable_cache)
@@ -23,6 +23,13 @@ def require_account() -> None:
     if "sqlalchemy" not in current_app.extensions:
         abort(503)
     g.kit_owner = bearer_user_id()
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        # Acquire the owner lock before touching records or advancing the change stream.
+        owner = db.session.scalar(
+            select(User.id).where(User.id == g.kit_owner).with_for_update()
+        )
+        if owner is None:
+            abort(401)
 
 
 def _lookup(query):
@@ -139,8 +146,7 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
     kit = _existing(kit_id, lock=True)
     if kit.revision != _expected_revision() or kit.revision == MAX_REVISION:
         abort(409)
-    kit.updated_at = datetime.now(UTC)
-    kit.revision += 1
+    now = datetime.now(UTC)
     if deleting:
         active_children = (
             CloudBuildRecord.user_id == kit.user_id,
@@ -160,8 +166,8 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
             update(CloudBuildRecord)
             .where(*active_children)
             .values(
-                deleted_at=kit.updated_at,
-                updated_at=kit.updated_at,
+                deleted_at=now,
+                updated_at=now,
                 fields={},
                 revision=CloudBuildRecord.revision + 1,
             )
@@ -185,7 +191,7 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
             .where(*linked_expenses)
             .values(
                 kit_id=None,
-                updated_at=kit.updated_at,
+                updated_at=now,
                 revision=CloudExpense.revision + 1,
             )
         )
@@ -208,15 +214,14 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
             .where(*active_photos)
             .values(
                 entry_id=None,
-                deleted_at=kit.updated_at,
-                updated_at=kit.updated_at,
+                deleted_at=now,
+                updated_at=now,
                 revision=CloudKitPhoto.revision + 1,
             )
         )
         kit.cover_photo_id = None
-        kit.deleted_at = kit.updated_at
+        kit.deleted_at = now
         kit.fields = {}
-        response = Response(status=204)
     else:
         patch = _json_object()
         if not patch:
@@ -240,7 +245,9 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
             kit.cover_photo_id = cover
         if patch:
             kit.fields = {**kit.fields, **kit_fields(patch, create=False)}
-        response = _response(kit)
+    kit.updated_at = now
+    kit.revision += 1
+    response = Response(status=204) if deleting else _response(kit)
     db.session.commit()
     return response
 

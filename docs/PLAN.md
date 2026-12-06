@@ -514,7 +514,7 @@ operations. A contract test rejects malformed UUIDs, invalid revisions, fraction
 IDR, and private photo fields. Authenticated operations must validate ownership
 and relationship rules in the service and database.
 The database foundation has a PostgreSQL account migration and hosted CI.
-OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. Sync operations need contracts. Android remains local-only.
+OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. The pull change feed has a cursor and page contract. The push operation contract remains pending. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
@@ -537,7 +537,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 #### Phase 8 — Android/cloud integration
 - [ ] Add Retrofit client and typed API DTOs **without exposing them to Compose UI**.
 - [ ] Add optional sign-in/profile sync settings and clear local-to-cloud consent flow.
-- [ ] Implement durable outbox and WorkManager push/pull with server cursors.
+- [~] Implement durable outbox and WorkManager push/pull with server cursors. The backend now emits committed per-account revisions and tombstones through the pull endpoint. The push API and Android outbox are pending.
 - [ ] Implement conflict UI, tombstones, signed-in/signed-out transitions.
 - [ ] Implement resumable/retryable photo sync and sync status indications.
 - [ ] Test with two devices, offline edits, token expiry and backend outage.
@@ -619,4 +619,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with durable change cursors and the sync operation contract.
+**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the idempotent push operation contract.

@@ -217,3 +217,25 @@ class CloudKitPhoto(db.Model):
             "type": self.photo_type,
             "entryId": str(self.entry_id) if self.entry_id else None,
         }
+
+
+class SyncState(db.Model):
+    __tablename__ = "sync_states"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    stream_id: Mapped[UUID] = mapped_column(
+        Uuid, unique=True, server_default=func.gen_random_uuid()
+    )
+    last_sequence: Mapped[int] = mapped_column(BigInteger)
+
+
+class SyncChange(db.Model):
+    __tablename__ = "sync_changes"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("sync_states.user_id", ondelete="CASCADE"), primary_key=True
+    )
+    sequence: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    value: Mapped[dict[str, Any]] = mapped_column(JSONB)

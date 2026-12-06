@@ -198,3 +198,12 @@ def test_build_record_contract_requires_kind_specific_fields_and_path_owned_pare
     assert not create.is_valid({"id": RECORD_ID, "kitId": KIT_ID, "position": 1})
     patch.validate({"state": "SKIPPED"})
     assert not patch.is_valid({"revision": 2})
+
+
+def test_sync_change_contract_matches_topic_and_excludes_private_fields():
+    feed = validator("SyncChange")
+    kit = {**METADATA, **RECORDS["KitRecord"]}
+    feed.validate({"entity": "kit", "record": kit})
+    feed.validate({"entity": "kit", "id": KIT_ID, "revision": 2, "deletedAt": NOW})
+    assert not feed.is_valid({"entity": "expense", "record": kit})
+    assert not feed.is_valid({"entity": "kit", "record": {**kit, "ownerId": RECORD_ID}})
