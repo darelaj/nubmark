@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Entity
@@ -21,6 +22,7 @@ internal data class SyncPushLease(
     val generation: Long,
     val deleted: Boolean,
     val payload: String,
+    @ColumnInfo(defaultValue = "0") val blocked: Boolean = false,
 )
 
 @Entity(
@@ -56,6 +58,15 @@ internal interface CloudSyncProgressDao {
 
     @Delete
     suspend fun deleteLease(lease: SyncPushLease)
+
+    @Query(
+        """
+        UPDATE sync_push_leases SET blocked = 1
+        WHERE accountId = :accountId AND entity = :entity AND recordId = :recordId
+            AND operationId = :operationId
+        """,
+    )
+    suspend fun blockLease(accountId: String, entity: String, recordId: String, operationId: String)
 
     @Query(
         """
@@ -119,6 +130,10 @@ internal class RoomCloudSyncProgress(private val database: NubmarkDatabase) {
         saveRevision(SyncRemoteRevision(entry.accountId, entry.entity, entry.recordId, revision, true))
         progress.lease(entry.accountId, entry.entity, entry.recordId)?.let { progress.deleteLease(it) }
         outbox.acknowledge(entry.accountId, entry.entity, entry.recordId, entry.generation)
+    }
+
+    suspend fun block(lease: SyncPushLease) {
+        progress.blockLease(lease.accountId, lease.entity, lease.recordId, lease.operationId)
     }
 
     suspend fun <T> applyPage(

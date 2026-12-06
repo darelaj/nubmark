@@ -52,6 +52,25 @@ internal interface CloudOutboxDao {
 
     @Query(
         """
+        SELECT item.* FROM sync_outbox AS item
+        LEFT JOIN sync_push_leases AS lease
+          ON lease.accountId = item.accountId AND lease.entity = item.entity
+         AND lease.recordId = item.recordId
+        LEFT JOIN sync_inbox AS incoming
+          ON incoming.accountId = item.accountId AND incoming.entity = item.entity
+         AND incoming.recordId = item.recordId
+        WHERE item.accountId = :accountId AND item.entity != 'kitPhoto'
+          AND (lease.blocked IS NULL OR lease.blocked = 0)
+          AND (incoming.conflict IS NULL OR incoming.conflict = 0)
+          AND (:retryOnly = 0 OR lease.operationId IS NOT NULL)
+        ORDER BY CASE WHEN item.entity = 'kit' THEN 0 ELSE 1 END, item.recordId
+        LIMIT 1
+        """,
+    )
+    suspend fun nextForPush(accountId: String, retryOnly: Boolean): SyncOutboxEntity?
+
+    @Query(
+        """
         SELECT EXISTS(
             SELECT 1 FROM sync_outbox
             WHERE accountId = :accountId AND parentKitId = :parent AND deleted = 0
