@@ -121,7 +121,8 @@ Alternatively, use the committed uv lockfile: `uv sync --extra dev --locked`, th
 
 From repository root, run the backend container with `docker compose up --build -d --wait`.
 Check `/api/v1/health` at `http://127.0.0.1:8000` and stop it with `docker compose down`.
-This runs the Flask foundation through Gunicorn; PostgreSQL is not configured yet.
+This runs Flask through Gunicorn without starting a database. PostgreSQL migrations
+run explicitly against a configured development database. See [backend/README.md](backend/README.md).
 
 Commands are **expected targets**, not evidence of existing configuration. If a command differs from the created project, update `AGENTS.md` accordingly. Never claim a test, migration or build passed without actually running it.
 

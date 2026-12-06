@@ -1,8 +1,9 @@
 # Nubmark backend
 
-Fondasi Flask untuk layanan cloud opsional Nubmark. Saat ini hanya tersedia
-health endpoint dan penanganan error JSON. Belum ada database, migrasi,
-autentikasi, API koleksi, atau sinkronisasi Android.
+Fondasi Flask untuk layanan cloud opsional Nubmark. Endpoint yang tersedia
+adalah liveness dengan penanganan error JSON. PostgreSQL dan migrasi akun
+tersedia untuk pengembangan. Autentikasi, API koleksi, dan sinkronisasi Android
+masih dalam rencana.
 
 ## Menjalankan dengan Docker
 
@@ -18,7 +19,7 @@ Backend tersedia di `http://127.0.0.1:8000`, dengan respons health
 `{"status":"ok"}`. Container menggunakan Gunicorn, berjalan sebagai user non-root,
 dan memiliki health check HTTP. Dependency produksi dipasang dari `uv.lock`;
 virtual environment lokal, tes, dan file `.env` tidak masuk build context.
-PostgreSQL belum dijalankan karena fondasi backend belum memakai database.
+Compose menjalankan Flask tanpa database secara default.
 
 Untuk mengganti port, set `$env:NUBMARK_BACKEND_PORT = "8080"` sebelum menjalankan
 Compose. Batas request dapat diatur melalui `$env:NUBMARK_MAX_CONTENT_LENGTH`.
@@ -61,7 +62,23 @@ Flag `--debug` hanya untuk pengembangan lokal. Konfigurasi menggunakan environme
 variable dengan prefix `NUBMARK_`, misalnya `NUBMARK_MAX_CONTENT_LENGTH=1048576`
 untuk batas body request 1 MiB. Nilai dibaca sebagai JSON bila valid. File
 `.env.example` mendokumentasikan konfigurasi; `.env` tidak dimuat otomatis.
-Belum ada fitur yang memerlukan secret atau kredensial database.
+
+## Migrasi PostgreSQL
+
+Setel `NUBMARK_DATABASE_URL` di shell sebelum menjalankan perintah migrasi.
+Gunakan URL `postgresql+psycopg://` untuk database pengembangan. Setelah itu,
+jalankan perintah berikut dari `backend/`.
+
+```sh
+uv run --locked flask --app app:create_app db upgrade
+uv run --locked flask --app app:create_app db check
+```
+
+Flask tidak menjalankan migrasi saat aplikasi dimulai. Gunakan
+`db upgrade --sql` untuk meninjau SQL yang akan dijalankan. Migrasi pengujian
+memerlukan database kosong dengan nama berawalan `nubmark_test_` pada socket
+Unix lokal. Setel URL khusus itu ke `NUBMARK_TEST_DATABASE_URL` saat menjalankan
+pytest.
 
 ## Verifikasi
 
@@ -85,7 +102,8 @@ memerlukan reverse proxy HTTPS dan konfigurasi operasional tersendiri.
 
 ## Kontrak API
 
-[OpenAPI](../docs/openapi.yaml) mendokumentasikan endpoint yang tersedia.
+[OpenAPI](../docs/openapi.yaml) mendokumentasikan endpoint liveness dan rancangan
+bentuk data untuk Cloud Beta.
 Error berisi `code`, `message`, dan `requestId`; semua respons memiliki header
 `X-Request-ID` yang dibuat server. Tidak ada kebijakan CORS terbuka.
 

@@ -18,6 +18,7 @@ RUN useradd --system --uid 10001 --create-home nubmark
 WORKDIR /app
 COPY --from=builder /app/.venv /app/.venv
 COPY wsgi.py ./
+COPY migrations ./migrations
 USER nubmark
 
 EXPOSE 8000
