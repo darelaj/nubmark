@@ -10,7 +10,7 @@ from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from app.auth.routes import bearer_user_id, database_unavailable, disable_cache
 from app.kits.validation import MAX_REVISION, canonical_id, kit_fields, utc_text
-from app.models import CloudBuildRecord, CloudKit, db
+from app.models import CloudBuildRecord, CloudExpense, CloudKit, db
 
 kits = Blueprint("kits", __name__)
 kits.after_request(disable_cache)
@@ -29,7 +29,7 @@ def _lookup(query):
     return query.where(CloudKit.user_id == g.kit_owner, CloudKit.deleted_at.is_(None))
 
 
-def _record(kit: CloudKit | CloudBuildRecord) -> dict:
+def _record(kit: CloudKit | CloudBuildRecord | CloudExpense) -> dict:
     record = {
         **kit.fields,
         "id": str(kit.id),
@@ -37,12 +37,14 @@ def _record(kit: CloudKit | CloudBuildRecord) -> dict:
         "updatedAt": utc_text(kit.updated_at),
         "revision": kit.revision,
     }
-    if isinstance(kit, CloudBuildRecord):
-        record["kitId"] = str(kit.kit_id)
+    if isinstance(kit, CloudBuildRecord | CloudExpense):
+        record["kitId"] = str(kit.kit_id) if kit.kit_id is not None else None
     return record
 
 
-def _response(kit: CloudKit | CloudBuildRecord, status: int = 200) -> Response:
+def _response(
+    kit: CloudKit | CloudBuildRecord | CloudExpense, status: int = 200
+) -> Response:
     response = jsonify(_record(kit))
     response.status_code = status
     response.set_etag(str(kit.revision))
@@ -160,6 +162,29 @@ def _mutate(kit_id: str, *, deleting: bool) -> Response:
                 updated_at=kit.updated_at,
                 fields={},
                 revision=CloudBuildRecord.revision + 1,
+            )
+        )
+        linked_expenses = (
+            CloudExpense.user_id == kit.user_id,
+            CloudExpense.kit_id == kit.id,
+            CloudExpense.deleted_at.is_(None),
+        )
+        if (
+            db.session.scalar(
+                select(CloudExpense.id)
+                .where(*linked_expenses, CloudExpense.revision == MAX_REVISION)
+                .limit(1)
+            )
+            is not None
+        ):
+            abort(409)
+        db.session.execute(
+            update(CloudExpense)
+            .where(*linked_expenses)
+            .values(
+                kit_id=None,
+                updated_at=kit.updated_at,
+                revision=CloudExpense.revision + 1,
             )
         )
         kit.deleted_at = kit.updated_at

@@ -68,6 +68,7 @@ def test_draft_components_are_valid_without_advertising_unimplemented_routes():
         rule.rule.replace("<kit_id>", "{kit_id}")
         .replace("<any(stage, journal, session):kind>", "{kind}")
         .replace("<record_id>", "{record_id}")
+        .replace("<expense_id>", "{expense_id}")
         for rule in create_app().url_map.iter_rules()
     }
     for schema in SCHEMAS.values():
