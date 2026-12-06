@@ -29,17 +29,20 @@ def _lookup(query):
     return query.where(CloudKit.user_id == g.kit_owner, CloudKit.deleted_at.is_(None))
 
 
-def _record(kit: CloudKit) -> dict:
-    return {
+def _record(kit: CloudKit | CloudBuildRecord) -> dict:
+    record = {
         **kit.fields,
         "id": str(kit.id),
         "createdAt": utc_text(kit.created_at),
         "updatedAt": utc_text(kit.updated_at),
         "revision": kit.revision,
     }
+    if isinstance(kit, CloudBuildRecord):
+        record["kitId"] = str(kit.kit_id)
+    return record
 
 
-def _response(kit: CloudKit, status: int = 200) -> Response:
+def _response(kit: CloudKit | CloudBuildRecord, status: int = 200) -> Response:
     response = jsonify(_record(kit))
     response.status_code = status
     response.set_etag(str(kit.revision))
@@ -71,8 +74,7 @@ def _expected_revision() -> int:
     return int(match[1])
 
 
-@kits.get("")
-def list_kits() -> Response:
+def _page(query, id_column) -> Response:
     limit = request.args.get("limit", "50")
     if (
         request.args.keys() - {"limit", "after"}
@@ -82,14 +84,19 @@ def list_kits() -> Response:
     ):
         abort(422)
     count = int(limit)
-    query = _lookup(select(CloudKit)).order_by(CloudKit.id).limit(count + 1)
+    query = query.order_by(id_column).limit(count + 1)
     if (after := request.args.get("after")) is not None:
-        query = query.where(CloudKit.id > canonical_id(after))
+        query = query.where(id_column > canonical_id(after))
     records = db.session.scalars(query).all()
     next_after = str(records[count - 1].id) if len(records) > count else None
     return jsonify(
         items=[_record(kit) for kit in records[:count]], nextAfter=next_after
     )
+
+
+@kits.get("")
+def list_kits() -> Response:
+    return _page(_lookup(select(CloudKit)), CloudKit.id)
 
 
 @kits.post("")
