@@ -168,6 +168,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Consented debug worker | The configured Android 15 APK ran the shipping WorkManager worker against disposable Flask and PostgreSQL. It made no upload before consent, sent the queued kit after consent, and preserved the local kit through sign-out. The four targeted tests for photo replay, worker consent, photo deletion review and Profile queue all passed on code at `ab8d373`. |
 
+| Builds navigation icon | The single open-ended wrench uses the existing selection colors and destination. AAPT2 compiled the vector and host rendering confirmed both tints at simulated 100% and 200% label size. The targeted Android navigation test compiled. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

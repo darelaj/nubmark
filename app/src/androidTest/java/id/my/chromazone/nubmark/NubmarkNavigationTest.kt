@@ -1,6 +1,7 @@
 package id.my.chromazone.nubmark
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,6 +33,16 @@ class NubmarkNavigationTest {
             item.performClick().assertIsSelected()
             compose.onNodeWithText(compose.activity.getString(title)).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun buildsWrenchTabSelectsBuildsAndThenReturnsToItsUnselectedState() {
+        val builds = compose.onNodeWithText(compose.activity.getString(R.string.tab_builds))
+        builds.assertIsDisplayed().assertIsNotSelected()
+        builds.performClick().assertIsSelected()
+        compose.onNodeWithText(compose.activity.getString(R.string.title_builds)).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.tab_home)).performClick()
+        builds.assertIsDisplayed().assertIsNotSelected()
     }
 
     @Test
