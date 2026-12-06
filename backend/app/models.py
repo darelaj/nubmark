@@ -135,3 +135,33 @@ class CloudBuildRecord(db.Model):
         DateTime(timezone=True), server_default=func.now()
     )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CloudExpense(db.Model):
+    __tablename__ = "cloud_expenses"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "kit_id"], ["cloud_kits.user_id", "cloud_kits.id"]
+        ),
+        CheckConstraint("revision > 0", name="ck_cloud_expenses_revision"),
+        CheckConstraint(
+            "jsonb_typeof(fields) = 'object'", name="ck_cloud_expenses_fields"
+        ),
+        Index("ix_cloud_expenses_kit", "user_id", "kit_id", "id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    kit_id: Mapped[UUID | None] = mapped_column(Uuid)
+    fields: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    create_digest: Mapped[bytes] = mapped_column(LargeBinary)
+    revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

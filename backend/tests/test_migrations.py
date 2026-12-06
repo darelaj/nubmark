@@ -115,7 +115,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0006_cloud_build_records"
+            == "0007_cloud_expenses"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -562,3 +562,77 @@ def test_build_record_http_lifecycle(migrated_postgres):
     )
     assert client.delete(f"{base}/{kit}", headers=match).status_code == 204
     assert client.get(target, headers=auth).status_code == 404
+
+
+def test_expense_ledger_survives_kit_deletion(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        people = [
+            User(email=f"ledger-{n}@example.invalid", password_hash="synthetic")
+            for n in range(2)
+        ]
+        db.session.add_all(people)
+        db.session.flush()
+        owner, outsider = [
+            {"Authorization": f"Bearer {issue_session(person.id).access_token}"}
+            for person in people
+        ]
+        owner_id = people[0].id
+    client = app.test_client()
+    kit = "005577aa-2134-4356-8968-010101010101"
+    expense_id = "bb5577aa-2134-4356-8968-010101010101"
+    kits, expenses = "/api/v1/kits", "/api/v1/expenses"
+    linked = {
+        "id": expense_id,
+        "kitId": kit,
+        "category": "KIT",
+        "amount": (1 << 63) - 1,
+        "date": "2026-12-05",
+    }
+    original_kit = {"id": kit, "name": "Synthetic", "grade": "HG", "status": "BACKLOG"}
+    assert client.post(kits, headers=owner, json=original_kit).status_code == 201
+    assert client.post(expenses, headers=outsider, json=linked).status_code == 404
+    general = {"id": kit, "category": "TOOL", "amount": 0, "date": "2026-12-05"}
+    assert client.post(expenses, headers=owner, json=general).json["kitId"] is None
+    for wrong in [{"amount": -1}, {"amount": 3.5}, {"date": "2026-02-30"}]:
+        assert (
+            client.post(expenses, headers=owner, json={**linked, **wrong}).status_code
+            == 422
+        )
+    created = client.post(expenses, headers=owner, json=linked)
+    assert created.status_code == 201
+    assert created.json["amount"] == linked["amount"]
+    assert client.post(expenses, headers=owner, json=linked).status_code == 200
+    assert (
+        client.post(expenses, headers=owner, json={**linked, "amount": 1}).status_code
+        == 409
+    )
+    assert client.get(f"{expenses}/{expense_id}", headers=outsider).status_code == 404
+    assert client.get(expenses, headers=outsider).json["items"] == []
+    assert (
+        client.delete(f"{kits}/{kit}", headers={**owner, "If-Match": '"1"'}).status_code
+        == 204
+    )
+    page = client.get(expenses, headers=owner).json["items"]
+    assert len(page) == 2
+    retained = page[1]
+    assert retained["kitId"] is None
+    assert retained["revision"] == 2
+    assert retained["amount"] == linked["amount"]
+    assert client.post(expenses, headers=owner, json=linked).json == retained
+    target = f"{expenses}/{expense_id}"
+    assert (
+        client.delete(target, headers={**owner, "If-Match": '"1"'}).status_code == 409
+    )
+    assert (
+        client.patch(
+            target, headers={**owner, "If-Match": '"2"'}, json={"note": "Updated"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.delete(target, headers={**owner, "If-Match": '"3"'}).status_code == 204
+    )
+    assert client.get(target, headers=owner).status_code == 404
+    with app.app_context(), db.session.begin():
+        db.session.delete(db.session.get(User, owner_id))

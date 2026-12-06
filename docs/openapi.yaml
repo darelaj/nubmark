@@ -202,6 +202,95 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/expenses:
+    get:
+      operationId: listExpenses
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Owner's current expenses in UUID order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpensePage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createExpense
+      description: Repeat the original body and record ID for an idempotent create.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCreate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Expense'
+        '201':
+          $ref: '#/components/responses/Expense'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/expenses/{expense_id}:
+    parameters:
+      - name: expense_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getExpense
+      security: [{AuthAccessToken: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/Expense'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: editExpense
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpensePatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/Expense'
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteExpense
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The expense was deleted and a tombstone retains the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/health:
     get:
       operationId: getHealth
@@ -392,6 +481,17 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/BuildRecord'
+    Expense:
+      description: Owner's current expense, with an ETag for conditional mutations.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ExpenseRecord'
     Kit:
       description: Owner's current kit, with an ETag for subsequent mutations.
       headers:
@@ -754,23 +854,56 @@ components:
           anyOf:
             - $ref: '#/components/schemas/RecordId'
             - type: 'null'
+    ExpenseFields:
+      type: object
+      properties:
+        category: {enum: [KIT, PAINT, TOOL, OTHER]}
+        amount:
+          $ref: '#/components/schemas/NonnegativeInt64'
+        date: {type: string, format: date}
+        shop: {type: [string, 'null'], maxLength: 120}
+        note: {type: [string, 'null'], maxLength: 2000}
+    NullableRecordId:
+      anyOf:
+        - $ref: '#/components/schemas/RecordId'
+        - type: 'null'
     ExpenseRecord:
       description: Whole IDR ledger record. A kit purchase is represented by a KIT expense.
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/ExpenseFields'
         - required: [category, amount, date]
           properties:
             kitId:
-              anyOf:
-                - $ref: '#/components/schemas/RecordId'
-                - type: 'null'
-            category: {enum: [KIT, PAINT, TOOL, OTHER]}
-            amount:
-              $ref: '#/components/schemas/NonnegativeInt64'
-            date: {type: string, format: date}
-            shop: {type: [string, 'null'], maxLength: 120}
-            note: {type: [string, 'null'], maxLength: 2000}
+              $ref: '#/components/schemas/NullableRecordId'
       unevaluatedProperties: false
+    ExpenseCreate:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseFields'
+        - required: [id, category, amount, date]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+            kitId:
+              $ref: '#/components/schemas/NullableRecordId'
+      unevaluatedProperties: false
+    ExpensePatch:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    ExpensePage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ExpenseRecord'
+        nextAfter:
+          $ref: '#/components/schemas/NullableRecordId'
     KitPhotoRecord:
       description: >-
         Draft photo metadata. Photo bytes are handled by the separate authorized

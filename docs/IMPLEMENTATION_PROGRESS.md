@@ -116,11 +116,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Build records API | All 56 pytest cases passed with disposable PostgreSQL. Authenticated routes list and edit stages, journal entries, and completed sessions under the owning kit. Tests cover round trips, revision conflicts, parent ownership, immutable foreign keys, date ordering, repeated creates, and deletion. OpenAPI route discovery and Ruff passed. |
 
+| Owner-scoped expense API | All 57 pytest cases passed with disposable PostgreSQL. Tests cover general and linked expenses, whole IDR up to the 64-bit limit, invalid amounts and dates, repeatable creation, owner isolation, conditional mutation, and retained expenses after kit deletion. Ruff and OpenAPI route discovery passed. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue Phase 7 with general and kit-linked expenses on disposable PostgreSQL. Define collection and sync operation payloads before any Android cloud client.
+3. Continue Phase 7 with private photo handling on the local backend. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
