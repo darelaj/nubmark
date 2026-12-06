@@ -136,9 +136,11 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android protected account state | Six focused JVM tests passed, alongside the five transport tests. They cover registration, login, persisted account-scoped consent, token rotation, sign-out, endpoint changes, storage failure, and AES-GCM integrity. Android Keystore integration compiles. Device-level vault and Profile flow checks remain pending. |
 
-| Android Cloud Sync settings | The configured debug build shows bilingual sign-in and consent settings in Profile. Twenty-six JVM tests passed and the two new Compose tests compiled in the test APK. The Compose and Android Keystore paths still await a device run. The settings preserve guest access and separate upload consent from sign-in. |
+| Android Cloud Sync settings | The configured debug build shows bilingual sign-in and consent settings in Profile. Both debug APKs and the optimized release APK built. The integrated host run passed 27 JVM tests with 0 skips and both lint variants reported 0 errors and 38 warnings. The two new Compose tests compiled in the test APK. The Compose and Android Keystore paths still await a device run. The settings preserve guest access and separate upload consent from sign-in. |
 
 | Two-client backend contract | The opt-in JVM test ran against a fresh disposable PostgreSQL database and a loopback Flask process. Separate HTTP clients registered and signed in, exchanged a kit and tombstone, checked exact replay, rotated one access credential and verified that revocation left the other session active. This is host runtime evidence. Android device behavior remains pending. |
+
+| Local MVP currency and text contrast | Two JVM tests passed. Rupiah formatting retained every digit of a total above `Long.MAX_VALUE` in English and Indonesian. The neutral badge foreground on the soft background now measures 4.69:1, up from 4.23:1. The prior Android 15 suite covered Home and Profile totals and all five navigation labels at 200% text size. Physical TalkBack, API 26 runtime and a new device regression remain pending. |
 
 ## Next implementation tasks
 

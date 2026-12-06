@@ -69,6 +69,7 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 | `surfaceSoftBlue` | `#EDF4FF` | Highlighted statistics and hero sections |
 | `textPrimary` | `#172338` | Headlines, kit names, primary text |
 | `textSecondary` | `#64748B` | Descriptions, captions, metadata |
+| `textOnSoft` | `#5D6D84` | Text and icons on soft surfaces, including neutral status badges |
 | `outline` | `#E2E8F0` | Subtle borders and dividers |
 | `success` | `#22C55E` | Completed state |
 | `successTint` | `#DCFCE7` | Completed badge background |

@@ -584,7 +584,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [x] Counts, progress, build times and spending reconcile with persisted data in Android 15 fixtures.
 - [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
 - [x] App relaunch and process death preserve an active session. Injected clock and boot tests verify review after an uncertain interval.
-- [x] Required Android JVM tests, lint and builds pass in GitHub Actions. The standard Linux runner passed both variants and test APK assembly. The Android 15 emulator suite ran separately.
+- [x] Required Android JVM tests, lint and builds pass in GitHub Actions. The standard Linux runner passed both variants and test APK assembly. The Android 15 emulator suite ran separately. The later cloud settings and local quality builds passed host checks. Re-run device regression on the new combined APK when a supported device is available.
 
 ### Definition of Done — Cloud Beta
 
