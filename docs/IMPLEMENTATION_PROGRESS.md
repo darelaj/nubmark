@@ -142,11 +142,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Local MVP currency and text contrast | Two JVM tests passed. Rupiah formatting retained every digit of a total above `Long.MAX_VALUE` in English and Indonesian. The neutral badge foreground on the soft background now measures 4.69:1, up from 4.23:1. The prior Android 15 suite covered Home and Profile totals and all five navigation labels at 200% text size. Physical TalkBack, API 26 runtime and a new device regression remain pending. |
 
+| Android transactional outbox | Room v6 adds account-scoped capture and durable change intents for all six syncable tables. A JVM test passed and host SQLite executed the Kotlin-generated migration and triggers against a Room v5 fixture. It verified schema parity, guest isolation, account scoping, generation order, rollback, cascade and pull suppression. The new Room migration and DAO instrumentation tests compiled and still need a device. No worker or upload is armed by this checkpoint. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue with the transactional Room outbox and WorkManager sync. Define collection and sync operation payloads before any Android cloud client.
+3. Continue with durable push operation receipts and WorkManager sync. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
