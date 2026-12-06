@@ -9,7 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, select
 
-from app.models import AuthSession, db
+from app.models import AuthSession, ConsumedRefreshToken, db
 
 ACCESS_LIFETIME_SECONDS = 900
 REFRESH_LIFETIME = timedelta(days=30)
@@ -55,8 +55,19 @@ def rotate_session(refresh_token: str) -> TokenPair | None:
         .execution_options(populate_existing=True)
     )
     now = datetime.now(UTC)
-    if session is None or session.refresh_expires_at <= now:
+    if session is None:
+        consumed_session = (
+            select(ConsumedRefreshToken.session_id)
+            .where(ConsumedRefreshToken.digest == digest)
+            .scalar_subquery()
+        )
+        db.session.execute(
+            delete(AuthSession).where(AuthSession.id == consumed_session)
+        )
         return None
+    if session.refresh_expires_at <= now:
+        return None
+    db.session.add(ConsumedRefreshToken(digest=digest, session_id=session.id))
     return _renew(session, now)
 
 

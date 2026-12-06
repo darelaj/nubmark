@@ -522,7 +522,7 @@ host HTTP health returned 200, and the runtime user was confirmed non-root with
 pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 #### Phase 7 — Auth and cloud data APIs
-- [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Refresh reuse detection and expired session cleanup remain open before public cloud access.
+- [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Reuse revokes that session and preserves separate sessions. Expired credential cleanup, deployment controls and public account recovery remain open.
 - [ ] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense.
 - [ ] Implement photo upload/retrieve/delete with validation and private storage.
 - [~] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
@@ -615,4 +615,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with session reuse handling and owner-scoped collection records.
+**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with owner-scoped collection records.

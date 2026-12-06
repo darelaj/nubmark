@@ -145,9 +145,9 @@ def refresh() -> Response:
     token = _refresh_token()
     with db.session.begin():
         pair = rotate_session(token)
-        if pair is None:
-            _unauthorized()
-        return _tokens(pair)
+    if pair is None:
+        _unauthorized()
+    return _tokens(pair)
 
 
 @auth.post("/logout")

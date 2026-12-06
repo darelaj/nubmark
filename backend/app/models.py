@@ -63,3 +63,12 @@ class AuthAttempt(db.Model):
     source_digest: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
     attempts: Mapped[int]
     reset_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ConsumedRefreshToken(db.Model):
+    __tablename__ = "consumed_refresh_tokens"
+
+    digest: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey("auth_sessions.id", ondelete="CASCADE"), index=True
+    )

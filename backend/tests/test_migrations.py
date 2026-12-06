@@ -17,7 +17,7 @@ from app.auth.sessions import (
     revoke_session,
     rotate_session,
 )
-from app.models import AuthAttempt, AuthSession, User, db
+from app.models import AuthAttempt, AuthSession, ConsumedRefreshToken, User, db
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -107,7 +107,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0003_auth_attempts"
+            == "0004_consumed_refresh_tokens"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -150,11 +150,13 @@ def test_session_rotation_revocation_expiry_and_account_cascade(migrated_postgre
         assert rotated is not None
 
     with app.app_context(), db.session.begin():
-        assert rotate_session(pair.refresh_token) is None
         assert authenticated_user_id(pair.access_token) is None
         assert authenticated_user_id(rotated.access_token) == first_id
         revoke_session(pair.refresh_token)
         assert authenticated_user_id(rotated.access_token) == first_id
+        assert rotate_session(pair.refresh_token) is None
+        assert authenticated_user_id(rotated.access_token) is None
+        assert db.session.query(ConsumedRefreshToken).count() == 0
         revoke_session(rotated.refresh_token)
         revoke_session(rotated.refresh_token)
         assert authenticated_user_id(rotated.access_token) is None
@@ -175,7 +177,9 @@ def test_session_rotation_revocation_expiry_and_account_cascade(migrated_postgre
         assert db.session.query(AuthSession).count() == 0
 
 
-def test_concurrent_refresh_only_rotates_once(migrated_postgres):
+def test_concurrent_refresh_rotates_once_and_revokes_compromised_session(
+    migrated_postgres,
+):
     app = migrated_postgres
     with app.app_context(), db.session.begin():
         account = User(email="race@example.invalid", password_hash="synthetic-fixture")
@@ -197,7 +201,7 @@ def test_concurrent_refresh_only_rotates_once(migrated_postgres):
         winners = [result for result in (first.result(8), second.result(8)) if result]
     assert len(winners) == 1
     with app.app_context(), db.session.begin():
-        assert authenticated_user_id(winners[0].access_token) == account_id
+        assert authenticated_user_id(winners[0].access_token) is None
         assert authenticated_user_id(pair.access_token) is None
 
 
@@ -252,13 +256,16 @@ def test_auth_http_lifecycle(migrated_postgres):
     assert rotation.status_code == 200
     renewed = rotation.json
     assert renewed["refreshToken"] != tokens["refreshToken"]
-    assert post("refresh", payload).status_code == 401
     assert account(tokens["accessToken"]).status_code == 401
     assert account(renewed["accessToken"]).status_code == 200
-
-    logout = post("logout", {"refreshToken": renewed["refreshToken"]})
-    assert logout.status_code == 204 and not logout.data
+    assert post("refresh", payload).status_code == 401
     assert account(renewed["accessToken"]).status_code == 401
+    assert post("refresh", {"refreshToken": renewed["refreshToken"]}).status_code == 401
+
+    new_session = post("login", credentials).json
+    logout = post("logout", {"refreshToken": new_session["refreshToken"]})
+    assert logout.status_code == 204 and not logout.data
+    assert account(new_session["accessToken"]).status_code == 401
 
 
 def test_auth_input_and_request_limits(migrated_postgres):
