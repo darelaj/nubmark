@@ -3,7 +3,7 @@ from hashlib import sha256
 from json import dumps
 
 from flask import Blueprint, Response, abort, request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
@@ -17,7 +17,7 @@ from app.kits.routes import (
     require_account,
 )
 from app.kits.validation import MAX_REVISION, canonical_id, timestamp_text, valid_text
-from app.models import CloudBuildRecord, CloudKit, db
+from app.models import CloudBuildRecord, CloudKit, CloudKitPhoto, db
 
 build_records = Blueprint("build_records", __name__)
 build_records.before_request(require_account)
@@ -156,6 +156,31 @@ def mutate_record(kit_id: str, kind: str, record_id: str) -> Response:
     record.revision += 1
     record.updated_at = datetime.now(UTC)
     if request.method == "DELETE":
+        if kind == "journal":
+            linked = (
+                CloudKitPhoto.user_id == record.user_id,
+                CloudKitPhoto.kit_id == record.kit_id,
+                CloudKitPhoto.entry_id == record.id,
+                CloudKitPhoto.deleted_at.is_(None),
+            )
+            if (
+                db.session.scalar(
+                    select(CloudKitPhoto.id)
+                    .where(*linked, CloudKitPhoto.revision == MAX_REVISION)
+                    .limit(1)
+                )
+                is not None
+            ):
+                abort(409)
+            db.session.execute(
+                update(CloudKitPhoto)
+                .where(*linked)
+                .values(
+                    entry_id=None,
+                    updated_at=record.updated_at,
+                    revision=CloudKitPhoto.revision + 1,
+                )
+            )
         record.deleted_at = record.updated_at
         record.fields = {}
         response = Response(status=204)

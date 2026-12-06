@@ -125,3 +125,16 @@ Operasi POST berbagi batas 12 permintaan per menit untuk alamat sumber yang
 diterima WSGI. Header `X-Forwarded-For` tidak dipercaya. Konfigurasi proxy
 tepercaya, pembatasan di sisi infrastruktur, dan pembersihan data sesi dan
 pembatasan yang kedaluwarsa masih menjadi pekerjaan sebelum akses publik.
+
+
+## Penyimpanan foto privat untuk pengembangan
+
+Di Linux, buat direktori khusus dengan izin `0700`. Setel `NUBMARK_PHOTO_ROOT`
+ke path absolut direktori tersebut. Gunakan path yang dapat ditulis oleh user
+backend. Pada container, mount direktori khusus dengan izin yang sesuai.
+Rute foto memerlukan akun dan kit milik akun tersebut. File JPEG dan PNG
+diperiksa dan disimpan sebagai pasangan JPEG penuh dan thumbnail privat.
+Path perangkat dan nama object internal tidak dikirim ke klien.
+
+Gunakan direktori ini hanya untuk pengembangan. Penjadwalan pembersihan file
+tanpa referensi dan object storage privat produksi masih dalam rencana.

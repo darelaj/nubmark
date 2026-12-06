@@ -115,7 +115,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0007_cloud_expenses"
+            == "0008_cloud_kit_photos"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -636,3 +636,97 @@ def test_expense_ledger_survives_kit_deletion(migrated_postgres):
     assert client.get(target, headers=owner).status_code == 404
     with app.app_context(), db.session.begin():
         db.session.delete(db.session.get(User, owner_id))
+
+
+def test_photo_api_upload_download_attachment_and_removal(migrated_postgres, tmp_path):
+    from io import BytesIO
+
+    from PIL import Image
+
+    root = tmp_path / "private"
+    root.mkdir(mode=0o700)
+    app = create_app(
+        {
+            "DATABASE_URL": migrated_postgres.config["DATABASE_URL"],
+            "PHOTO_ROOT": str(root),
+        }
+    )
+    with app.app_context(), db.session.begin():
+        users = [
+            User(email=f"photo-{n}@example.invalid", password_hash="synthetic")
+            for n in range(2)
+        ]
+        db.session.add_all(users)
+        db.session.flush()
+        first, second = [
+            {"Authorization": f"Bearer {issue_session(user.id).access_token}"}
+            for user in users
+        ]
+    client = app.test_client()
+    kit = "005577aa-2134-4356-8968-010101010101"
+    entry = "bb5577aa-2134-4356-8968-010101010101"
+    photo = "aa5577aa-2134-4356-8968-010101010101"
+    base = "/api/v1/kits"
+    kit_details = {"id": kit, "name": "Synthetic", "grade": "HG", "status": "BUILDING"}
+    assert client.post(base, headers=first, json=kit_details).status_code == 201
+    log = f"{base}/{kit}/journal"
+    payload = {
+        "id": entry,
+        "loggedAt": "2026-12-05T20:00:00Z",
+        "body": "Trimmed gates.",
+    }
+    assert client.post(log, headers=first, json=payload).status_code == 201
+    gallery = f"{base}/{kit}/photos"
+    detail = f"{gallery}/{photo}"
+
+    with BytesIO() as stream, Image.new("RGB", (512, 240), "blue") as synthetic:
+        synthetic.save(stream, format="JPEG")
+        image_bytes = stream.getvalue()
+
+    def upload(headers, *, image=image_bytes):
+        return client.post(
+            gallery,
+            headers=headers,
+            data={
+                "id": photo,
+                "type": "WIP",
+                "entryId": entry,
+                "image": (BytesIO(image), "fixture.jpg", "image/jpeg"),
+            },
+        )
+
+    assert upload(second).status_code == 404
+    assert upload(first, image=b"plain text").status_code == 422
+    assert not list(root.iterdir())
+    added = upload(first)
+    assert added.status_code == 201
+    assert added.headers["ETag"] == '"1"'
+    assert added.json["entryId"] == entry
+    assert "objectKey" not in added.json
+    assert len(list(root.iterdir())) == 2
+    assert upload(first).status_code == 200
+    assert len(list(root.iterdir())) == 2
+    assert client.get(detail, headers=second).status_code == 404
+    for query, expected in [("", (512, 240)), ("?variant=thumbnail", (400, 188))]:
+        with client.get(detail + query, headers=first) as downloaded:
+            assert downloaded.headers["Cache-Control"] == "no-store"
+            assert downloaded.mimetype == "image/jpeg"
+            with Image.open(BytesIO(downloaded.data)) as decoded:
+                assert decoded.size == expected
+
+    assert (
+        client.delete(
+            f"{log}/{entry}", headers={**first, "If-Match": '"1"'}
+        ).status_code
+        == 204
+    )
+    listed = client.get(gallery, headers=first).json["items"]
+    assert listed[0]["entryId"] is None and listed[0]["revision"] == 2
+    assert (
+        client.delete(detail, headers={**first, "If-Match": '"1"'}).status_code == 409
+    )
+    assert (
+        client.delete(detail, headers={**first, "If-Match": '"2"'}).status_code == 204
+    )
+    assert client.get(detail, headers=first).status_code == 404
+    assert not list(root.iterdir())

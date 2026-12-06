@@ -165,3 +165,42 @@ class CloudExpense(db.Model):
         DateTime(timezone=True), server_default=func.now()
     )
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CloudKitPhoto(db.Model):
+    __tablename__ = "cloud_kit_photos"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "kit_id"],
+            ["cloud_kits.user_id", "cloud_kits.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "photo_type IN ('BOX', 'WIP', 'FINAL')", name="ck_cloud_photo_type"
+        ),
+        CheckConstraint("revision > 0", name="ck_cloud_photo_revision"),
+        Index("ix_cloud_photos_kit", "user_id", "kit_id", "id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    kit_id: Mapped[UUID] = mapped_column(Uuid)
+    entry_id: Mapped[UUID | None] = mapped_column(Uuid)
+    photo_type: Mapped[str] = mapped_column(String(5))
+    object_key: Mapped[UUID] = mapped_column(Uuid, unique=True)
+    create_digest: Mapped[bytes] = mapped_column(LargeBinary)
+    revision: Mapped[int] = mapped_column(BigInteger, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def fields(self) -> dict[str, Any]:
+        return {
+            "type": self.photo_type,
+            "entryId": str(self.entry_id) if self.entry_id else None,
+        }

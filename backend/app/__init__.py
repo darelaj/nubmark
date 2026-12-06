@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -12,8 +13,10 @@ from app.auth.routes import auth
 from app.errors import register_error_handlers
 from app.expenses.routes import expenses
 from app.kits.build_routes import build_records
+from app.kits.photo_routes import kit_photos
 from app.kits.routes import kits
 from app.models import db
+from app.storage.photos import LocalPhotoStore
 
 migrate = Migrate(render_as_batch=False)
 
@@ -44,6 +47,9 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
         db.init_app(app)
         migrate.init_app(app, db)
 
+    if photo_root := app.config.get("PHOTO_ROOT"):
+        app.extensions["local_photo_store"] = LocalPhotoStore(Path(photo_root))
+
     @app.before_request
     def assign_request_id() -> None:
         g.request_id = str(uuid4())
@@ -59,4 +65,5 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
     app.register_blueprint(kits, url_prefix="/api/v1/kits")
     app.register_blueprint(build_records, url_prefix="/api/v1/kits")
     app.register_blueprint(expenses, url_prefix="/api/v1/expenses")
+    app.register_blueprint(kit_photos, url_prefix="/api/v1/kits")
     return app
