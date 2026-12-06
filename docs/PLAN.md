@@ -497,7 +497,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Set up PostgreSQL, SQLAlchemy and Alembic through Flask-Migrate. The initial account schema passed upgrade, downgrade and re-upgrade on disposable PostgreSQL 17.
 - [~] Set up Docker dev environment, DB health check and production WSGI entrypoint. Liveness and readiness passed local tests. The updated image still needs a container build check.
 - [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Operation request and response contracts remain pending.
-- [ ] Add API CI using an ephemeral PostgreSQL test DB.
+- [~] Add API CI using an ephemeral PostgreSQL test DB. The workflow and socket-only test harness passed locally. Hosted execution is pending.
 
 **Exit:** Backend boots reproducibly; `/api/v1/health` and migration/test checks pass.
 
@@ -581,7 +581,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [x] Counts, progress, build times and spending reconcile with persisted data in Android 15 fixtures.
 - [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
 - [x] App relaunch and process death preserve an active session. Injected clock and boot tests verify review after an uncertain interval.
-- [ ] Required Android tests, lint and builds pass in GitHub Actions. The workflow builds both variants and runs JVM tests and lint. Emulator regression is a separate device check.
+- [x] Required Android JVM tests, lint and builds pass in GitHub Actions. The standard Linux runner passed both variants and test APK assembly. The Android 15 emulator suite ran separately.
 
 ### Definition of Done — Cloud Beta
 
