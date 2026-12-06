@@ -128,6 +128,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Durable sync change feed | All 66 pytest cases passed with disposable PostgreSQL. The feed records committed revisions and deletion markers for each account and uses a cursor bound to that account’s stream. Tests verify migration backfill, bounded pagination, cursor isolation, rollback, and parent and child tombstones. That test also caught a partial ORM flush before deletion, which was corrected before checkpointing. Push and the Android client remain pending. |
 
+| Sync push payload contract | All 67 pytest cases passed with disposable PostgreSQL. The draft OpenAPI shapes bound batch size, scope child records to a kit, separate creation from conditional mutations, and return operation revisions and replay outcomes. Validation tests reject owner input and server-managed fields. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

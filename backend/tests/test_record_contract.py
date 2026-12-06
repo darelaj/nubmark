@@ -207,3 +207,44 @@ def test_sync_change_contract_matches_topic_and_excludes_private_fields():
     feed.validate({"entity": "kit", "id": KIT_ID, "revision": 2, "deletedAt": NOW})
     assert not feed.is_valid({"entity": "expense", "record": kit})
     assert not feed.is_valid({"entity": "kit", "record": {**kit, "ownerId": RECORD_ID}})
+
+
+def test_draft_sync_push_contract_checks_owner_scope_actions_and_versions():
+    request = validator("DraftSyncPushRequest")
+    operation = {
+        "operationId": RECORD_ID,
+        "entity": "kit",
+        "recordId": KIT_ID,
+        "action": "create",
+        "values": {"name": "Model", "grade": "HG", "status": "BACKLOG"},
+    }
+    request.validate({"operations": [operation]})
+    for change in [
+        {"ownerId": RECORD_ID},
+        {"parentKitId": KIT_ID},
+        {"expectedRevision": 1},
+        {"values": {"revision": 1, "name": "Model"}},
+    ]:
+        assert not request.is_valid({"operations": [{**operation, **change}]})
+    assert not request.is_valid({"operations": [operation] * 51})
+    stage = {
+        **operation,
+        "entity": "buildStage",
+        "parentKitId": KIT_ID,
+        "values": {"template": "ARMOR", "state": "TODO", "position": 1},
+    }
+    request.validate({"operations": [stage]})
+    assert not request.is_valid({"operations": [{**stage, "parentKitId": None}]})
+    assert not request.is_valid(
+        {"operations": [{**stage, "values": {"name": "Missing fields"}}]}
+    )
+    update = {
+        **stage,
+        "action": "update",
+        "expectedRevision": 2,
+        "values": {"state": "DONE"},
+    }
+    request.validate({"operations": [update]})
+    assert not request.is_valid({"operations": [{**update, "expectedRevision": 0}]})
+    delete = {key: value for key, value in update.items() if key != "values"}
+    request.validate({"operations": [{**delete, "action": "delete"}]})
