@@ -12,6 +12,7 @@ import id.my.chromazone.nubmark.data.sync.CloudWorkScheduler
 import id.my.chromazone.nubmark.data.sync.RoomCloudConflicts
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountIssue
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountState
+import id.my.chromazone.nubmark.domain.cloud.CloudPhotoQueue
 import java.util.Optional
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,6 +30,7 @@ internal data class CloudSettingsState(
     val issue: CloudAccountIssue? = null,
     val conflicts: List<CloudConflict> = emptyList(),
     val conflictResult: CloudConflictResult? = null,
+    val photoQueue: CloudPhotoQueue? = null,
 )
 
 internal sealed interface CloudSettingsEvent {
@@ -55,11 +57,15 @@ internal class CloudSettingsViewModel @Inject constructor(
     private val busy = MutableStateFlow(true)
     private val issue = MutableStateFlow<CloudAccountIssue?>(null)
     private val resolution = MutableStateFlow<CloudConflictResult?>(null)
-    private val conflicts = accounts.state.flatMapLatest { account ->
+    private val review = accounts.state.flatMapLatest { account ->
         val id = if (account is CloudAccountState.SignedIn && account.uploadAllowed) accounts.accountId() else null
-        if (id == null) flowOf(emptyList()) else conflictRepository.observe(id)
+        if (id == null) flowOf(Review()) else combine(
+            conflictRepository.observe(id), conflictRepository.observePhotoQueue(id), ::Review,
+        )
     }
-    val state = combine(accounts.state, busy, issue, conflicts, resolution, ::CloudSettingsState).stateIn(
+    val state = combine(accounts.state, busy, issue, review, resolution) { account, isBusy, error, reviews, result ->
+        CloudSettingsState(account, isBusy, error, reviews.conflicts, result, reviews.photoQueue)
+    }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
         CloudSettingsState(accounts.state.value, busy = true),
@@ -115,6 +121,11 @@ internal class CloudSettingsViewModel @Inject constructor(
         if (result == CloudConflictResult.RESOLVED) scheduler.orElse(null)?.enable(id)
         return null
     }
+
+    private data class Review(
+        val conflicts: List<CloudConflict> = emptyList(),
+        val photoQueue: CloudPhotoQueue? = null,
+    )
 
     private suspend fun signOut(): CloudAccountIssue? {
         val id = accounts.accountId()

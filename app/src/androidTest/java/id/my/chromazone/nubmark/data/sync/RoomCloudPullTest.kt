@@ -240,6 +240,40 @@ class RoomCloudPullTest {
         }
     }
 
+    @Test
+    fun useCloudForAPhotoDeletionQueuesTheFileOperationAfterReview() = runBlocking {
+        val db = database()
+        try {
+            val outbox = RoomCloudOutbox(db)
+            val pull = RoomCloudPull(db)
+            val conflicts = RoomCloudConflicts(db)
+            outbox.beginCapture(OWNER)
+            val kit = CloudChange.Kit(CloudEntity.KIT, cloudKit(LOCAL, "Fixture kit"))
+            assertTrue(pull.storePage(OWNER, null, CloudChangePage(listOf(kit), "first", false)))
+            pull.applyPending(OWNER)
+            db.kitPhotos().insert(
+                KitPhotoEntity(
+                    COVER.recordId(), LOCAL.recordId(), KitPhotoType.WIP, null,
+                    "fixture.jpg", "thumb.jpg", 1, 1,
+                ),
+            )
+            val deleted = CloudChange.Tombstone(CloudEntity.PHOTO, COVER, 2, NOW)
+            assertTrue(pull.storePage(OWNER, "first", CloudChangePage(listOf(deleted), "second", false)))
+            pull.applyPending(OWNER)
+            val conflict = conflicts.observe(OWNER).first().single()
+            assertEquals(
+                CloudConflictResult.RESOLVED,
+                conflicts.resolve(OWNER, conflict, CloudConflictChoice.USE_CLOUD),
+            )
+            assertTrue(outbox.pending(OWNER).isEmpty())
+            assertTrue(conflicts.observe(OWNER).first().isEmpty())
+            assertEquals(COVER, db.cloudSyncInbox().pendingPhotos(OWNER).single().recordId)
+            assertTrue(db.kitPhotos().findById(COVER.recordId()) != null)
+        } finally {
+            db.close()
+        }
+    }
+
     private fun database(): NubmarkDatabase {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         return Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java)

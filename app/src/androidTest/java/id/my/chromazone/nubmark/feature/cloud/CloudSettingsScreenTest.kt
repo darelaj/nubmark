@@ -10,6 +10,7 @@ import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.data.sync.CloudConflict
 import id.my.chromazone.nubmark.data.sync.CloudConflictChoice
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountState
+import id.my.chromazone.nubmark.domain.cloud.CloudPhotoQueue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -19,6 +20,28 @@ class CloudSettingsScreenTest {
     val compose = createComposeRule()
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun showsThePersistedPhotoQueueWhileCloudSyncIsEnabled() {
+        compose.setContent {
+            MaterialTheme {
+                CloudSettingsScreen(
+                    CloudSettingsState(
+                        CloudAccountState.SignedIn("fixture@example.invalid", true),
+                        photoQueue = CloudPhotoQueue(outgoing = 2, incoming = 1),
+                    ),
+                    onBack = {},
+                    onEvent = {},
+                )
+            }
+        }
+        val resources = context.resources
+        compose.onNodeWithText(resources.getQuantityString(R.plurals.cloud_photo_queue_outgoing, 2, 2))
+            .performScrollTo().assertExists()
+        compose.onNodeWithText(resources.getQuantityString(R.plurals.cloud_photo_queue_incoming, 1, 1))
+            .performScrollTo().assertExists()
+        compose.onNodeWithText(context.getString(R.string.cloud_photo_queue_empty)).assertDoesNotExist()
+    }
 
     @Test
     fun reviewExplainsCloudDeletionBeforeDispatchingKeepOnDevice() {

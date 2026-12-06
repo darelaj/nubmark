@@ -299,4 +299,13 @@
     <string name="cloud_conflict_changed">Item ini berubah lagi. Tinjau versi terbaru.</string>
     <string name="cloud_conflict_children">Kit ini memiliki perubahan yang belum disinkronkan. Simpan kit di perangkat untuk mempertahankan perubahan tersebut.</string>
     <string name="cloud_conflict_incompatible">Pilihan ini tidak tersedia untuk item ini. Data lokal Anda masih tersimpan.</string>
+    <string name="cloud_photo_queue_title">Sinkronisasi foto</string>
+    <string name="cloud_photo_queue_empty">Tidak ada perubahan foto dalam antrean.</string>
+    <plurals name="cloud_photo_queue_outgoing">
+        <item quantity="other">%1$d perubahan foto siap dikirim</item>
+    </plurals>
+    <plurals name="cloud_photo_queue_incoming">
+        <item quantity="other">%1$d perubahan foto cloud perlu diterapkan</item>
+    </plurals>
+    <string name="cloud_conflict_review_local_copy">Pakai versi cloud akan menerapkan perubahan dari cloud. Simpan di perangkat akan mempertahankan salinan hanya di sini.</string>
 </resources>

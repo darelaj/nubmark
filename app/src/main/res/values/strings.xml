@@ -305,4 +305,15 @@
     <string name="cloud_conflict_changed">This item changed again. Review the latest version.</string>
     <string name="cloud_conflict_children">This kit has unsynced changes. Keep it on this device to preserve those changes.</string>
     <string name="cloud_conflict_incompatible">This choice is unavailable for the current item. Your local data is still here.</string>
+    <string name="cloud_photo_queue_title">Photo sync</string>
+    <string name="cloud_photo_queue_empty">No photo changes queued.</string>
+    <plurals name="cloud_photo_queue_outgoing">
+        <item quantity="one">%1$d photo change to send</item>
+        <item quantity="other">%1$d photo changes to send</item>
+    </plurals>
+    <plurals name="cloud_photo_queue_incoming">
+        <item quantity="one">%1$d cloud photo change to apply</item>
+        <item quantity="other">%1$d cloud photo changes to apply</item>
+    </plurals>
+    <string name="cloud_conflict_review_local_copy">Use cloud will apply the edit from the cloud. Keep on device will keep this copy here only.</string>
 </resources>

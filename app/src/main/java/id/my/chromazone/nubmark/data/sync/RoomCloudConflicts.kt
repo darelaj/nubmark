@@ -18,6 +18,7 @@ internal data class CloudConflict(
     val deletedInCloud: Boolean,
     val name: String? = null,
     val changedSinceRejection: Boolean = false,
+    val keepsLocalCopy: Boolean = false,
 )
 
 internal enum class CloudConflictChoice { KEEP_DEVICE, USE_CLOUD }
@@ -29,6 +30,8 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
     private val leases = database.cloudSyncProgress()
     private val progress = RoomCloudSyncProgress(database)
     private val pull = RoomCloudPull(database)
+
+    fun observePhotoQueue(accountId: String) = inbox.observePhotoQueue(accountId)
 
     fun observe(accountId: String) = combine(
         inbox.observeConflicts(accountId),
@@ -45,6 +48,8 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
                 name = if (remote is CloudChange.Kit) remote.record.name
                     else if (change.entity == "kit") database.kits().findById(change.recordId.recordId())?.name
                     else null,
+                keepsLocalCopy = remote is CloudChange.Tombstone || local[key] == null ||
+                    (remote is CloudChange.Photo && local[key]?.deleted != true),
             )
         }
         val missing = rejected.mapNotNull { lease ->
@@ -86,6 +91,9 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
         val remote = incoming?.let { cloudJson.decodeFromString<CloudChange>(it.body) }
         if (choice == CloudConflictChoice.USE_CLOUD) {
             if (incoming == null) return CloudConflictResult.INCOMPATIBLE
+            if (remote is CloudChange.Photo && hasDifferentLocalPhoto(accountId, selected.recordId)) {
+                return CloudConflictResult.INCOMPATIBLE
+            }
             if (remote is CloudChange.Tombstone && selected.entity == "kit" &&
                 outbox.hasPendingChildren(accountId, selected.recordId)
             ) return CloudConflictResult.HAS_CHILD_EDITS
@@ -95,11 +103,15 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
             lease?.let { leases.deleteLease(it) }
             val reviewed = incoming.copy(conflict = false)
             inbox.save(reviewed)
-            pull.applyPending(accountId, reviewed)
-            if (inbox.find(accountId, selected.entity, selected.recordId) != null) {
-                throw IncompatibleResolution()
+            if (selected.entity != "kitPhoto") {
+                pull.applyPending(accountId, reviewed)
+                if (inbox.find(accountId, selected.entity, selected.recordId) != null) {
+                    throw IncompatibleResolution()
+                }
             }
-        } else if (incoming != null && (remote is CloudChange.Tombstone || local == null)) {
+        } else if (incoming != null &&
+            (remote is CloudChange.Tombstone || local == null || (remote is CloudChange.Photo && !local.deleted))
+        ) {
             // Server tombstones keep their UUIDs. Preserve this local copy without reusing that UUID.
             inbox.save(incoming.copy(conflict = true, keptLocal = true))
         } else if (incoming != null) {
@@ -116,6 +128,10 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
         }
         return CloudConflictResult.RESOLVED
     }
+
+    private suspend fun hasDifferentLocalPhoto(accountId: String, recordId: String): Boolean =
+        progress.remoteRevision(accountId, "kitPhoto", recordId) == null &&
+            database.kitPhotos().findById(recordId.recordId()) != null
 
     private class IncompatibleResolution : RuntimeException()
 }
