@@ -523,7 +523,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 #### Phase 7 — Auth and cloud data APIs
 - [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Reuse revokes that session and preserves separate sessions. Expired credential cleanup, deployment controls and public account recovery remain open.
-- [~] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense. Kit endpoints now enforce account-scoped UUIDs, bounded UUID pagination, repeatable creates, conditional revisions and deletion tombstones.
+- [~] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense. Kit endpoints now enforce account-scoped UUIDs, bounded UUID pagination, repeatable creates, conditional revisions and deletion tombstones. PostgreSQL also scopes build stages, journal entries and sessions to their parent kit. Deleting a kit tombstones its build records in the same transaction. The child operation contracts and routes are pending.
 - [ ] Implement photo upload/retrieve/delete with validation and private storage.
 - [~] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
 - [ ] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
