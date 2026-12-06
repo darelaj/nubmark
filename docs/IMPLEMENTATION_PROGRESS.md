@@ -132,11 +132,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Atomic sync push | All 68 backend tests passed with disposable PostgreSQL. A batch creates and updates kits, stages, journal entries, sessions and expenses in order. The fixture proves exact retries do not write twice, a stale second operation rolls back an earlier update and stream events, cross-account writes fail, and kit deletion retains the expense. Ruff and OpenAPI route discovery passed. |
 
+| Android cloud transport | Five JVM tests passed against loopback HTTP fixtures. They cover the five account routes, typed sync records and tombstones, explicit nulls and replay acknowledgments, photo transfers, structured conflicts, and redirect and cleartext behavior. Production Kotlin compiled. The App still has no network permission or cloud entry point. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue with the Android remote transport and local contract tests. Define collection and sync operation payloads before any Android cloud client.
+3. Continue with optional Android sign-in, protected session storage and explicit consent. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
