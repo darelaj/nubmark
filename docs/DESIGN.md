@@ -342,7 +342,9 @@ charts are planned for later.
 In the configured Cloud Beta debug build, Cloud Sync opens from Profile.
 While sync is enabled, it shows queued photo changes and a list of changes that
 need review. Each conflicting item opens a dialog that explains what the cloud
-change does and offers the available actions.
+change does and offers the available actions. When two photos share a UUID,
+Keep on device preserves the local photo here. Use cloud replaces it once
+the full image and thumbnail have both been verified.
 
 ---
 

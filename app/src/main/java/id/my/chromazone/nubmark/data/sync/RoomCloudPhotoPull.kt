@@ -11,6 +11,7 @@ import id.my.chromazone.nubmark.data.remote.CloudChange
 import id.my.chromazone.nubmark.data.remote.CloudPhoto
 import id.my.chromazone.nubmark.data.remote.cloudJson
 import id.my.chromazone.nubmark.data.storage.PhotoFileLock
+import id.my.chromazone.nubmark.data.storage.PhotoReplacementJournal
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.model.KitPhotoType
 import id.my.chromazone.nubmark.domain.model.KitStatus
@@ -26,6 +27,7 @@ internal class RoomCloudPhotoPull(
     private val storage: PrivatePhotoStore,
     private val fileLock: PhotoFileLock,
     private val downloader: CloudPhotoDownloader,
+    private val replacement: PhotoReplacementJournal,
 ) {
     private val inbox = database.cloudSyncInbox()
     private val outbox = database.cloudOutbox()
@@ -50,7 +52,10 @@ internal class RoomCloudPhotoPull(
                     val record = change.record.toLocal()
                     if (!isCurrent(entry, record.kitId.toString()) || !readyForPhoto(record)) continue
                     attempted++
-                    val result = if (photos.findById(record.id) != null && storage.hasFiles(record.id)) {
+                    val existing = photos.findById(record.id)
+                    val result = if (requiresReview(entry, existing, record) ||
+                        (existing != null && !entry.replaceLocalPhoto && storage.hasFiles(record.id))
+                    ) {
                         applyPhoto(entry, record)
                         SyncCycleOutcome.COMPLETE
                     } else {
@@ -78,7 +83,10 @@ internal class RoomCloudPhotoPull(
         outbox.capture()?.accountId == entry.accountId &&
             inbox.find(entry.accountId, entry.entity, entry.recordId) == entry &&
             outbox.find(entry.accountId, entry.entity, entry.recordId) == null &&
-            (parentKitId == null || !hasHeldDeletion(entry.accountId, parentKitId))
+            (parentKitId == null || !hasHeldDeletion(entry.accountId, parentKitId)) &&
+            inbox.parentKit(entry.entity, entry.recordId)?.let { previous ->
+                previous == parentKitId || !hasHeldDeletion(entry.accountId, previous)
+            } != false
 
     private suspend fun hasHeldDeletion(accountId: String, kitId: String): Boolean {
         val parent = inbox.find(accountId, "kit", kitId) ?: return false
@@ -96,22 +104,29 @@ internal class RoomCloudPhotoPull(
             database.withTransaction {
                 if (!isCurrent(entry, record.kitId.toString()) || !readyForPhoto(record)) return@withTransaction
                 val existing = photos.findById(record.id)
-                if (existing != null && existing.kitId != record.kitId) {
+                if (requiresReview(entry, existing, record)) {
                     inbox.save(entry.copy(conflict = true))
                     return@withTransaction
                 }
-                if (!storage.hasFiles(record.id)) {
+                if (entry.replaceLocalPhoto || !storage.hasFiles(record.id)) {
                     if (image == null || thumbnail == null) return@withTransaction
                     published = true
-                    storage.publishVerified(record.id, image, thumbnail)
+                    storage.publishVerified(record.id, image, thumbnail) { original ->
+                        if (entry.replaceLocalPhoto) {
+                            replacement.preserve(record.id, entry.accountId, entry.revision, original)
+                        }
+                    }
+                    if (entry.replaceLocalPhoto) replacement.flushPublished(record.id)
                 }
                 capture.applyWithoutCapture {
+                    if (existing != null && existing.kitId != record.kitId) clearCover(existing)
                     if (existing == null) photos.insert(record) else photos.update(record)
                 }
                 finalizeChange(entry, deleted = false)
             }
         } finally {
             if (published) withContext(NonCancellable) {
+                if (entry.replaceLocalPhoto) replacement.recover()
                 val stored = runCatching { photos.findById(record.id) }
                 if (stored.isSuccess && stored.getOrNull() == null) storage.remove(record.id)
             }
@@ -125,8 +140,7 @@ internal class RoomCloudPhotoPull(
             if (!isCurrent(entry, photo?.kitId?.toString())) return@withTransaction false
             capture.applyWithoutCapture {
                 if (photo != null) {
-                    val kit = database.kits().findById(photo.kitId)
-                    if (kit?.coverPhotoId == id) database.kits().update(kit.copy(coverPhotoId = null))
+                    clearCover(photo)
                     photos.delete(photo)
                 }
             }
@@ -134,6 +148,19 @@ internal class RoomCloudPhotoPull(
             true
         }
         if (applied) storage.remove(id)
+    }
+
+    private suspend fun requiresReview(
+        entry: SyncIncoming,
+        existing: KitPhotoEntity?,
+        incoming: KitPhotoEntity,
+    ): Boolean = existing != null && !entry.replaceLocalPhoto &&
+        (existing.kitId != incoming.kitId ||
+            progress.remoteRevision(entry.accountId, entry.entity, entry.recordId)?.deleted != false)
+
+    private suspend fun clearCover(photo: KitPhotoEntity) {
+        val kit = database.kits().findById(photo.kitId)
+        if (kit?.coverPhotoId == photo.id) database.kits().update(kit.copy(coverPhotoId = null))
     }
 
     private suspend fun finalizeChange(entry: SyncIncoming, deleted: Boolean) {

@@ -10,8 +10,10 @@ import dagger.hilt.components.SingletonComponent
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.remote.CloudAccounts
 import id.my.chromazone.nubmark.data.storage.PhotoFileLock
+import id.my.chromazone.nubmark.data.storage.PhotoReplacementJournal
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.cloud.CloudAccountIssue
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,9 +33,15 @@ class CloudSyncWorker(context: Context, parameters: WorkerParameters) : Coroutin
         val database = dependencies.database()
         val storage = PrivatePhotoStore(applicationContext.filesDir, Dispatchers.IO)
         val lock = dependencies.photoFileLock()
+        val replacement = PhotoReplacementJournal(applicationContext.filesDir, database, Dispatchers.IO)
+        try {
+            lock.mutex.withLock { replacement.recover() }
+        } catch (_: IOException) {
+            return@withLock Result.retry()
+        }
         val push = RoomCloudPhotoPush(database, storage, lock, session.api, Dispatchers.IO)
         val pull = RoomCloudPhotoPull(
-            database, storage, lock, CloudPhotoDownloader(session.api, applicationContext.cacheDir, Dispatchers.IO),
+            database, storage, lock, CloudPhotoDownloader(session.api, applicationContext.cacheDir, Dispatchers.IO), replacement,
         )
         val store = RoomCloudSyncStore(database)
         val cycle = CloudSyncCycle(session.api, store)

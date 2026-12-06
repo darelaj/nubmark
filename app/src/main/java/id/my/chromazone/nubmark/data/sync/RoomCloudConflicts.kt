@@ -91,9 +91,6 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
         val remote = incoming?.let { cloudJson.decodeFromString<CloudChange>(it.body) }
         if (choice == CloudConflictChoice.USE_CLOUD) {
             if (incoming == null) return CloudConflictResult.INCOMPATIBLE
-            if (remote is CloudChange.Photo && hasDifferentLocalPhoto(accountId, selected.recordId)) {
-                return CloudConflictResult.INCOMPATIBLE
-            }
             if (remote is CloudChange.Tombstone && selected.entity == "kit" &&
                 outbox.hasPendingChildren(accountId, selected.recordId)
             ) return CloudConflictResult.HAS_CHILD_EDITS
@@ -101,7 +98,7 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
                 outbox.acknowledge(it.accountId, it.entity, it.recordId, it.generation)
             }
             lease?.let { leases.deleteLease(it) }
-            val reviewed = incoming.copy(conflict = false)
+            val reviewed = incoming.copy(conflict = false, replaceLocalPhoto = remote is CloudChange.Photo)
             inbox.save(reviewed)
             if (selected.entity != "kitPhoto") {
                 pull.applyPending(accountId, reviewed)
@@ -128,10 +125,6 @@ internal class RoomCloudConflicts @Inject constructor(private val database: Nubm
         }
         return CloudConflictResult.RESOLVED
     }
-
-    private suspend fun hasDifferentLocalPhoto(accountId: String, recordId: String): Boolean =
-        progress.remoteRevision(accountId, "kitPhoto", recordId) == null &&
-            database.kitPhotos().findById(recordId.recordId()) != null
 
     private class IncompatibleResolution : RuntimeException()
 }

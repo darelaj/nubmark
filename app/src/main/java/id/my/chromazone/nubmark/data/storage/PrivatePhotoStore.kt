@@ -85,7 +85,12 @@ internal class PrivatePhotoStore(filesDir: File, private val dispatcher: Corouti
         File(directory, "image.jpg").isFile && File(directory, "thumbnail.jpg").isFile
     }
 
-    suspend fun publishVerified(id: UUID, image: File, thumbnail: File): Unit = withContext(dispatcher) {
+    suspend fun publishVerified(
+        id: UUID,
+        image: File,
+        thumbnail: File,
+        beforePublish: suspend (File) -> Unit = {},
+    ): Unit = withContext(dispatcher) {
         val pending = File(root, "$PENDING_PREFIX$id")
         val destination = File(root, id.toString())
         if (!pending.deleteRecursively() || !pending.mkdirs()) {
@@ -94,6 +99,7 @@ internal class PrivatePhotoStore(filesDir: File, private val dispatcher: Corouti
         try {
             stageNormalizedJpeg(image, File(pending, "image.jpg"), FULL_EDGE)
             stageNormalizedJpeg(thumbnail, File(pending, "thumbnail.jpg"), THUMBNAIL_EDGE)
+            beforePublish(destination)
             if (!destination.deleteRecursively() || !pending.renameTo(destination)) {
                 throw IOException("Could not publish the downloaded photo.")
             }

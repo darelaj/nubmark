@@ -295,6 +295,7 @@ private fun conflictDescription(conflict: CloudConflict): Int = when {
 private fun reviewDescription(conflict: CloudConflict): Int = when {
     conflict.remoteRevision == null -> R.string.cloud_conflict_review_rejected
     conflict.deletedInCloud -> R.string.cloud_conflict_review_deleted
+    conflict.entity == "kitPhoto" && conflict.keepsLocalCopy -> R.string.cloud_conflict_review_photo
     conflict.keepsLocalCopy -> R.string.cloud_conflict_review_local_copy
     else -> R.string.cloud_conflict_review_edit
 }

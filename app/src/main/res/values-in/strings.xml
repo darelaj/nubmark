@@ -308,4 +308,5 @@
         <item quantity="other">%1$d perubahan foto cloud perlu diterapkan</item>
     </plurals>
     <string name="cloud_conflict_review_local_copy">Pakai versi cloud akan menerapkan perubahan dari cloud. Simpan di perangkat akan mempertahankan salinan hanya di sini.</string>
+    <string name="cloud_conflict_review_photo">Pakai versi cloud mengganti foto ini setelah kedua file cloud diperiksa. Simpan di perangkat mempertahankan foto ini hanya di sini.</string>
 </resources>

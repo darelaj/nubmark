@@ -4,6 +4,7 @@ import android.util.AtomicFile
 import androidx.room.withTransaction
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.storage.PhotoFileLock
+import id.my.chromazone.nubmark.data.storage.PhotoReplacementJournal
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.model.KIT_PHOTO_DIRECTORY
 import id.my.chromazone.nubmark.domain.repository.BackupException
@@ -36,12 +37,14 @@ internal class RoomLocalBackupRepository(
     private val operations = Mutex()
     private val prepared = mutableMapOf<UUID, ValidatedBackup>()
     private val photoStore = PrivatePhotoStore(filesDir, dispatcher)
+    private val photoReplacement = PhotoReplacementJournal(filesDir, database, dispatcher)
     private val journal = AtomicFile(File(noBackupDir, "nubmark-restore.pending"))
 
     override suspend fun export(open: () -> OutputStream): Unit = withContext(dispatcher) {
         val temporary = File.createTempFile("nubmark-export-", ".zip", cacheDir)
         try {
             fileLock.mutex.withLock {
+                recoverLocked()
                 val snapshot = database.withTransaction {
                     BackupSnapshot(dao.kits(), dao.stages(), dao.journal(), dao.sessions(), dao.expenses(), dao.photos())
                 }
@@ -141,6 +144,7 @@ internal class RoomLocalBackupRepository(
     }
 
     private suspend fun recoverLocked() {
+        photoReplacement.recover()
         if (!journal.baseFile.exists()) return
         // Photo IDs are immutable. Before the Room commit, newly published files are orphans.
         // After it, the rows protect them and any superseded files can be removed.

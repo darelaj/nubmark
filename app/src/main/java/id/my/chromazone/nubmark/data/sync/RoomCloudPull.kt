@@ -33,7 +33,11 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
             if (revision > (applied?.revision ?: 0) && revision > (deferred?.revision ?: 0)) {
                 val keptLocal = deferred?.keptLocal == true
                 inbox.save(
-                    SyncIncoming(accountId, entity, recordId, revision, change.wireBody(), keptLocal, keptLocal),
+                    SyncIncoming(
+                        accountId, entity, recordId, revision, change.wireBody(),
+                        conflict = keptLocal || deferred?.replaceLocalPhoto == true,
+                        keptLocal = keptLocal,
+                    ),
                 )
             }
         }
@@ -58,7 +62,7 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
                     inbox.remove(entry)
                     continue
                 }
-                if (local != null && !local.deleted && change is CloudChange.Photo &&
+                if (local != null && !local.deleted && !entry.replaceLocalPhoto && change is CloudChange.Photo &&
                     matchesSyncedPhoto(change, applied)
                 ) {
                     outbox.acknowledge(accountId, entry.entity, entry.recordId, local.generation)
@@ -70,7 +74,7 @@ internal class RoomCloudPull(private val database: NubmarkDatabase) {
                 }
                 val deletingParent = change is CloudChange.Tombstone && change.entity == CloudEntity.KIT
                 if (local != null || (deletingParent && outbox.hasPendingChildren(accountId, entry.recordId))) {
-                    inbox.save(entry.copy(conflict = true))
+                    inbox.save(entry.copy(conflict = true, replaceLocalPhoto = false))
                     continue
                 }
                 if (change.entity == CloudEntity.PHOTO) continue

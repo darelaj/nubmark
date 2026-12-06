@@ -1,10 +1,12 @@
 package id.my.chromazone.nubmark.data.sync
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import id.my.chromazone.nubmark.data.local.KitEntity
+import id.my.chromazone.nubmark.data.local.KitPhotoEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
 import id.my.chromazone.nubmark.data.local.RoomCloudOutbox
 import id.my.chromazone.nubmark.data.local.cloudOutboxCallback
@@ -19,6 +21,7 @@ import id.my.chromazone.nubmark.data.remote.Credentials
 import id.my.chromazone.nubmark.data.remote.createCloudApi
 import id.my.chromazone.nubmark.data.repository.RoomKitPhotoRepository
 import id.my.chromazone.nubmark.data.storage.PhotoFileLock
+import id.my.chromazone.nubmark.data.storage.PhotoReplacementJournal
 import id.my.chromazone.nubmark.data.storage.PrivatePhotoStore
 import id.my.chromazone.nubmark.domain.cloud.CloudPhotoQueue
 import id.my.chromazone.nubmark.domain.model.KitGrade
@@ -38,10 +41,13 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -105,6 +111,7 @@ class RoomCloudPhotoBackendTest {
             val media = RoomCloudPhotoPull(
                 db, PrivatePhotoStore(isolated, Dispatchers.IO), PhotoFileLock(),
                 CloudPhotoDownloader(reader, isolated, Dispatchers.IO),
+                PhotoReplacementJournal(isolated, db, Dispatchers.IO),
             )
             assertEquals(SyncCycleOutcome.COMPLETE, records.run(account.id, readAuthorization) { true })
             assertNull(db.kits().findById(kit)?.coverPhotoId)
@@ -191,6 +198,7 @@ class RoomCloudPhotoBackendTest {
             val readerMedia = RoomCloudPhotoPull(
                 readerDb, PrivatePhotoStore(readerRoot, Dispatchers.IO), PhotoFileLock(),
                 CloudPhotoDownloader(reader, readerRoot, Dispatchers.IO),
+                PhotoReplacementJournal(readerRoot, readerDb, Dispatchers.IO),
             )
             assertEquals(SyncCycleOutcome.COMPLETE, readerCycle.run(account.id, otherSession) { true })
             assertNull(readerDb.kits().findById(kit)?.coverPhotoId)
@@ -228,6 +236,130 @@ class RoomCloudPhotoBackendTest {
         Unit
     }
 
+    @Test
+    fun sameIdPhotoSupportsBothChoicesAndRecoversAnInterruptedReplacement() = runBlocking {
+        val endpoint = InstrumentationRegistry.getArguments().getString("nubmarkBackendUrl")
+        assumeTrue("Requires the disposable Nubmark loopback backend", !endpoint.isNullOrBlank())
+        val url = requireNotNull(endpoint).toHttpUrl()
+        require(url.scheme == "http" && url.host == "127.0.0.1")
+        val api = createCloudApi(url)
+        val credentials = Credentials("collision-${UUID.randomUUID()}@example.com", "synthetic photo conflict password")
+        val account = requireNotNull(api.register(credentials).body())
+        val authorization = "Bearer ${requireNotNull(api.login(credentials).body()).accessToken}"
+        val kit = UUID.randomUUID()
+        val photo = UUID.randomUUID()
+        val uploaded = CloudOperation(
+            UUID.randomUUID().toString(), CloudEntity.KIT, kit.toString(), CloudAction.CREATE,
+            values = buildJsonObject {
+                put("name", "Photo collision fixture")
+                put("grade", "HG")
+                put("status", "BACKLOG")
+            },
+        )
+        assertTrue(api.push(authorization, CloudPushBatch(listOf(uploaded))).isSuccessful)
+        val jpeg = syntheticJpeg(Color.BLUE)
+        assertEquals(
+            201,
+            api.uploadPhoto(
+                authorization, kit.toString(), photo.toString().toRequestBody(), "WIP".toRequestBody(), null,
+                MultipartBody.Part.createFormData("image", "fixture.jpg", jpeg.toRequestBody("image/jpeg".toMediaType())),
+            ).code(),
+        )
+        assertTrue(api.updateCover(authorization, kit.toString(), "\"1\"", CloudCover(photo.toString())).isSuccessful)
+        val cloudFiles = listOf(null, "thumbnail").map { variant ->
+            requireNotNull(api.downloadPhoto(authorization, kit.toString(), photo.toString(), variant).body()).use {
+                it.bytes()
+            }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (choice in CloudConflictChoice.entries) {
+            val isolated = File(context.cacheDir, "photo-collision-${UUID.randomUUID()}")
+            assertTrue(isolated.mkdirs())
+            val db = Room.inMemoryDatabaseBuilder(context, NubmarkDatabase::class.java)
+                .addCallback(cloudOutboxCallback)
+                .build()
+            try {
+                val records = CloudSyncCycle(api, RoomCloudSyncStore(db))
+                val outbox = RoomCloudOutbox(db)
+                val storage = PrivatePhotoStore(isolated, Dispatchers.IO)
+                val replacement = PhotoReplacementJournal(isolated, db, Dispatchers.IO)
+                val lock = PhotoFileLock()
+                val media = RoomCloudPhotoPull(
+                    db, storage, lock, CloudPhotoDownloader(api, isolated, Dispatchers.IO), replacement,
+                )
+                val local = syntheticJpeg(Color.RED)
+                storage.write(photo) { local.inputStream() }
+                db.kits().insert(
+                    KitEntity(
+                        kit, "Local fixture", KitGrade.HG, status = KitStatus.BACKLOG,
+                        createdAt = 1, updatedAt = 1, coverPhotoId = photo,
+                    ),
+                )
+                val paths = listOf(false, true).map { File(isolated, kitPhotoPath(photo, it)) }
+                db.kitPhotos().insert(
+                    KitPhotoEntity(
+                        photo, kit, KitPhotoType.BOX, null, kitPhotoPath(photo, false), kitPhotoPath(photo, true), 1, 1,
+                    ),
+                )
+                val before = paths.map(File::readBytes)
+                assertNotEquals(cloudFiles[0].toList(), before[0].toList())
+                outbox.beginCapture(account.id)
+                assertEquals(SyncCycleOutcome.COMPLETE, records.run(account.id, authorization) { true })
+                val conflicts = RoomCloudConflicts(db)
+                val initial = conflicts.observe(account.id).first()
+                val kitConflict = initial.single { it.entity == "kit" }
+                assertEquals(CloudConflictResult.RESOLVED, conflicts.resolve(account.id, kitConflict, CloudConflictChoice.USE_CLOUD))
+                RoomCloudPull(db).applyPending(account.id)
+                val collision = conflicts.observe(account.id).first().single { it.entity == "kitPhoto" }
+                assertEquals(CloudConflictResult.RESOLVED, conflicts.resolve(account.id, collision, choice))
+                if (choice == CloudConflictChoice.KEEP_DEVICE) {
+                    assertEquals(SyncCycleOutcome.COMPLETE, media.run(account.id, authorization) { true })
+                    paths.forEachIndexed { index, path -> assertArrayEquals(before[index], path.readBytes()) }
+                    assertEquals(KitPhotoType.BOX, db.kitPhotos().findById(photo)?.type)
+                    assertEquals(photo, db.kits().findById(kit)?.coverPhotoId)
+                    assertTrue(db.cloudSyncInbox().find(account.id, "kitPhoto", photo.toString())?.keptLocal == true)
+                    continue
+                }
+
+                val brokenThumbnail = object : CloudApi by api {
+                    override suspend fun downloadPhoto(
+                        authorization: String, kitId: String, photoId: String, variant: String?,
+                    ): Response<ResponseBody> = if (variant == "thumbnail") {
+                        Response.error(503, "temporarily unavailable".toResponseBody())
+                    } else {
+                        api.downloadPhoto(authorization, kitId, photoId, variant)
+                    }
+                }
+                val interrupted = RoomCloudPhotoPull(
+                    db, storage, lock, CloudPhotoDownloader(brokenThumbnail, isolated, Dispatchers.IO), replacement,
+                )
+                assertEquals(SyncCycleOutcome.RETRY, interrupted.run(account.id, authorization) { true })
+                paths.forEachIndexed { index, path -> assertArrayEquals(before[index], path.readBytes()) }
+                assertTrue(db.cloudSyncInbox().pendingPhotos(account.id).single().replaceLocalPhoto)
+
+                // Simulate a restart after publishing the pair, before the transaction wrote a receipt.
+                val staged = cloudFiles.mapIndexed { index, bytes ->
+                    File(isolated, "interrupted-$index").apply { writeBytes(bytes) }
+                }
+                storage.publishVerified(photo, staged[0], staged[1]) { original ->
+                    replacement.preserve(photo, account.id, requireNotNull(collision.remoteRevision), original)
+                }
+                PhotoReplacementJournal(isolated, db, Dispatchers.IO).recover()
+                paths.forEachIndexed { index, path -> assertArrayEquals(before[index], path.readBytes()) }
+
+                assertEquals(SyncCycleOutcome.COMPLETE, media.run(account.id, authorization) { true })
+                paths.forEachIndexed { index, path -> assertArrayEquals(cloudFiles[index], path.readBytes()) }
+                assertEquals(KitPhotoType.WIP, db.kitPhotos().findById(photo)?.type)
+                assertEquals(photo, db.kits().findById(kit)?.coverPhotoId)
+                assertNull(db.cloudSyncInbox().find(account.id, "kitPhoto", photo.toString()))
+                assertTrue(File(isolated, kitPhotoPath(photo, false)).parentFile?.parentFile?.listFiles().orEmpty().none { it.name.startsWith(".cloud-") })
+            } finally {
+                db.close()
+                isolated.deleteRecursively()
+            }
+        }
+    }
+
     private class LoseInitialPhotoReceipt(private val api: CloudApi) : CloudApi by api {
         override suspend fun uploadPhoto(
             authorization: String,
@@ -254,8 +386,8 @@ class RoomCloudPhotoBackendTest {
         }
     }
 
-    private fun syntheticJpeg(): ByteArray {
-        val bitmap = Bitmap.createBitmap(48, 24, Bitmap.Config.ARGB_8888)
+    private fun syntheticJpeg(color: Int = Color.BLACK): ByteArray {
+        val bitmap = Bitmap.createBitmap(48, 24, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
         return try {
             ByteArrayOutputStream().also {
                 check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it))
