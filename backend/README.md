@@ -1,7 +1,7 @@
 # Nubmark backend
 
 Fondasi Flask untuk layanan cloud opsional Nubmark. Endpoint yang tersedia
-adalah liveness dengan penanganan error JSON. PostgreSQL dan migrasi akun
+mencakup liveness dan kesiapan database dengan penanganan error JSON. PostgreSQL dan migrasi akun
 tersedia untuk pengembangan. Autentikasi, API koleksi, dan sinkronisasi Android
 masih dalam rencana.
 
@@ -19,7 +19,9 @@ Backend tersedia di `http://127.0.0.1:8000`, dengan respons health
 `{"status":"ok"}`. Container menggunakan Gunicorn, berjalan sebagai user non-root,
 dan memiliki health check HTTP. Dependency produksi dipasang dari `uv.lock`;
 virtual environment lokal, tes, dan file `.env` tidak masuk build context.
-Compose menjalankan Flask tanpa database secara default.
+Compose menjalankan Flask tanpa database secara default. Jika
+`NUBMARK_DATABASE_URL` disetel, pemeriksaan kesehatan container menggunakan
+`/api/v1/ready` dan mengharuskan migrasi database sudah mutakhir.
 
 Untuk mengganti port, set `$env:NUBMARK_BACKEND_PORT = "8080"` sebelum menjalankan
 Compose. Batas request dapat diatur melalui `$env:NUBMARK_MAX_CONTENT_LENGTH`.
@@ -48,7 +50,9 @@ uv run --locked flask --app app:create_app run --debug
 
 Server lokal tersedia di `http://127.0.0.1:5000`.
 `GET /api/v1/health` mengembalikan `{"status":"ok"}`.
-Endpoint ini memeriksa liveness proses, belum memeriksa koneksi database.
+Endpoint ini hanya memeriksa liveness proses. `GET /api/v1/ready` memeriksa
+koneksi PostgreSQL dan versi migrasi. Responsnya adalah `503` jika database
+belum dikonfigurasi, tidak dapat dijangkau, atau perlu dimigrasikan.
 
 Alternatif menggunakan virtual environment dan pip:
 
@@ -102,7 +106,7 @@ memerlukan reverse proxy HTTPS dan konfigurasi operasional tersendiri.
 
 ## Kontrak API
 
-[OpenAPI](../docs/openapi.yaml) mendokumentasikan endpoint liveness dan rancangan
+[OpenAPI](../docs/openapi.yaml) mendokumentasikan endpoint liveness, kesiapan database, dan rancangan
 bentuk data untuk Cloud Beta.
 Error berisi `code`, `message`, dan `requestId`; semua respons memiliki header
 `X-Request-ID` yang dibuat server. Tidak ada kebijakan CORS terbuka.

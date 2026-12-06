@@ -22,6 +22,24 @@ def test_health(app):
     assert "Access-Control-Allow-Origin" not in response.headers
 
 
+def test_readiness_requires_a_database_and_keeps_error_details_private(app):
+    unavailable = create_app(
+        {
+            "DATABASE_URL": "postgresql://qa@/nubmark_test_missing?host=/nonexistent-nubmark-socket"
+        }
+    )
+    for target in (app, unavailable):
+        with target.test_client() as client:
+            response = client.get("/api/v1/ready")
+            assert response.status_code == 503
+            assert response.json == {
+                "code": "SERVICE_UNAVAILABLE",
+                "message": "Service Unavailable",
+                "requestId": response.headers["X-Request-ID"],
+            }
+            assert client.get("/api/v1/health").status_code == 200
+
+
 @pytest.mark.parametrize(
     ("method", "path", "status", "code"),
     [

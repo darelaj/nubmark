@@ -3,7 +3,7 @@ info:
   title: Nubmark API
   version: 0.1.0
   description: >-
-    Flask foundation for the optional cloud service. Only liveness is implemented.
+    Flask foundation for the optional cloud service. Liveness and database readiness are implemented.
     Components also define draft Cloud Beta records for future endpoints.
 paths:
   /api/v1/health:
@@ -27,6 +27,29 @@ paths:
                   status:
                     type: string
                     const: ok
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/ready:
+    get:
+      operationId: getReadiness
+      summary: Check database readiness
+      description: Requires configured PostgreSQL with the current database migration.
+      responses:
+        '200':
+          description: Database migrations are current.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {const: ok}
+        '503':
+          $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
 components:

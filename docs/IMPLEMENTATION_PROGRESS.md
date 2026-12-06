@@ -66,6 +66,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-06 | `ci(android): run build, JVM and lint checks on GitHub` | Restored the executable Gradle wrapper and configured the build, JVM and lint checks for Android pull requests. |
 | 2026-12-06 | `docs(api): define draft sync record contracts` | Documented the six synced record types, canonical IDs, revisions, and deletion tombstones. Added contract tests that run without a database or server. |
 | 2026-12-06 | `feat(backend): add PostgreSQL migrations for accounts` | Added opt-in PostgreSQL wiring and a reversible initial account migration. Flask startup and liveness remain available without a database. |
+| 2026-12-06 | `feat(backend): report PostgreSQL readiness` | Added a separate readiness route that checks the configured PostgreSQL connection and migration version. The container opts into this check when a database URL is supplied. |
 
 ## Recorded verification
 
@@ -97,6 +98,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | Build workflow and minimum Android version | The executable wrapper passed the workflow's six Gradle targets locally. The debug and instrumentation APK hashes matched the tested Android 15 candidate. The optimized build reused its compiled code and resources and repackaged the APK after refreshing Git metadata. The API 26 AOSP image passed its upstream checksum check. The emulator refused to allocate its required 7,372.80 MB userdata partition with 2,093.27 MB available, so API 26 runtime testing remains pending. |
 | Cloud Beta record schemas | The locked backend environment passed 34 pytest cases and both Ruff checks. The route list contains only `/api/v1/health`. Tests cover canonical UUIDs, UTC times, revisions, whole IDR, record shapes, and deletion markers without starting a server. |
 | PostgreSQL foundation | The locked backend suite, Ruff and Compose configuration checks passed. A disposable PostgreSQL 17.12 instance listened only on a private Unix socket. Alembic rendered offline SQL and passed upgrade, model parity, downgrade, repeated upgrade, and duplicate and noncanonical email rejection. |
+| PostgreSQL readiness | All 39 backend tests passed with disposable PostgreSQL. Verified readiness with current migrations and safe `503` responses before migrations, after downgrade, without database configuration and when the database was unreachable. Liveness stayed available. Ruff and Compose configuration checks passed. The updated image build remains pending because the cloud Docker engine ran out of storage while pulling the test image. |
 
 ## Next implementation tasks
 

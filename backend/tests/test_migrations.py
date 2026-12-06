@@ -50,6 +50,7 @@ def test_postgres_migrations_and_user_constraints():
 
     app = create_app({"DATABASE_URL": url})
     runner = app.test_cli_runner()
+    client = app.test_client()
 
     def migration(*args: str) -> None:
         result = runner.invoke(args=["db", *args, "--directory", str(MIGRATIONS)])
@@ -57,7 +58,9 @@ def test_postgres_migrations_and_user_constraints():
 
     with app.app_context():
         assert inspect(db.engine).get_table_names() == []
+        assert client.get("/api/v1/ready").status_code == 503
         migration("upgrade")
+        assert client.get("/api/v1/ready").json == {"status": "ok"}
         migration("check")
         user = User(email="sample@example.invalid", password_hash="synthetic-fixture")
         db.session.add(user)
@@ -72,6 +75,7 @@ def test_postgres_migrations_and_user_constraints():
 
         migration("downgrade", "base")
         assert not inspect(db.engine).has_table("users")
+        assert client.get("/api/v1/ready").status_code == 503
         migration("upgrade")
         migration("upgrade")
         assert db.session.query(User).count() == 0
