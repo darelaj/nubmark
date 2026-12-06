@@ -818,6 +818,10 @@ components:
     KitPatch:
       allOf:
         - $ref: '#/components/schemas/KitFields'
+        - properties:
+            coverPhotoId:
+              $ref: '#/components/schemas/NullableRecordId'
+              description: Select an active photo already uploaded to this kit, or clear its cover.
       minProperties: 1
       unevaluatedProperties: false
     KitPage:

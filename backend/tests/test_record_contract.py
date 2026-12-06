@@ -183,7 +183,9 @@ def test_kit_mutation_contract_rejects_server_and_attachment_fields():
         "coverPhotoId": RECORD_ID,
     }.items():
         assert not validator("KitCreate").is_valid({**new, key: value})
-        assert not validator("KitPatch").is_valid({key: value})
+        if key != "coverPhotoId":
+            assert not validator("KitPatch").is_valid({key: value})
+    validator("KitPatch").validate({"coverPhotoId": RECORD_ID})
     assert not validator("KitPatch").is_valid({})
 
 

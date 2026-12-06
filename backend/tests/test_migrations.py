@@ -115,7 +115,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0008_cloud_kit_photos"
+            == "0009_kit_photo_covers"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -707,6 +707,31 @@ def test_photo_api_upload_download_attachment_and_removal(migrated_postgres, tmp
     assert upload(first).status_code == 200
     assert len(list(root.iterdir())) == 2
     assert client.get(detail, headers=second).status_code == 404
+    kit_detail = f"{base}/{kit}"
+    match = {**first, "If-Match": '"1"'}
+    assert (
+        client.patch(
+            kit_detail, headers=match, json={"coverPhotoId": entry}
+        ).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            kit_detail, headers=second, json={"coverPhotoId": photo}
+        ).status_code
+        == 404
+    )
+    assert (
+        client.post(base, headers=first, json={**kit_details, "id": entry}).status_code
+        == 201
+    )
+    wrong_kit = client.patch(
+        f"{base}/{entry}", headers=match, json={"coverPhotoId": photo}
+    )
+    assert wrong_kit.status_code == 404
+    covered = client.patch(kit_detail, headers=match, json={"coverPhotoId": photo})
+    assert covered.status_code == 200
+    assert covered.json["coverPhotoId"] == photo and covered.json["revision"] == 2
     for query, expected in [("", (512, 240)), ("?variant=thumbnail", (400, 188))]:
         with client.get(detail + query, headers=first) as downloaded:
             assert downloaded.headers["Cache-Control"] == "no-store"
@@ -730,3 +755,5 @@ def test_photo_api_upload_download_attachment_and_removal(migrated_postgres, tmp
     )
     assert client.get(detail, headers=first).status_code == 404
     assert not list(root.iterdir())
+    cleared = client.get(kit_detail, headers=first)
+    assert cleared.json["coverPhotoId"] is None and cleared.json["revision"] == 3
