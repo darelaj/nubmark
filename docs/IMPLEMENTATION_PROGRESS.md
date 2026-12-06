@@ -118,6 +118,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Owner-scoped expense API | All 57 pytest cases passed with disposable PostgreSQL. Tests cover general and linked expenses, whole IDR up to the 64-bit limit, invalid amounts and dates, repeatable creation, owner isolation, conditional mutation, and retained expenses after kit deletion. Ruff and OpenAPI route discovery passed. |
 
+| Private development photo storage | All 61 tests passed with disposable PostgreSQL. The photo cases verify rotation, size limits, metadata removal, MIME matching, full-size and thumbnail round trips, cleanup and directory permissions. The Linux adapter uses generated keys and a private directory. Photo HTTP routes and production object storage remain pending. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
