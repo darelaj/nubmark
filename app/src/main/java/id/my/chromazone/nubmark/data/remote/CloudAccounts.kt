@@ -87,11 +87,17 @@ internal class CloudAccounts(
         }
     }
 
-    suspend fun refreshExpiredSession(): CloudAccountIssue? = lock.withLock {
+    suspend fun refreshExpiredSession(
+        force: Boolean = false,
+        expectedAccountId: String? = null,
+    ): CloudAccountIssue? = lock.withLock {
         handleIssues {
             restoreIfNeeded()
             val active = session ?: return@handleIssues CloudAccountIssue.REJECTED
-            if (active.expiresAtMillis > clock.millis() + 30_000L) return@handleIssues null
+            if (expectedAccountId != null && active.accountId != expectedAccountId) {
+                return@handleIssues CloudAccountIssue.REJECTED
+            }
+            if (!force && active.expiresAtMillis > clock.millis() + 30_000L) return@handleIssues null
             val service = api ?: return@handleIssues CloudAccountIssue.UNAVAILABLE
             val response = service.refresh(RefreshCredential(active.refreshToken))
             if (response.code() == 401) {
@@ -104,6 +110,19 @@ internal class CloudAccounts(
             persist(active.withTokens(tokens, clock.millis()))
             null
         }
+    }
+
+    suspend fun accountId(): String? = lock.withLock {
+        if (handleIssues { restoreIfNeeded() } != null) return@withLock null
+        session?.accountId
+    }
+
+    suspend fun uploadAccess(accountId: String): CloudUploadAccess? = lock.withLock {
+        if (handleIssues { restoreIfNeeded() } != null) return@withLock null
+        val current = session ?: return@withLock null
+        val service = api ?: return@withLock null
+        if (!current.uploadAllowed || current.accountId != accountId) return@withLock null
+        CloudUploadAccess(service, "Bearer ${current.accessToken}")
     }
 
     private suspend fun restoreIfNeeded(): CloudAccountIssue? {
@@ -162,3 +181,6 @@ internal class CloudAccounts(
         }
     }
 }
+
+
+internal class CloudUploadAccess(val api: CloudApi, val authorization: String)

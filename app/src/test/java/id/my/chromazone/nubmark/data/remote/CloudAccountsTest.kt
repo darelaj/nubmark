@@ -112,6 +112,25 @@ class CloudAccountsTest {
     }
 
     @Test
+    fun scheduledWorkCannotUseAnAccountWithoutItsOwnConsent() = runBlocking {
+        MockWebServer().use { server ->
+            val vault = MemoryVault(session(server, expiresAt = clock.millis(), consent = false))
+            val accounts = accounts(server, vault)
+            assertNull(accounts.uploadAccess("first"))
+            assertNull(accounts.setUploadConsent(true))
+            assertNull(accounts.uploadAccess("other"))
+            assertEquals("Bearer " + "a".repeat(43), accounts.uploadAccess("first")?.authorization)
+            assertEquals(
+                CloudAccountIssue.REJECTED,
+                accounts.refreshExpiredSession(force = true, expectedAccountId = "other"),
+            )
+            assertEquals(0, server.requestCount)
+            assertNull(accounts.setUploadConsent(false))
+            assertNull(accounts.uploadAccess("first"))
+        }
+    }
+
+    @Test
     fun encryptedSessionsUseFreshIvsAndRejectModifiedCiphertext() {
         val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         val clear = "synthetic test session".encodeToByteArray()
