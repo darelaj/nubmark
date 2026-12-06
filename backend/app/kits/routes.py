@@ -1,0 +1,151 @@
+from datetime import UTC, datetime
+from hashlib import sha256
+from json import dumps
+from re import fullmatch
+
+from flask import Blueprint, Response, abort, current_app, g, jsonify, request
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import OperationalError, ProgrammingError
+
+from app.auth.routes import bearer_user_id, database_unavailable, disable_cache
+from app.kits.validation import MAX_REVISION, canonical_id, kit_fields, utc_text
+from app.models import CloudKit, db
+
+kits = Blueprint("kits", __name__)
+kits.after_request(disable_cache)
+kits.register_error_handler(OperationalError, database_unavailable)
+kits.register_error_handler(ProgrammingError, database_unavailable)
+
+
+@kits.before_request
+def require_account() -> None:
+    if "sqlalchemy" not in current_app.extensions:
+        abort(503)
+    g.kit_owner = bearer_user_id()
+
+
+def _lookup(query):
+    return query.where(CloudKit.user_id == g.kit_owner, CloudKit.deleted_at.is_(None))
+
+
+def _record(kit: CloudKit) -> dict:
+    return {
+        **kit.fields,
+        "id": str(kit.id),
+        "createdAt": utc_text(kit.created_at),
+        "updatedAt": utc_text(kit.updated_at),
+        "revision": kit.revision,
+    }
+
+
+def _response(kit: CloudKit, status: int = 200) -> Response:
+    response = jsonify(_record(kit))
+    response.status_code = status
+    response.set_etag(str(kit.revision))
+    return response
+
+
+def _json_object() -> dict:
+    body = request.get_json()
+    if not isinstance(body, dict):
+        abort(422)
+    return body
+
+
+def _existing(kit_id: str, *, lock: bool = False) -> CloudKit:
+    query = _lookup(select(CloudKit)).where(CloudKit.id == canonical_id(kit_id, 404))
+    kit = db.session.scalar(query.with_for_update() if lock else query)
+    if kit is None:
+        abort(404)
+    return kit
+
+
+def _expected_revision() -> int:
+    header = request.headers.get("If-Match")
+    if header is None:
+        abort(428)
+    match = fullmatch(r'"([1-9][0-9]{0,18})"', header)
+    if match is None or int(match[1]) > MAX_REVISION:
+        abort(422)
+    return int(match[1])
+
+
+@kits.get("")
+def list_kits() -> Response:
+    limit = request.args.get("limit", "50")
+    if (
+        request.args.keys() - {"limit", "after"}
+        or any(len(request.args.getlist(key)) != 1 for key in request.args)
+        or not fullmatch(r"[1-9][0-9]{0,2}", limit)
+        or int(limit) > 100
+    ):
+        abort(422)
+    count = int(limit)
+    query = _lookup(select(CloudKit)).order_by(CloudKit.id).limit(count + 1)
+    if (after := request.args.get("after")) is not None:
+        query = query.where(CloudKit.id > canonical_id(after))
+    records = db.session.scalars(query).all()
+    next_after = str(records[count - 1].id) if len(records) > count else None
+    return jsonify(
+        items=[_record(kit) for kit in records[:count]], nextAfter=next_after
+    )
+
+
+@kits.post("")
+def create_kit() -> Response:
+    body = _json_object()
+    kit_id = canonical_id(body.pop("id", None))
+    fields = kit_fields(body, create=True)
+    digest = sha256(dumps(fields, sort_keys=True).encode("utf-8")).digest()
+    inserted = db.session.scalar(
+        insert(CloudKit)
+        .values(user_id=g.kit_owner, id=kit_id, fields=fields, create_digest=digest)
+        .on_conflict_do_nothing(index_elements=[CloudKit.user_id, CloudKit.id])
+        .returning(CloudKit)
+    )
+    if inserted is None:
+        existing = db.session.get(CloudKit, (g.kit_owner, kit_id), with_for_update=True)
+        if (
+            existing is None
+            or existing.deleted_at is not None
+            or existing.create_digest != digest
+        ):
+            abort(409)
+        response = _response(existing)
+    else:
+        response = _response(inserted, 201)
+    db.session.commit()
+    return response
+
+
+@kits.get("/<kit_id>")
+def get_kit(kit_id: str) -> Response:
+    return _response(_existing(kit_id))
+
+
+def _mutate(kit_id: str, *, deleting: bool) -> Response:
+    kit = _existing(kit_id, lock=True)
+    if kit.revision != _expected_revision() or kit.revision == MAX_REVISION:
+        abort(409)
+    kit.updated_at = datetime.now(UTC)
+    kit.revision += 1
+    if deleting:
+        kit.deleted_at = kit.updated_at
+        kit.fields = {}
+        response = Response(status=204)
+    else:
+        kit.fields = {**kit.fields, **kit_fields(_json_object(), create=False)}
+        response = _response(kit)
+    db.session.commit()
+    return response
+
+
+@kits.patch("/<kit_id>")
+def edit_kit(kit_id: str) -> Response:
+    return _mutate(kit_id, deleting=False)
+
+
+@kits.delete("/<kit_id>")
+def delete_kit(kit_id: str) -> Response:
+    return _mutate(kit_id, deleting=True)

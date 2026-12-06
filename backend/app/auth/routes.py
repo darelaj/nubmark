@@ -1,6 +1,7 @@
 from datetime import UTC
 from secrets import token_urlsafe
 from typing import NoReturn
+from uuid import UUID
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -158,13 +159,19 @@ def logout() -> tuple[str, int]:
     return "", 204
 
 
-@auth.get("/me")
-def me() -> Response:
+def bearer_user_id() -> UUID:
     credential = request.authorization
     if credential is None or credential.type != "bearer" or credential.token is None:
         _unauthorized()
     user_id = authenticated_user_id(credential.token)
-    user = db.session.get(User, user_id) if user_id else None
+    if user_id is None:
+        _unauthorized()
+    return user_id
+
+
+@auth.get("/me")
+def me() -> Response:
+    user = db.session.get(User, bearer_user_id())
     if user is None:
         _unauthorized()
     return _account(user)

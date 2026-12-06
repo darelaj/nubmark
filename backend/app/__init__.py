@@ -10,6 +10,7 @@ from sqlalchemy.exc import ArgumentError
 from app.api import api
 from app.auth.routes import auth
 from app.errors import register_error_handlers
+from app.kits.routes import kits
 from app.models import db
 
 migrate = Migrate(render_as_batch=False)
@@ -53,4 +54,5 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
     register_error_handlers(app)
     app.register_blueprint(api, url_prefix="/api/v1")
     app.register_blueprint(auth, url_prefix="/api/v1/auth")
+    app.register_blueprint(kits, url_prefix="/api/v1/kits")
     return app

@@ -65,7 +65,8 @@ def validator(name):
 
 def test_draft_components_are_valid_without_advertising_unimplemented_routes():
     assert set(DOCUMENT["paths"]) == {
-        rule.rule for rule in create_app().url_map.iter_rules()
+        rule.rule.replace("<kit_id>", "{kit_id}")
+        for rule in create_app().url_map.iter_rules()
     }
     for schema in SCHEMAS.values():
         Draft202012Validator.check_schema(schema)
@@ -166,3 +167,17 @@ def test_auth_payloads(name, valid, invalid):
     schema.validate(valid)
     assert not schema.is_valid({**valid, **invalid})
     assert not schema.is_valid({**valid, "userId": RECORD_ID})
+
+
+def test_kit_mutation_contract_rejects_server_and_attachment_fields():
+    new = {"id": KIT_ID, **RECORDS["KitRecord"]}
+    validator("KitCreate").validate(new)
+    validator("KitPatch").validate({"targetPrice": 120000, "notes": None})
+    for key, value in {
+        "ownerId": RECORD_ID,
+        "revision": 1,
+        "coverPhotoId": RECORD_ID,
+    }.items():
+        assert not validator("KitCreate").is_valid({**new, key: value})
+        assert not validator("KitPatch").is_valid({key: value})
+    assert not validator("KitPatch").is_valid({})

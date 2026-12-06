@@ -17,7 +17,14 @@ from app.auth.sessions import (
     revoke_session,
     rotate_session,
 )
-from app.models import AuthAttempt, AuthSession, ConsumedRefreshToken, User, db
+from app.models import (
+    AuthAttempt,
+    AuthSession,
+    CloudKit,
+    ConsumedRefreshToken,
+    User,
+    db,
+)
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -107,7 +114,7 @@ def test_postgres_migrations_and_user_constraints(postgres_app):
             db.session.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            == "0004_consumed_refresh_tokens"
+            == "0005_cloud_kits"
         )
         db.session.rollback()
         migration("downgrade", "base")
@@ -295,3 +302,138 @@ def test_auth_input_and_request_limits(migrated_postgres):
         for attempt in db.session.query(AuthAttempt).all():
             attempt.reset_at = datetime.now(UTC) - timedelta(seconds=1)
     assert other.post(endpoint, json={}).status_code == 422
+
+
+def test_kits_are_owner_scoped_and_revisioned(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        users = [
+            User(email=f"kit-owner-{number}@example.invalid", password_hash="synthetic")
+            for number in range(2)
+        ]
+        db.session.add_all(users)
+        db.session.flush()
+        first, second = [
+            {"Authorization": f"Bearer {issue_session(user.id).access_token}"}
+            for user in users
+        ]
+    client = app.test_client()
+    base = "/api/v1/kits"
+    owned = {
+        "id": "005577aa-2134-4356-8968-010101010101",
+        "name": "First sample",
+        "grade": "HG",
+        "status": "BACKLOG",
+        "targetPrice": 150000,
+    }
+    second_id = "bb5577aa-2134-4356-8968-010101010101"
+    detail = f"{base}/{owned['id']}"
+    assert client.get(base).status_code == 401
+    assert client.get(base, headers=second).json == {"items": [], "nextAfter": None}
+
+    response = client.post(base, headers=first, json=owned)
+    assert response.status_code == 201
+    assert response.headers["ETag"] == '"1"'
+    assert response.json["revision"] == 1
+    assert "ownerId" not in response.json
+    assert client.get(detail, headers=second).status_code == 404
+    assert (
+        client.patch(detail, headers=second, json={"name": "Other"}).status_code == 404
+    )
+    assert client.delete(detail, headers=second).status_code == 404
+    assert (
+        client.post(
+            base, headers=second, json={**owned, "name": "Second owner"}
+        ).status_code
+        == 201
+    )
+
+    assert (
+        client.patch(detail, headers=first, json={"name": "Updated"}).status_code == 428
+    )
+    response = client.patch(
+        detail, headers={**first, "If-Match": '"1"'}, json={"name": "Updated"}
+    )
+    assert response.status_code == 200
+    assert response.json["revision"] == 2
+    assert (
+        client.patch(
+            detail, headers={**first, "If-Match": '"1"'}, json={"name": "Stale"}
+        ).status_code
+        == 409
+    )
+    repeat = client.post(base, headers=first, json=owned)
+    assert repeat.status_code == 200 and repeat.json["name"] == "Updated"
+    assert (
+        client.post(
+            base, headers=first, json={**owned, "name": "Conflicting"}
+        ).status_code
+        == 409
+    )
+
+    assert (
+        client.post(base, headers=first, json={**owned, "id": second_id}).status_code
+        == 201
+    )
+    page = client.get(f"{base}?limit=1", headers=first).json
+    assert [item["id"] for item in page["items"]] == [owned["id"]]
+    assert page["nextAfter"] == owned["id"]
+    following = client.get(
+        f"{base}?limit=1&after={page['nextAfter']}", headers=first
+    ).json
+    assert [item["id"] for item in following["items"]] == [second_id]
+    assert following["nextAfter"] is None
+    assert client.get(f"{base}?limit=101", headers=first).status_code == 422
+
+    assert (
+        client.delete(detail, headers={**first, "If-Match": '"2"'}).status_code == 204
+    )
+    assert client.get(detail, headers=first).status_code == 404
+    assert client.get(detail, headers=second).json["name"] == "Second owner"
+    assert client.post(base, headers=first, json=owned).status_code == 409
+    assert [row["id"] for row in client.get(base, headers=first).json["items"]] == [
+        second_id
+    ]
+    with app.app_context():
+        tombstone = (
+            db.session.query(CloudKit).filter_by(id=owned["id"], revision=3).one()
+        )
+        assert tombstone.deleted_at is not None
+        assert tombstone.fields == {}
+
+
+def test_kit_edits_with_the_same_revision_cannot_both_commit(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        user = User(email="kit-race@example.invalid", password_hash="synthetic")
+        db.session.add(user)
+        db.session.flush()
+        token = issue_session(user.id).access_token
+    headers = {"Authorization": f"Bearer {token}"}
+    kit_id = "71b360c0-9a93-4bc1-9163-2267c0d80d92"
+    base = "/api/v1/kits"
+    created = app.test_client().post(
+        base,
+        headers=headers,
+        json={"id": kit_id, "name": "Original", "grade": "HG", "status": "BACKLOG"},
+    )
+    assert created.status_code == 201
+    barrier = Barrier(2)
+
+    def edit(name):
+        barrier.wait(timeout=5)
+        return app.test_client().patch(
+            f"{base}/{kit_id}",
+            headers={**headers, "If-Match": created.headers["ETag"]},
+            json={"name": name},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(edit, "First edit")
+        second = pool.submit(edit, "Second edit")
+        responses = (first.result(8), second.result(8))
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    winner = next(response for response in responses if response.status_code == 200)
+    latest = app.test_client().get(f"{base}/{kit_id}", headers=headers)
+    assert latest.json == winner.json
+    assert latest.json["revision"] == 2

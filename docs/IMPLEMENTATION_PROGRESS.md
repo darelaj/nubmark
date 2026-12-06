@@ -22,7 +22,7 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Room and expenses | Room v5 stores kits, build stages, journal entries, photo metadata, completed build sessions, and expenses. Profile and Kit Detail expose overall and scoped ledgers with integer IDR amounts, categories, dates, stores, and notes. The same purchase record supplies the kit price and ledger totals. Users can log general or kit-linked costs, and deleting a kit retains its expense history. | |
 | Statistics | Profile and Home open the same statistics screen. Its status and grade counts come from owned kits. Spending includes general and kit-linked expenses, and build time includes completed sessions. | Advanced charts. |
 | Local backup | Profile exports and restores local ZIPs through Android's document picker. Restore validates the records and images before confirmation, applies Room changes transactionally, and recovers staged photo files after interruption. Android cloud backup excludes app data, and Android device transfer keeps the database and photos together. | Supported-device release testing. |
-| Flask foundation | The application factory provides liveness, database readiness and account authentication. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP health check. | Expired credential cleanup, resource APIs, photo storage, and sync. Android works independently of this service. |
+| Flask foundation | The application factory provides liveness, database readiness, account authentication and owner-scoped kit CRUD. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP health check. | Expired credential cleanup, related resource APIs, photo storage, and sync. Android works independently of this service. |
 
 The current Android tab order follows the repository requirement to place Wishlist before Builds.
 New owned kits start as Backlog, and the forms expose fields supported by the Local MVP model.
@@ -110,11 +110,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Refresh credential reuse | The backend records digests of consumed refresh credentials for the life of a session. Reuse revokes that session, including its latest access and refresh credentials. Disposable PostgreSQL tests cover simultaneous refresh, preservation of a separate session, digest cleanup, and commit of the revocation on an HTTP `401`. |
 
+| Owner-scoped kit API | All 53 tests passed with disposable PostgreSQL. Authenticated kit routes support bounded pagination, repeatable creation, conditional updates and soft deletion. The tests verify cross-account isolation even with identical client UUIDs, one winner for concurrent writes, retained tombstones, and rejection of server-managed fields. Ruff passed. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue Phase 7 with owner-scoped collection endpoints on disposable PostgreSQL. Define collection and sync operation payloads before any Android cloud client.
+3. Continue Phase 7 with owner-scoped build stages and journal records on disposable PostgreSQL. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

@@ -16,6 +16,98 @@ paths:
     $ref: '#/components/pathItems/AuthLogout'
   /api/v1/auth/me:
     $ref: '#/components/pathItems/AuthMe'
+  /api/v1/kits:
+    get:
+      operationId: listKits
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          description: Continue after the last visible kit UUID from the previous page.
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Owner's current kits in UUID order, without deleted records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitPage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createKit
+      description: >
+        A repeated request with the same owner, UUID and fields returns the current record.
+        Reusing a UUID with different original fields or after deletion returns 409.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KitCreate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Kit'
+        '201':
+          $ref: '#/components/responses/Kit'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}:
+    parameters:
+      - name: kit_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getKit
+      security: [{AuthAccessToken: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/Kit'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: editKit
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KitPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/Kit'
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteKit
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The kit was deleted and a tombstone records the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/health:
     get:
       operationId: getHealth
@@ -63,6 +155,13 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 components:
+  parameters:
+    KitRevision:
+      name: If-Match
+      in: header
+      required: true
+      description: Send the quoted ETag returned with the kit.
+      schema: {type: string, pattern: '^"[1-9][0-9]{0,18}"$'}
   securitySchemes:
     AuthAccessToken:
       type: http
@@ -177,6 +276,17 @@ components:
         type: string
         format: uuid
   responses:
+    Kit:
+      description: Owner's current kit, with an ETag for subsequent mutations.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/KitRecord'
     AuthRateLimit:
       description: Authentication request limit exceeded for this source address.
       headers:
@@ -342,36 +452,67 @@ components:
           $ref: '#/components/schemas/UtcTimestamp'
         updatedAt:
           $ref: '#/components/schemas/UtcTimestamp'
+    KitFields:
+      type: object
+      properties:
+        name: {type: string, pattern: '\S', maxLength: 256}
+        grade: {enum: [SD, EG, HG, RG, MG, PG, MGSD, OTHER]}
+        status: {enum: [WISHLIST, BACKLOG, BUILDING, COMPLETED]}
+        series: {type: [string, 'null'], maxLength: 256}
+        scale: {type: [string, 'null'], maxLength: 40}
+        targetPrice:
+          description: Wishlist estimate in whole IDR.
+          anyOf:
+            - $ref: '#/components/schemas/NonnegativeInt64'
+            - type: 'null'
+        rating: {type: [integer, 'null'], minimum: -2147483648, maximum: 2147483647}
+        notes: {type: [string, 'null'], maxLength: 16000}
+        startedAt:
+          anyOf:
+            - $ref: '#/components/schemas/UtcTimestamp'
+            - type: 'null'
+        completedAt:
+          anyOf:
+            - $ref: '#/components/schemas/UtcTimestamp'
+            - type: 'null'
     KitRecord:
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/KitFields'
         - required: [name, grade, status]
           properties:
-            name: {type: string, pattern: '\S'}
-            grade: {enum: [SD, EG, HG, RG, MG, PG, MGSD, OTHER]}
-            status: {enum: [WISHLIST, BACKLOG, BUILDING, COMPLETED]}
-            series: {type: [string, 'null']}
-            scale: {type: [string, 'null']}
-            targetPrice:
-              description: Wishlist estimate in whole IDR.
-              anyOf:
-                - $ref: '#/components/schemas/NonnegativeInt64'
-                - type: 'null'
-            rating: {type: [integer, 'null']}
-            notes: {type: [string, 'null']}
-            startedAt:
-              anyOf:
-                - $ref: '#/components/schemas/UtcTimestamp'
-                - type: 'null'
-            completedAt:
-              anyOf:
-                - $ref: '#/components/schemas/UtcTimestamp'
-                - type: 'null'
             coverPhotoId:
               anyOf:
                 - $ref: '#/components/schemas/RecordId'
                 - type: 'null'
       unevaluatedProperties: false
+    KitCreate:
+      allOf:
+        - $ref: '#/components/schemas/KitFields'
+        - required: [id, name, grade, status]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    KitPatch:
+      allOf:
+        - $ref: '#/components/schemas/KitFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    KitPage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/KitRecord'
+        nextAfter:
+          anyOf:
+            - $ref: '#/components/schemas/RecordId'
+            - type: 'null'
     BuildStageRecord:
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
