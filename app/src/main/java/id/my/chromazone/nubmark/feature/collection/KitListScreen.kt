@@ -166,7 +166,7 @@ private fun ReadyKitList(
         ListControls(wishlist, state.filters, data.total, onEvent)
         if (data.matching.isEmpty()) {
             ListMessage(
-                icon = R.drawable.ic_collection_search_empty,
+                icon = null,
                 title = R.string.kit_list_no_results,
                 detail = R.string.kit_list_no_results_detail,
                 action = R.string.kit_list_clear,

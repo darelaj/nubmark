@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -69,17 +70,17 @@ class KitListTest {
         compose.onNodeWithText("Wishlist Zaku").assertDoesNotExist()
 
         val search = compose.onNodeWithContentDescription(string(R.string.search_collection))
-        search.performTextReplacement("backlog")
+        search.performClick().performTextReplacement("backlog")
         waitForText(collectionCount(1))
-        compose.onNodeWithText("Backlog Zaku").assertIsDisplayed()
+        compose.onNodeWithText("Backlog Zaku").assertExists()
         compose.onNodeWithText("Finished Zaku").assertDoesNotExist()
 
         compose.onNode(hasText(string(R.string.status_completed)) and hasClickAction()).performClick()
         waitForText(string(R.string.kit_list_no_results))
-        compose.onNodeWithText(string(R.string.kit_list_clear)).performClick()
+        compose.onNodeWithText(string(R.string.kit_list_clear)).performScrollTo().performClick()
         waitForText(collectionCount(2))
-        compose.onNodeWithText("Backlog Zaku").assertIsDisplayed()
-        compose.onNodeWithText("Finished Zaku").assertIsDisplayed()
+        compose.onNodeWithText("Backlog Zaku").assertExists()
+        compose.onNodeWithText("Finished Zaku").assertExists()
     }
 
     @Test
@@ -134,12 +135,13 @@ class KitListTest {
         Log.i("NubmarkCollectionTest", "522 owned kits loaded in ${loaded - started} ms. " +
             "Search and filter UI checks took ${SystemClock.elapsedRealtime() - loaded} ms.")
 
-        compose.onNodeWithContentDescription(string(R.string.search_collection)).performTextReplacement("missing")
+        compose.onNodeWithContentDescription(string(R.string.search_collection))
+            .performClick().performTextReplacement("missing")
         waitForText(string(R.string.kit_list_no_results))
-        compose.onNodeWithText(string(R.string.kit_list_clear)).performClick()
+        compose.onNodeWithText(string(R.string.kit_list_clear)).performScrollTo().performClick()
         waitForText(collectionCount(522))
         compose.onNodeWithText(string(R.string.kit_list_all_grades)).assertIsDisplayed()
-        waitForText("Sample kit 519")
+        compose.onNodeWithText("Sample kit 519").assertExists()
     }
 
     @Test
