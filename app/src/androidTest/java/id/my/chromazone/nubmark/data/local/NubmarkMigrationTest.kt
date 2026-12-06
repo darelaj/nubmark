@@ -18,6 +18,26 @@ class NubmarkMigrationTest {
     )
 
     @Test
+    fun migration10To11NeverPreapprovesPhotoReplacement() {
+        val name = "migration-10-11"
+        helper.createDatabase(name, 10).use { database ->
+            database.execSQL(
+                """INSERT INTO sync_inbox (accountId, entity, recordId, revision, body, conflict, keptLocal)
+                    VALUES ('fixture', 'kitPhoto', 'photo', 5, '{}', 1, 1)""",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 11, true).use { database ->
+            database.query("SELECT revision, conflict, keptLocal, replaceLocalPhoto FROM sync_inbox").use { cursor ->
+                check(cursor.moveToFirst())
+                assertEquals(5, cursor.getInt(0))
+                assertEquals(1, cursor.getInt(1))
+                assertEquals(1, cursor.getInt(2))
+                assertEquals(0, cursor.getInt(3))
+            }
+        }
+    }
+
+    @Test
     fun migration9To10PreservesUnreviewedConflicts() {
         val name = "migration-9-10"
         helper.createDatabase(name, 9).use { database ->

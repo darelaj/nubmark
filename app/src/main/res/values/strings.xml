@@ -316,4 +316,5 @@
         <item quantity="other">%1$d cloud photo changes to apply</item>
     </plurals>
     <string name="cloud_conflict_review_local_copy">Use cloud will apply the edit from the cloud. Keep on device will keep this copy here only.</string>
+    <string name="cloud_conflict_review_photo">Use cloud replaces this photo after both cloud files are verified. Keep on device preserves this photo here only.</string>
 </resources>

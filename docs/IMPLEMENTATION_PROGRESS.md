@@ -162,11 +162,15 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android photo outbox | The worker replays frozen photo writes, waits for the photo receipt before publishing its cover, and uses the change feed to settle deletions with lost replies. Five focused JVM mapping and cycle tests passed. Host SQLite verified upload selection, owner isolation, cover ordering, retained photos and queue counts. Both configured debug APKs built. Android 15 passed the replay case with two independent Room databases against disposable Flask and PostgreSQL. It recovered lost upload and deletion replies, synchronized the cover, and removed the reader’s file after deletion. |
 
-| Photo queue and conflict status | Profile shows account-scoped incoming and outgoing photo counts from Room while sync is enabled. Explicit cloud deletion choices are queued for file cleanup. Android 15 passed the photo deletion review and Profile queue count cases. A same-ID photo with unverified local bytes still requires a manual choice to keep the local copy. |
+| Photo queue and conflict status | Profile shows account-scoped incoming and outgoing photo counts from Room while sync is enabled. Explicit cloud deletion choices are queued for file cleanup. Android 15 passed the photo deletion review and Profile queue count cases. |
 
 | Android private photo downloads | Three focused JVM integrity tests passed for exact chunked payloads, digest mismatch and the thumbnail byte limit. The app and instrumentation APKs built. Download retries retain their Room metadata until verified files are published, and remote tombstones remove the photo and its files. One Android 15 test against disposable Flask and PostgreSQL passed on the combined photo and Builds candidate. Two authenticated clients verified byte-identical full and thumbnail files, delayed cover linking, the journal attachment, and file removal after a remote tombstone. |
 
 | Consented debug worker | The configured Android 15 APK ran the shipping WorkManager worker against disposable Flask and PostgreSQL. It made no upload before consent, sent the queued kit after consent, and preserved the local kit through sign-out. The four targeted tests for photo replay, worker consent, photo deletion review and Profile queue all passed on code at `ab8d373`. |
+
+| Same-UUID photo review | Android 15 verified that Keep on device preserves the original JPEG pair and cover, and Use cloud waits for both checked downloads before replacement. The local pair survived a failed thumbnail response and a simulated interruption before the Room receipt. The 10 → 11 migration and the affected local backup round trip also passed on Android. |
+
+| Android offline recovery | The configured app and an independent persisted Room client used disposable Flask and PostgreSQL. An offline kit edit survived a refused loopback connection and a scoped 503. The real WorkManager worker refreshed after expiry and replayed the pending edit once. The second client read revision 2. All four focused Android cases passed, including photo review, migration and the affected backup path. |
 
 | Builds navigation icon | The single open-ended wrench uses the existing selection colors and destination. AAPT2 compiled the vector and host rendering confirmed both tints at simulated 100% and 200% label size. The Android 15 navigation test passed at 100% and 200% text size on a 400 dp screen. Both runs checked selection, destination and return to the unselected state. Standalone screenshot capture was interrupted by the emulator System UI. |
 
@@ -176,7 +180,7 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Review replacement of a same-ID photo with unverified local bytes, and run Cloud Beta QA on separate supported devices. Phase 9 requires a separately approved deployment environment.
+3. Run Cloud Beta QA on separate supported devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

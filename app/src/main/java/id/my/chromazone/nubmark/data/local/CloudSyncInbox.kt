@@ -21,6 +21,7 @@ internal data class SyncIncoming(
     val body: String,
     val conflict: Boolean = false,
     @ColumnInfo(defaultValue = "0") val keptLocal: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val replaceLocalPhoto: Boolean = false,
 )
 
 @Dao
