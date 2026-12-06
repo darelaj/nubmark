@@ -14,12 +14,14 @@ import java.util.UUID
         KitEntity::class, ExpenseEntity::class, BuildStageEntity::class, BuildLogEntity::class,
         KitPhotoEntity::class, BuildSessionEntity::class,
         SyncCaptureEntity::class, SyncOutboxEntity::class,
+        SyncPushLease::class, SyncRemoteRevision::class, SyncServerCursor::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(UuidConverters::class)
@@ -32,6 +34,7 @@ internal abstract class NubmarkDatabase : RoomDatabase() {
     abstract fun buildSessions(): BuildSessionDao
     abstract fun backup(): BackupDao
     abstract fun cloudOutbox(): CloudOutboxDao
+    abstract fun cloudSyncProgress(): CloudSyncProgressDao
 
     companion object {
         fun open(context: Context): NubmarkDatabase =

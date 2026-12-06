@@ -44,6 +44,14 @@ internal interface CloudOutboxDao {
 
     @Query(
         """
+        SELECT * FROM sync_outbox WHERE accountId = :accountId AND entity = :entity
+            AND recordId = :recordId
+        """,
+    )
+    suspend fun find(accountId: String, entity: String, recordId: String): SyncOutboxEntity?
+
+    @Query(
+        """
         DELETE FROM sync_outbox
         WHERE accountId = :accountId AND entity = :entity AND recordId = :recordId
           AND generation = :generation
