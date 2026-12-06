@@ -206,6 +206,9 @@ internal data class CloudExpense(
 )
 
 @Serializable
+internal data class CloudCover(val coverPhotoId: String?)
+
+@Serializable
 internal data class CloudPhoto(
     val id: String,
     val revision: Long,

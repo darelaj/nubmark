@@ -160,6 +160,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Paginated Android tombstones | Four focused sync-cycle JVM tests passed. The inbox retains partial pull sequences across retry so a kit deletion can protect its children even when their tombstones straddle pages. Conflict review applies only the chosen row during an active pull. |
 
+| Android private photo downloads | Three focused JVM integrity tests passed for exact chunked payloads, digest mismatch and the thumbnail byte limit. The app and instrumentation APKs built. Download retries retain their Room metadata until verified files are published, and remote tombstones remove the photo and its files. The disposable backend device test awaits execution. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.

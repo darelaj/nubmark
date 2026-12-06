@@ -61,6 +61,14 @@ internal interface CloudSyncInboxDao {
     )
     suspend fun parentKit(entity: String, recordId: String): String?
 
+    @Query(
+        """
+        SELECT * FROM sync_inbox WHERE accountId = :accountId AND entity = 'kitPhoto' AND conflict = 0
+        ORDER BY recordId
+        """,
+    )
+    suspend fun pendingPhotos(accountId: String): List<SyncIncoming>
+
     @Upsert
     suspend fun save(change: SyncIncoming)
 
