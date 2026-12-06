@@ -35,17 +35,9 @@ def kit_fields(payload: dict, *, create: bool) -> dict:
         if value is None and key not in IDENTITY:
             result[key] = None
         elif key in TEXT_LIMITS:
-            if not isinstance(value, str) or len(value) > TEXT_LIMITS[key]:
-                abort(422)
-            try:
-                value.encode("utf-8")
-            except UnicodeError:
-                abort(422)
-            if "\x00" in value or (key == "name" and not value.strip()):
-                abort(422)
-            result[key] = value
+            result[key] = valid_text(value, TEXT_LIMITS[key], nonblank=key == "name")
         elif key in DATE_FIELDS:
-            result[key] = _timestamp(value)
+            result[key] = timestamp_text(value)
         elif key == "targetPrice":
             if type(value) is not int or not 0 <= value <= MAX_REVISION:
                 abort(422)
@@ -62,7 +54,19 @@ def kit_fields(payload: dict, *, create: bool) -> dict:
     return result
 
 
-def _timestamp(value) -> str:
+def valid_text(value, max_length: int, *, nonblank: bool = False) -> str:
+    if not isinstance(value, str) or len(value) > max_length:
+        abort(422)
+    try:
+        value.encode("utf-8")
+    except UnicodeError:
+        abort(422)
+    if "\x00" in value or (nonblank and not value.strip()):
+        abort(422)
+    return value
+
+
+def timestamp_text(value) -> str:
     if not isinstance(value, str) or not fullmatch(
         r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z",
         value,

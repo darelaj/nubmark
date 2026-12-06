@@ -66,6 +66,8 @@ def validator(name):
 def test_draft_components_are_valid_without_advertising_unimplemented_routes():
     assert set(DOCUMENT["paths"]) == {
         rule.rule.replace("<kit_id>", "{kit_id}")
+        .replace("<any(stage, journal, session):kind>", "{kind}")
+        .replace("<record_id>", "{record_id}")
         for rule in create_app().url_map.iter_rules()
     }
     for schema in SCHEMAS.values():
@@ -181,3 +183,14 @@ def test_kit_mutation_contract_rejects_server_and_attachment_fields():
         assert not validator("KitCreate").is_valid({**new, key: value})
         assert not validator("KitPatch").is_valid({key: value})
     assert not validator("KitPatch").is_valid({})
+
+
+def test_build_record_contract_requires_kind_specific_fields_and_path_owned_parent():
+    create = validator("BuildRecordCreate")
+    patch = validator("BuildRecordPatch")
+    create.validate(
+        {"id": RECORD_ID, "template": "FRAME", "position": 1, "state": "TODO"}
+    )
+    assert not create.is_valid({"id": RECORD_ID, "kitId": KIT_ID, "position": 1})
+    patch.validate({"state": "SKIPPED"})
+    assert not patch.is_valid({"revision": 2})

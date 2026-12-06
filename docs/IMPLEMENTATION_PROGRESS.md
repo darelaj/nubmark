@@ -114,11 +114,13 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Owner-scoped build record storage | All 54 pytest cases passed with disposable PostgreSQL. A composite foreign key rejects a build record referencing another account’s kit. Kit deletion creates related tombstones in the same transaction, and account deletion removes the retained rows. HTTP operations for stages, journal entries and sessions are pending. |
 
+| Build records API | All 56 pytest cases passed with disposable PostgreSQL. Authenticated routes list and edit stages, journal entries, and completed sessions under the owning kit. Tests cover round trips, revision conflicts, parent ownership, immutable foreign keys, date ordering, repeated creates, and deletion. OpenAPI route discovery and Ruff passed. |
+
 ## Next implementation tasks
 
 1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
 2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Continue Phase 7 with owner-scoped build stages and journal records on disposable PostgreSQL. Define collection and sync operation payloads before any Android cloud client.
+3. Continue Phase 7 with general and kit-linked expenses on disposable PostgreSQL. Define collection and sync operation payloads before any Android cloud client.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 

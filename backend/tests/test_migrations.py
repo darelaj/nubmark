@@ -501,3 +501,64 @@ def test_build_records_require_an_owned_kit_and_follow_kit_deletion(migrated_pos
         db.session.delete(db.session.get(User, first_id))
         db.session.flush()
         assert db.session.query(CloudBuildRecord).count() == 0
+
+
+def test_build_record_http_lifecycle(migrated_postgres):
+    app = migrated_postgres
+    with app.app_context(), db.session.begin():
+        first = User(email="records@example.invalid", password_hash="synthetic")
+        other = User(email="foreign-records@example.invalid", password_hash="synthetic")
+        db.session.add_all([first, other])
+        db.session.flush()
+        token = issue_session(first.id).access_token
+        other_token = issue_session(other.id).access_token
+    auth = {"Authorization": f"Bearer {token}"}
+    foreign = {"Authorization": f"Bearer {other_token}"}
+    client = app.test_client()
+    base = "/api/v1/kits"
+    kit = "005577aa-2134-4356-8968-010101010101"
+    child_id = "bb5577aa-2134-4356-8968-010101010101"
+    stage = {"id": child_id, "template": "ARMOR", "position": 0, "state": "TODO"}
+    journal = {
+        "id": child_id,
+        "body": "Trimmed the gates.",
+        "loggedAt": "2026-12-05T20:00:00Z",
+    }
+    session = {
+        "id": child_id,
+        "startedAt": "2026-12-05T20:00:00Z",
+        "endedAt": "2026-12-05T20:30:00Z",
+        "durationMs": 1400000,
+    }
+    parent = {"id": kit, "name": "Synthetic", "grade": "HG", "status": "BUILDING"}
+    assert client.post(base, headers=auth, json=parent).status_code == 201
+    assert client.get(f"{base}/{kit}/stage", headers=foreign).status_code == 404
+    for kind, body in [("stage", stage), ("journal", journal), ("session", session)]:
+        target = f"{base}/{kit}/{kind}"
+        created = client.post(target, headers=auth, json=body)
+        assert created.status_code == 201
+        assert created.json["kitId"] == kit and created.headers["ETag"] == '"1"'
+        assert client.post(target, headers=auth, json=body).status_code == 200
+        assert client.get(target, headers=auth).json["items"] == [created.json]
+        assert client.get(f"{target}/{child_id}", headers=foreign).status_code == 404
+    target = f"{base}/{kit}/stage"
+    assert client.post(target, headers=auth, json=journal).status_code == 422
+    detail = f"{target}/{child_id}"
+    match = {**auth, "If-Match": '"1"'}
+    assert client.patch(detail, headers=match, json={"kitId": kit}).status_code == 422
+    edited = client.patch(detail, headers=match, json={"state": "SKIPPED"})
+    assert edited.json["revision"] == 2
+    assert client.delete(detail, headers=match).status_code == 409
+    match["If-Match"] = '"2"'
+    assert client.delete(detail, headers=match).status_code == 204
+    assert client.post(target, headers=auth, json=stage).status_code == 409
+    target = f"{base}/{kit}/session/{child_id}"
+    match["If-Match"] = '"1"'
+    assert (
+        client.patch(
+            target, headers=match, json={"endedAt": "2026-12-05T19:00:00Z"}
+        ).status_code
+        == 422
+    )
+    assert client.delete(f"{base}/{kit}", headers=match).status_code == 204
+    assert client.get(target, headers=auth).status_code == 404

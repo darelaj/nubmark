@@ -108,6 +108,100 @@ paths:
           $ref: '#/components/responses/Error'
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+      - $ref: '#/components/parameters/BuildRecordKind'
+    get:
+      operationId: listBuildRecords
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Page of active records of the selected kind for this kit, in UUID order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildRecordPage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createBuildRecord
+      description: Repeat the original body and record ID for an idempotent create.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildRecordCreate'
+      responses:
+        '200':
+          $ref: '#/components/responses/BuildRecord'
+        '201':
+          $ref: '#/components/responses/BuildRecord'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/{kind}/{record_id}:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+      - $ref: '#/components/parameters/BuildRecordKind'
+      - name: record_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getBuildRecord
+      security: [{AuthAccessToken: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/BuildRecord'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: editBuildRecord
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildRecordPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/BuildRecord'
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteBuildRecord
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The build record was deleted and a tombstone retains the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/health:
     get:
       operationId: getHealth
@@ -156,6 +250,17 @@ paths:
           $ref: '#/components/responses/Error'
 components:
   parameters:
+    ParentKit:
+      name: kit_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/RecordId'
+    BuildRecordKind:
+      name: kind
+      in: path
+      required: true
+      schema: {enum: [stage, journal, session]}
     KitRevision:
       name: If-Match
       in: header
@@ -276,6 +381,17 @@ components:
         type: string
         format: uuid
   responses:
+    BuildRecord:
+      description: Build record for the selected kit and kind.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BuildRecord'
     Kit:
       description: Owner's current kit, with an ETag for subsequent mutations.
       headers:
@@ -513,50 +629,131 @@ components:
           anyOf:
             - $ref: '#/components/schemas/RecordId'
             - type: 'null'
+    BuildStageFields:
+      type: object
+      properties:
+        template: {enum: [UNBOXING, FRAME, ARMOR, WEAPONS, DETAILING, FINISH, FINAL_PHOTOS]}
+        position: {type: integer, minimum: 0, maximum: 2147483647}
+        state: {enum: [TODO, DONE, SKIPPED]}
+        name: {type: [string, 'null'], maxLength: 80}
+        completedAt:
+          anyOf:
+            - $ref: '#/components/schemas/UtcTimestamp'
+            - type: 'null'
     BuildStageRecord:
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/BuildStageFields'
         - required: [kitId, template, position, state]
           properties:
             kitId:
               $ref: '#/components/schemas/RecordId'
-            template: {enum: [UNBOXING, FRAME, ARMOR, WEAPONS, DETAILING, FINISH, FINAL_PHOTOS]}
-            position: {type: integer, minimum: 0}
-            state: {enum: [TODO, DONE, SKIPPED]}
-            name: {type: [string, 'null'], maxLength: 80}
-            completedAt:
-              anyOf:
-                - $ref: '#/components/schemas/UtcTimestamp'
-                - type: 'null'
       unevaluatedProperties: false
+    BuildStageCreate:
+      allOf:
+        - $ref: '#/components/schemas/BuildStageFields'
+        - required: [id, template, position, state]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildStagePatch:
+      allOf:
+        - $ref: '#/components/schemas/BuildStageFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    BuildLogEntryFields:
+      type: object
+      properties:
+        loggedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        title: {type: [string, 'null'], maxLength: 256}
+        body: {type: string, pattern: '\S', maxLength: 16000}
     BuildLogEntryRecord:
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/BuildLogEntryFields'
         - required: [kitId, loggedAt, body]
           properties:
             kitId:
               $ref: '#/components/schemas/RecordId'
-            loggedAt:
-              $ref: '#/components/schemas/UtcTimestamp'
-            title: {type: [string, 'null']}
-            body: {type: string, pattern: '\S'}
       unevaluatedProperties: false
+    BuildLogEntryCreate:
+      allOf:
+        - $ref: '#/components/schemas/BuildLogEntryFields'
+        - required: [id, loggedAt, body]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildLogEntryPatch:
+      allOf:
+        - $ref: '#/components/schemas/BuildLogEntryFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    BuildSessionFields:
+      type: object
+      properties:
+        startedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        endedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        durationMs:
+          $ref: '#/components/schemas/NonnegativeInt64'
+        note: {type: [string, 'null'], maxLength: 16000}
     BuildSessionRecord:
-      description: A completed build session with its recorded active duration in milliseconds.
       allOf:
         - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/BuildSessionFields'
         - required: [kitId, startedAt, endedAt, durationMs]
           properties:
             kitId:
               $ref: '#/components/schemas/RecordId'
-            startedAt:
-              $ref: '#/components/schemas/UtcTimestamp'
-            endedAt:
-              $ref: '#/components/schemas/UtcTimestamp'
-            durationMs:
-              $ref: '#/components/schemas/NonnegativeInt64'
-            note: {type: [string, 'null']}
       unevaluatedProperties: false
+    BuildSessionCreate:
+      allOf:
+        - $ref: '#/components/schemas/BuildSessionFields'
+        - required: [id, startedAt, endedAt, durationMs]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildSessionPatch:
+      allOf:
+        - $ref: '#/components/schemas/BuildSessionFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    BuildRecord:
+      oneOf:
+        - $ref: '#/components/schemas/BuildStageRecord'
+        - $ref: '#/components/schemas/BuildLogEntryRecord'
+        - $ref: '#/components/schemas/BuildSessionRecord'
+    BuildRecordCreate:
+      description: The payload must match the kind selected in the path.
+      oneOf:
+        - $ref: '#/components/schemas/BuildStageCreate'
+        - $ref: '#/components/schemas/BuildLogEntryCreate'
+        - $ref: '#/components/schemas/BuildSessionCreate'
+    BuildRecordPatch:
+      description: The payload must match the kind selected in the path.
+      oneOf:
+        - $ref: '#/components/schemas/BuildStagePatch'
+        - $ref: '#/components/schemas/BuildLogEntryPatch'
+        - $ref: '#/components/schemas/BuildSessionPatch'
+    BuildRecordPage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BuildRecord'
+        nextAfter:
+          anyOf:
+            - $ref: '#/components/schemas/RecordId'
+            - type: 'null'
     ExpenseRecord:
       description: Whole IDR ledger record. A kit purchase is represented by a KIT expense.
       allOf:
