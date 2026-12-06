@@ -495,15 +495,19 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
 - [ ] Set up PostgreSQL, SQLAlchemy, Alembic/Flask-Migrate and reproducible migrations.
 - [~] Set up Docker dev environment, DB health check and production WSGI entrypoint.
-- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. The health and error contract is documented.
+- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Operation request and response contracts remain pending.
 - [ ] Add API CI using an ephemeral PostgreSQL test DB.
 
 **Exit:** Backend boots reproducibly; `/api/v1/health` and migration/test checks pass.
 
 Foundation initialized by explicit request ahead of the Android milestones:
 `backend/` provides `/api/v1/health`, JSON HTTP errors, request IDs, a WSGI entrypoint,
-and tests. `docs/openapi.yaml` covers only the implemented health/error contract.
-PostgreSQL, migrations, full resource schemas, and API CI remain pending;
+and tests. `/api/v1/health` is the only implemented API path.
+`docs/openapi.yaml` also describes shared Cloud Beta record shapes for future
+operations. A contract test rejects malformed UUIDs, invalid revisions, fractional
+IDR, and private photo fields. Authenticated operations must validate ownership
+and relationship rules in the service and database.
+PostgreSQL, migrations, operation request and response contracts, and API CI remain pending;
 the Phase 6 exit criteria have not been met. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.

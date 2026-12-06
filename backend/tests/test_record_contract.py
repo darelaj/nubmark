@@ -1,0 +1,107 @@
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+
+DOCUMENT = yaml.safe_load(
+    (Path(__file__).resolve().parents[2] / "docs" / "openapi.yaml").read_text()
+)
+SCHEMAS = DOCUMENT["components"]["schemas"]
+CHECKER = FormatChecker()
+KIT_ID = "71b360c0-9a93-4bc1-9163-2267c0d80d92"
+RECORD_ID = "dd482add-638e-4017-9586-ead89c2b2cca"
+NOW = "2026-12-06T10:00:00Z"
+METADATA = {"id": RECORD_ID, "revision": 1, "createdAt": NOW, "updatedAt": NOW}
+RECORDS = {
+    "KitRecord": {
+        "id": KIT_ID,
+        "name": "Sample model",
+        "grade": "HG",
+        "status": "BACKLOG",
+    },
+    "BuildStageRecord": {
+        "kitId": KIT_ID,
+        "template": "ARMOR",
+        "position": 2,
+        "state": "SKIPPED",
+    },
+    "BuildLogEntryRecord": {"kitId": KIT_ID, "loggedAt": NOW, "body": "Fitted panels."},
+    "BuildSessionRecord": {
+        "kitId": KIT_ID,
+        "startedAt": NOW,
+        "endedAt": "2026-12-06T10:22:00Z",
+        "durationMs": 1295000,
+    },
+    "ExpenseRecord": {
+        "kitId": None,
+        "category": "TOOL",
+        "amount": 150000,
+        "date": "2026-12-06",
+    },
+    "KitPhotoRecord": {"kitId": KIT_ID, "type": "WIP", "entryId": None},
+}
+
+
+@CHECKER.checks("date-time", raises=ValueError)
+def date_time(value):
+    return isinstance(value, str) and datetime.fromisoformat(value).tzinfo is not None
+
+
+@CHECKER.checks("date", raises=ValueError)
+def date_string(value):
+    return isinstance(value, str) and date.fromisoformat(value).isoformat() == value
+
+
+def validator(name):
+    return Draft202012Validator(
+        {"$ref": f"#/components/schemas/{name}", "components": DOCUMENT["components"]},
+        format_checker=CHECKER,
+    )
+
+
+def test_draft_components_are_valid_without_advertising_unimplemented_routes():
+    assert set(DOCUMENT["paths"]) == {"/api/v1/health"}
+    for schema in SCHEMAS.values():
+        Draft202012Validator.check_schema(schema)
+
+
+@pytest.mark.parametrize(("name", "fields"), RECORDS.items())
+def test_record_accepts_the_documented_android_fields(name, fields):
+    validator(name).validate({**METADATA, **fields})
+
+
+@pytest.mark.parametrize(
+    ("name", "change"),
+    [
+        ("KitRecord", {"id": KIT_ID.upper()}),
+        ("KitRecord", {"id": "1-2-3-4-5"}),
+        ("KitRecord", {"name": "  "}),
+        ("KitRecord", {"ownerId": RECORD_ID}),
+        ("KitRecord", {"pricePaid": 150000}),
+        ("KitRecord", {"revision": 0}),
+        ("KitRecord", {"revision": 1 << 63}),
+        ("KitRecord", {"updatedAt": "2026-12-06T10:00:00+01:00"}),
+        ("KitRecord", {"updatedAt": "2026-02-30T10:00:00Z"}),
+        ("BuildStageRecord", {"position": -1}),
+        ("BuildStageRecord", {"state": "FINISHED"}),
+        ("BuildLogEntryRecord", {"body": ""}),
+        ("BuildSessionRecord", {"durationMs": -1}),
+        ("ExpenseRecord", {"amount": 150000.5}),
+        ("ExpenseRecord", {"amount": 1 << 63}),
+        ("ExpenseRecord", {"date": NOW}),
+        ("KitPhotoRecord", {"relativePath": "kit-photos/image.jpg"}),
+        ("KitPhotoRecord", {"objectKey": "private/example.jpg"}),
+    ],
+)
+def test_record_rejects_incompatible_payloads(name, change):
+    assert not validator(name).is_valid({**METADATA, **RECORDS[name], **change})
+
+
+def test_tombstone_keeps_only_identity_revision_and_deletion_time():
+    tombstone = {"entity": "kit", "id": KIT_ID, "revision": 2, "deletedAt": NOW}
+    schema = validator("SyncTombstone")
+    schema.validate(tombstone)
+    assert not schema.is_valid({**tombstone, "ownerId": RECORD_ID})
+    assert not schema.is_valid({**tombstone, "entity": "user"})
