@@ -172,11 +172,12 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android offline recovery | The configured app and an independent persisted Room client used disposable Flask and PostgreSQL. An offline kit edit survived a refused loopback connection and a scoped 503. The real WorkManager worker refreshed after expiry and replayed the pending edit once. The second client read revision 2. All four focused Android cases passed, including photo review, migration and the affected backup path. |
 
+| Android API 26 release smoke | On 2026-12-07, a clean AOSP emulator installed the optimized APK built from `0aba5db` with a disposable QA signature. MainActivity opened the empty Home, then a tap on Profile showed Local backup and About Nubmark. Cloud Sync was absent. The emulator's System UI needed one restart during boot. |
+
 ## Next implementation tasks
 
-1. Verify the optimized APK at the API 26 minimum on an emulator or disposable test device with sufficient storage.
-2. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-3. Run Cloud Beta QA on separate supported devices. Phase 9 requires a separately approved deployment environment.
+1. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
+2. Run Cloud Beta QA on separate supported devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
