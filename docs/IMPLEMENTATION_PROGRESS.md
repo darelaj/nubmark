@@ -174,6 +174,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Android API 26 release smoke | On 2026-12-07, a clean AOSP emulator installed the optimized APK built from `0aba5db` with a disposable QA signature. MainActivity opened the empty Home, then a tap on Profile showed Local backup and About Nubmark. Cloud Sync was absent. The emulator's System UI needed one restart during boot. |
 
+| Cloud Sync from Profile | On 2026-12-07, `CloudProfileBackendTest` passed on Android 15 with disposable Flask and PostgreSQL. The test used Profile to sign in, confirm upload consent, and review a shared photo UUID. The local JPEG and thumbnail were intact before the choice. Use cloud scheduled WorkManager, which installed both server files byte-for-byte and updated photo metadata. Sign-out retained the local photo record. The first run lost the Compose window during an emulator System UI interruption. The retry passed one test in 266.018s. |
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
