@@ -544,6 +544,8 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 **Exit:** Second-device restoration works; offline edits later sync without silent data loss.
 
+The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh Android API 37 emulator using the same disposable backend. The broader physical-device QA gate remains open. See [the implementation log](IMPLEMENTATION_PROGRESS.md) for the evidence and scope.
+
 #### Phase 9 — Cloud deployment and beta QA
 - [ ] Configure deployment target, domain, TLS, Gunicorn/reverse proxy, environment secrets.
 - [ ] Run migrations, private photo storage, automated PostgreSQL/storage backups.

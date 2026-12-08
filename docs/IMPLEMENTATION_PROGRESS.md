@@ -180,10 +180,23 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 
 | Cloud Sync from Profile | On 2026-12-07, `CloudProfileBackendTest` passed on Android 15 with disposable Flask and PostgreSQL. The test used Profile to sign in, confirm upload consent, and review a shared photo UUID. The local JPEG and thumbnail were intact before the choice. Use cloud scheduled WorkManager, which installed both server files byte-for-byte and updated photo metadata. Sign-out retained the local photo record. The first run lost the Compose window during an emulator System UI interruption. The retry passed one test in 266.018s. |
 
+### December 8 cross-installation Cloud Sync QA
+
+The Windows QA run used candidate `5037368f6546620038c7b681de6ef6d3df4b37cf` and the same debug loopback APK on both installations. APK SHA-256 was `9c2feae5a0ff8735d470f059c29e84435e68174e6268be2277670e2327d434c2`. On a Galaxy A35 running Android API 37, the tester signed in from Profile, created a local kit, set a synthetic JPG as the cover, and confirmed upload. The disposable Docker Linux, Flask, and PostgreSQL backend returned HTTP 201 for the photo upload at 06:48:07 UTC and stored one `cloud_kit_photos` row.
+
+A fresh local API 37 emulator signed in to the same synthetic account and confirmed sync. The backend returned HTTP 200 for the original and thumbnail at 06:49:46 UTC. The receiver's Collection displayed the kit name and cover, and the photo queue was empty. Server and emulator SHA-256 values matched for both files.
+
+| File | SHA-256 |
+| --- | --- |
+| Full JPEG | `55f70047cfb06aed8b6d0fe60bf0528769781fd3ec5dffa8bdda7b1ac953404c` |
+| Thumbnail | `ce0647cacfb561f251a3b87065561bcf39bd6299123d096921db9c75d7093b44` |
+
+This run covered one physical phone and one emulator. A second physical phone, TalkBack, physical performance checks, and Android's built-in device transfer remain open. Follow the [internal QA guide](INTERNAL_QA.md).
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
-2. Run Cloud Beta QA on separate supported devices. Phase 9 requires a separately approved deployment environment.
+2. Complete the remaining Cloud Beta checks on separate supported physical devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
 
