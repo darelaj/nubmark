@@ -191,11 +191,15 @@ A fresh local API 37 emulator signed in to the same synthetic account and confir
 | Full JPEG | `55f70047cfb06aed8b6d0fe60bf0528769781fd3ec5dffa8bdda7b1ac953404c` |
 | Thumbnail | `ce0647cacfb561f251a3b87065561bcf39bd6299123d096921db9c75d7093b44` |
 
-This run covered one physical phone and one emulator. A second physical phone, TalkBack, physical performance checks, and Android's built-in device transfer remain open. Follow the [internal QA guide](INTERNAL_QA.md).
+This run covered one physical phone and one emulator. A second physical phone, TalkBack, and physical performance checks remain open. Android's built-in device transfer is deferred to a follow-up. Follow the [internal QA guide](INTERNAL_QA.md).
+
+### Kit Detail tabs at large text sizes
+
+Kit Detail uses horizontally scrollable Material tabs with single-line labels, the existing text style, and a minimum 48 dp touch target. The focused test opens Kit Detail from Collection, selects each tab, and checks the actual text layout for wrapping and clipping. The earlier emulator attempt caught clipping in the first implementation. The updated layout is awaiting the Galaxy A35 retest at 130% and 200% in English and Indonesian.
 
 ## Next implementation tasks
 
-1. Complete authorized internal testing on supported devices, including physical-device performance, accessibility and device transfer.
+1. Complete authorized internal testing on supported devices, including physical-device performance and accessibility.
 2. Complete the remaining Cloud Beta checks on separate supported physical devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).

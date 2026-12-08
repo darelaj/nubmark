@@ -19,7 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -197,13 +197,21 @@ private fun KitDetailContent(
     ) {
         item(key = "kitHeader") { KitDetailHeader(state.kit, state.photos, openPhoto) }
         item(key = "detailTabs") {
-            SecondaryTabRow(selectedTabIndex = tab.ordinal) {
+            SecondaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
                 KitDetailTab.entries.forEach { option ->
                     Tab(
                         selected = tab == option,
                         onClick = { tab = option },
-                        text = { Text(stringResource(option.label)) },
-                    )
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = stringResource(option.label),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

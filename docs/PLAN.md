@@ -488,9 +488,12 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Instrumented Room and migration tests, Compose flow tests, and a 522-kit Collection check on Android 15. Physical-device timing remains pending.
 - [x] App icon, splash, language resources, privacy copy, and an empty first launch. Verified on the optimized Android 15 release variant.
 - [x] Keep all five tab labels readable on narrow screens at 200% font. Verified the optimized Android 15 build in English and Indonesian.
+- [ ] Recheck the Kit Detail tab labels on the Galaxy A35 after changing the strip to scroll horizontally at large text sizes.
 - [x] Audit Android permissions and signing for the optimized local APK. Offline Android 15 smoke testing passed with a disposable signature.
 - [x] Verify the optimized build at the Android API 26 minimum. A clean AOSP emulator opened Home and the offline Profile using a QA-only signature.
 - [ ] Internal/closed Android testing. The optimized unsigned APK is available for local QA.
+
+Android's built-in device transfer is deferred to a follow-up. The remaining physical QA checks still apply.
 
 **Exit:** Milestone A definition of done is met without a server.
 

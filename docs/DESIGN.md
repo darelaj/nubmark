@@ -380,6 +380,7 @@ Every screen that loads data should handle at least:
 
 - Minimum touch targets of **48dp**.
 - Support font scaling; test layouts at approximately **1.3×–2.0×**.
+- Keep Kit Detail tab labels on one line. Scroll horizontally when the localized labels exceed the available width.
 - Provide accessible labels/content descriptions for icon-only actions.
 - Communicate statuses through **text and color**, never color alone.
 - Support TalkBack semantics for kit cards and progress stages.

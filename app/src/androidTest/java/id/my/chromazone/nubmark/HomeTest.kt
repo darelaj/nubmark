@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -23,9 +24,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -421,6 +424,53 @@ class HomeTest {
         } finally {
             instrumentation.removeMonitor(monitor)
             fixture.delete()
+        }
+    }
+
+    @Test
+    fun kitDetailTabsShowWholeSingleLineLabels() {
+        val owned = kit("Kit detail tabs fixture", KitStatus.BACKLOG, 100)
+        val tabs = listOf(
+            R.string.kit_detail_overview,
+            R.string.kit_detail_journal,
+            R.string.kit_detail_photos,
+            R.string.kit_detail_notes,
+        )
+        val args = InstrumentationRegistry.getArguments()
+        withKits(owned) {
+            val configuration = context.resources.configuration
+            args.getString("nubmarkExpectedLanguage")?.let {
+                assertEquals(it, configuration.locales[0].language)
+            }
+            args.getString("nubmarkExpectedFontScale")?.let {
+                assertEquals(it.toFloat(), configuration.fontScale, 0.01f)
+                assertTrue(configuration.screenWidthDp <= 360)
+            }
+            compose.onNodeWithText(string(R.string.tab_collection)).performClick()
+            waitForText(owned.name)
+            compose.onNodeWithText(owned.name).performScrollTo().performClick()
+            waitForText(string(R.string.kit_edit))
+            compose.onNode(hasScrollToIndexAction()).performScrollToKey("detailTabs")
+
+            for (id in tabs + tabs.first()) {
+                val label = string(id)
+                val tab = compose.onNode(hasText(label) and isSelectable())
+                tab.performClick().assertIsSelected().assertIsDisplayed()
+                val node = tab.fetchSemanticsNode()
+                assertTrue("Selected tab is fully visible: $label", node.boundsInRoot.width >= node.size.width - 1)
+
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithText(label, useUnmergedTree = true)
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                assertEquals("Label stays on one line: $label", 1, layout.lineCount)
+                assertEquals(label, layout.layoutInput.text.text)
+                assertTrue(
+                    "Label is not clipped: $label (${layout.size}, width overflow: ${layout.didOverflowWidth}, " +
+                        "height overflow: ${layout.didOverflowHeight})",
+                    !layout.hasVisualOverflow,
+                )
+            }
         }
     }
 
