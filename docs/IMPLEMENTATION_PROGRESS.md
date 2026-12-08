@@ -191,15 +191,23 @@ A fresh local API 37 emulator signed in to the same synthetic account and confir
 | Full JPEG | `55f70047cfb06aed8b6d0fe60bf0528769781fd3ec5dffa8bdda7b1ac953404c` |
 | Thumbnail | `ce0647cacfb561f251a3b87065561bcf39bd6299123d096921db9c75d7093b44` |
 
-This run covered one physical phone and one emulator. A second physical phone, TalkBack, and physical performance checks remain open. Android's built-in device transfer is deferred to a follow-up. Follow the [internal QA guide](INTERNAL_QA.md).
+This run covered one physical phone and one emulator. An independent second physical phone remains untested and is required before Cloud Beta readiness or rollout. Cloud Sync remains disabled in release builds. Follow the [internal QA guide](INTERNAL_QA.md).
 
 ### Kit Detail tabs at large text sizes
 
-Kit Detail uses horizontally scrollable Material tabs with single-line labels, the existing text style, and a minimum 48 dp touch target. The focused test opens Kit Detail from Collection, selects each tab, and checks the actual text layout for wrapping and clipping. The earlier emulator attempt caught clipping in the first implementation. The updated layout is awaiting the Galaxy A35 retest at 130% and 200% in English and Indonesian.
+Kit Detail uses horizontally scrollable Material tabs with single-line labels, the existing text style, and a minimum 48 dp touch target. The focused test opens Kit Detail from Collection, selects each tab, and checks the actual text layout for wrapping and clipping. The earlier emulator attempt caught clipping in the first implementation. The Galaxy A35 retest of the updated layout is recorded below.
+
+### December 8 Galaxy A35 local QA
+
+The Collection fixture contained 522 synthetic owned kits and one Wishlist kit. The first Collection item was visible by 2,549 ms on a cold run and by 2,533, 2,681, and 2,634 ms on three warm runs. Search isolated `Sample kit 519` by 3,213 ms. These times are upper bounds that include UI Automator polling. Five moving swipes recorded 210 frames, with 1 janky frame and frame durations of 8 ms at p50, 9 ms at p90, and 12 ms at p95.
+
+The test opened Kit Detail from Collection on the Galaxy A35. Overview and Ringkasan each stayed on one line in the English and Indonesian runs at 130% and 200% text size. A horizontal swipe reached Notes and Catatan. The phone settings were restored afterward. This visual check used the isolated optimized QA APK from `ebc2844f181910cde24c21085cea772c8f402189`, with the same application source and a separate application ID, launcher label, and QA signature. APK SHA-256 was `af06fed172d9f9d65d9a01e2a504364be8251470d1175b7c07cb6efdc2abbdd2`.
+
+The owner deferred TalkBack and Android's built-in device transfer to follow-up QA. Internal/closed release testing remains open.
 
 ## Next implementation tasks
 
-1. Complete authorized internal testing on supported devices, including physical-device performance and accessibility.
+1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
 2. Complete the remaining Cloud Beta checks on separate supported physical devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).

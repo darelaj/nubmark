@@ -485,15 +485,15 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 **Exit:** Expense totals reconcile and full local data/photos can be restored.
 
 #### Phase 5 — Android local release hardening
-- [x] Instrumented Room and migration tests, Compose flow tests, and a 522-kit Collection check on Android 15. Physical-device timing remains pending.
+- [x] Instrumented Room and migration tests, Compose flow tests, and a 522-kit Collection check on Android 15. The Galaxy A35 Collection timing and scroll measurements are recorded in [the implementation log](IMPLEMENTATION_PROGRESS.md#december-8-galaxy-a35-local-qa).
 - [x] App icon, splash, language resources, privacy copy, and an empty first launch. Verified on the optimized Android 15 release variant.
 - [x] Keep all five tab labels readable on narrow screens at 200% font. Verified the optimized Android 15 build in English and Indonesian.
-- [ ] Recheck the Kit Detail tab labels on the Galaxy A35 after changing the strip to scroll horizontally at large text sizes.
+- [x] Recheck Kit Detail on the Galaxy A35. Overview and Ringkasan stayed on one line at 130% and 200%. Notes and Catatan were reachable with a horizontal swipe.
 - [x] Audit Android permissions and signing for the optimized local APK. Offline Android 15 smoke testing passed with a disposable signature.
 - [x] Verify the optimized build at the Android API 26 minimum. A clean AOSP emulator opened Home and the offline Profile using a QA-only signature.
 - [ ] Internal/closed Android testing. The optimized unsigned APK is available for local QA.
 
-Android's built-in device transfer is deferred to a follow-up. The remaining physical QA checks still apply.
+TalkBack and Android's built-in device transfer are deferred to follow-up QA. The visual large-text check and Collection timings cover the scenarios above. Internal/closed testing remains open.
 
 **Exit:** Milestone A definition of done is met without a server.
 
@@ -547,7 +547,7 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 **Exit:** Second-device restoration works; offline edits later sync without silent data loss.
 
-The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh Android API 37 emulator using the same disposable backend. The broader physical-device QA gate remains open. See [the implementation log](IMPLEMENTATION_PROGRESS.md) for the evidence and scope.
+The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh Android API 37 emulator using the same disposable backend. Verification on an independent second physical phone remains required before Cloud Beta readiness or rollout. See [the implementation log](IMPLEMENTATION_PROGRESS.md) for the evidence and scope.
 
 #### Phase 9 — Cloud deployment and beta QA
 - [ ] Configure deployment target, domain, TLS, Gunicorn/reverse proxy, environment secrets.
