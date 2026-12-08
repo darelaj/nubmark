@@ -32,6 +32,12 @@ internal data class PurchaseDetails(
 
 internal data class KitCollection(val owned: List<Kit>, val wishlist: List<Kit>)
 
+internal data class HomeSummary(
+    val totalOwned: Int,
+    val statusCounts: Map<KitStatus, Int>,
+    val recentKits: List<Kit>,
+)
+
 internal class CollectionUseCases(
     private val repository: CollectionRepository,
     private val clock: Clock,
@@ -39,6 +45,18 @@ internal class CollectionUseCases(
     fun observeCollection(): Flow<KitCollection> = repository.observeKits().map { kits ->
         val (wishlist, owned) = kits.partition { it.status == KitStatus.WISHLIST }
         KitCollection(owned = owned, wishlist = wishlist)
+    }
+
+    fun observeHomeSummary(): Flow<HomeSummary> = observeCollection().map { (owned) ->
+        HomeSummary(
+            totalOwned = owned.size,
+            statusCounts = owned.groupingBy(Kit::status).eachCount(),
+            recentKits = owned.take(3),
+        )
+    }
+
+    fun observeOwnedKit(id: UUID): Flow<Kit?> = repository.observeKit(id).map { kit ->
+        kit?.takeUnless { it.status == KitStatus.WISHLIST }
     }
 
     suspend fun findKit(id: UUID): Kit? = repository.findKit(id)

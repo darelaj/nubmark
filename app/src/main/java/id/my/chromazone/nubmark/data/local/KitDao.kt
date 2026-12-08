@@ -16,6 +16,9 @@ internal interface KitDao {
     @Query("SELECT * FROM kits WHERE id = :id")
     suspend fun findById(id: UUID): KitEntity?
 
+    @Query("SELECT * FROM kits WHERE id = :id")
+    fun observeById(id: UUID): Flow<KitEntity?>
+
     @Insert
     suspend fun insert(kit: KitEntity)
 

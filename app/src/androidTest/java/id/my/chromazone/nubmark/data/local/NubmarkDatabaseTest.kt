@@ -3,6 +3,7 @@ package id.my.chromazone.nubmark.data.local
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import java.util.UUID

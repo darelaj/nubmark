@@ -3,9 +3,447 @@ info:
   title: Nubmark API
   version: 0.1.0
   description: >-
-    Flask foundation for the optional cloud service. Only liveness is implemented.
-    Authentication, user-owned resources, persistence, and sync are not available.
+    Flask foundation for the optional cloud service. Liveness, database readiness and account authentication are implemented.
+    Account-scoped synchronization supports pull and transactional non-media pushes.
 paths:
+  /api/v1/auth/register:
+    $ref: '#/components/pathItems/AuthRegister'
+  /api/v1/auth/login:
+    $ref: '#/components/pathItems/AuthLogin'
+  /api/v1/auth/refresh:
+    $ref: '#/components/pathItems/AuthRefresh'
+  /api/v1/auth/logout:
+    $ref: '#/components/pathItems/AuthLogout'
+  /api/v1/auth/me:
+    $ref: '#/components/pathItems/AuthMe'
+  /api/v1/kits:
+    get:
+      operationId: listKits
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          description: Continue after the last visible kit UUID from the previous page.
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Owner's current kits in UUID order, without deleted records.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitPage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createKit
+      description: >
+        A repeated request with the same owner, UUID and fields returns the current record.
+        Reusing a UUID with different original fields or after deletion returns 409.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KitCreate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Kit'
+        '201':
+          $ref: '#/components/responses/Kit'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}:
+    parameters:
+      - name: kit_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getKit
+      security: [{AuthAccessToken: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/Kit'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: editKit
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KitPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/Kit'
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteKit
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The kit was deleted and a tombstone records the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+      - $ref: '#/components/parameters/BuildRecordKind'
+    get:
+      operationId: listBuildRecords
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Page of active records of the selected kind for this kit, in UUID order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildRecordPage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createBuildRecord
+      description: Repeat the original body and record ID for an idempotent create.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildRecordCreate'
+      responses:
+        '200':
+          $ref: '#/components/responses/BuildRecord'
+        '201':
+          $ref: '#/components/responses/BuildRecord'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/{kind}/{record_id}:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+      - $ref: '#/components/parameters/BuildRecordKind'
+      - name: record_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getBuildRecord
+      security: [{AuthAccessToken: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/BuildRecord'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: editBuildRecord
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildRecordPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/BuildRecord'
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteBuildRecord
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The build record was deleted and a tombstone retains the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/photos:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+    get:
+      operationId: listKitPhotos
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Owner's active photo metadata for the kit in UUID order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KitPhotoPage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: uploadKitPhoto
+      description: The original ID, metadata, and image form a repeatable upload.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [id, type, image]
+              additionalProperties: false
+              properties:
+                id:
+                  $ref: '#/components/schemas/RecordId'
+                type: {enum: [BOX, WIP, FINAL]}
+                entryId:
+                  $ref: '#/components/schemas/RecordId'
+                image:
+                  type: string
+                  format: binary
+                  description: Single-frame JPEG or PNG up to 10 MiB and 12 million pixels.
+            encoding:
+              image:
+                contentType: image/jpeg, image/png
+      responses:
+        '200':
+          $ref: '#/components/responses/PhotoMetadata'
+        '201':
+          $ref: '#/components/responses/PhotoMetadata'
+        '413':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/kits/{kit_id}/photos/{photo_id}:
+    parameters:
+      - $ref: '#/components/parameters/ParentKit'
+      - name: photo_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getKitPhoto
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: variant
+          in: query
+          schema: {enum: [full, thumbnail], default: full}
+      responses:
+        '200':
+          description: Private normalized JPEG.
+          headers:
+            Content-Digest:
+              description: SHA-256 digest of the exact returned JPEG bytes.
+              schema: {type: string}
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteKitPhoto
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The photo was deleted and a tombstone retains the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/expenses:
+    get:
+      operationId: listExpenses
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+        - name: after
+          in: query
+          schema:
+            $ref: '#/components/schemas/RecordId'
+      responses:
+        '200':
+          description: Owner's current expenses in UUID order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpensePage'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createExpense
+      description: Repeat the original body and record ID for an idempotent create.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCreate'
+      responses:
+        '200':
+          $ref: '#/components/responses/Expense'
+        '201':
+          $ref: '#/components/responses/Expense'
+        '409':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/expenses/{expense_id}:
+    parameters:
+      - name: expense_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/RecordId'
+    get:
+      operationId: getExpense
+      security: [{AuthAccessToken: []}]
+      responses:
+        '200':
+          $ref: '#/components/responses/Expense'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: editExpense
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpensePatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/Expense'
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deleteExpense
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - $ref: '#/components/parameters/KitRevision'
+      responses:
+        '204':
+          description: The expense was deleted and a tombstone retains the new revision.
+        '409':
+          $ref: '#/components/responses/Error'
+        '428':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/sync/push:
+    post:
+      operationId: pushSyncBatch
+      description: >
+        Apply up to 50 distinct outbox operations in one transaction in request order.
+        A failed operation rolls back the batch. An exact retry returns the stored
+        revisions without applying operations twice. Upload photo bytes through the
+        separate multipart route.
+      security: [{AuthAccessToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncPushRequest'
+      responses:
+        '200':
+          description: One result per operation, in request order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPushResult'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/sync/changes:
+    get:
+      operationId: readSyncChanges
+      description: >
+        Read the authenticated account's committed change stream in order.
+        Omit the cursor to start at the beginning. Store nextCursor with the changes
+        it covers and pass it back unchanged. Records can reference resources on a later page.
+      security: [{AuthAccessToken: []}]
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            $ref: '#/components/schemas/SyncCursor'
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+      responses:
+        '200':
+          description: Committed upserts and deletions for this owner.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncChangePage'
+        '422':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
   /api/v1/health:
     get:
       operationId: getHealth
@@ -29,7 +467,155 @@ paths:
                     const: ok
         default:
           $ref: '#/components/responses/Error'
+  /api/v1/ready:
+    get:
+      operationId: getReadiness
+      summary: Check database readiness
+      description: Requires configured PostgreSQL with the current database migration.
+      responses:
+        '200':
+          description: Database migrations are current.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {const: ok}
+        '503':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
 components:
+  parameters:
+    ParentKit:
+      name: kit_id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/RecordId'
+    BuildRecordKind:
+      name: kind
+      in: path
+      required: true
+      schema: {enum: [stage, journal, session]}
+    KitRevision:
+      name: If-Match
+      in: header
+      required: true
+      description: Send the quoted ETag returned with the kit.
+      schema: {type: string, pattern: '^"[1-9][0-9]{0,18}"$'}
+  securitySchemes:
+    AuthAccessToken:
+      type: http
+      scheme: bearer
+      description: Short-lived opaque access token. Send it in the Authorization header over HTTPS.
+  pathItems:
+    AuthRegister:
+      post:
+        operationId: register
+        description: >
+          Create an account. Trim surrounding email whitespace and lowercase the address.
+          Preserve the password exactly. An existing address returns a generic 409.
+        requestBody:
+          $ref: '#/components/requestBodies/AuthRegistration'
+        responses:
+          '201':
+            $ref: '#/components/responses/AuthAccount'
+          '409':
+            $ref: '#/components/responses/Error'
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
+          default:
+            $ref: '#/components/responses/Error'
+    AuthLogin:
+      post:
+        operationId: login
+        description: >
+          Issue a new session. Unknown accounts and incorrect passwords return the same 401.
+          POST authentication operations share a rate limit per source address.
+        requestBody:
+          $ref: '#/components/requestBodies/AuthLogin'
+        responses:
+          '200':
+            $ref: '#/components/responses/AuthTokenPair'
+          '401':
+            $ref: '#/components/responses/Error'
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
+          default:
+            $ref: '#/components/responses/Error'
+    AuthRefresh:
+      post:
+        operationId: refresh
+        description: >
+          Rotate the refresh credential atomically and issue a new pair.
+          An expired, revoked, or already consumed refresh credential returns 401.
+          Reusing a consumed refresh credential also revokes its session.
+          Clients must serialize refresh requests and sign in again if rotation cannot be confirmed.
+          POST authentication operations share a rate limit per source address.
+        requestBody:
+          $ref: '#/components/requestBodies/AuthRefreshCredential'
+        responses:
+          '200':
+            $ref: '#/components/responses/AuthTokenPair'
+          '401':
+            $ref: '#/components/responses/Error'
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
+          default:
+            $ref: '#/components/responses/Error'
+    AuthLogout:
+      post:
+        operationId: logout
+        description: >
+          Revoke the session and invalidate its access and refresh credentials.
+          A syntactically valid credential without a live session receives the same response.
+          POST authentication operations share a rate limit per source address.
+        requestBody:
+          $ref: '#/components/requestBodies/AuthRefreshCredential'
+        responses:
+          '204':
+            description: No response body.
+          '429':
+            $ref: '#/components/responses/AuthRateLimit'
+          default:
+            $ref: '#/components/responses/Error'
+    AuthMe:
+      get:
+        operationId: getCurrentAccount
+        security:
+          - AuthAccessToken: []
+        responses:
+          '200':
+            $ref: '#/components/responses/AuthAccount'
+          '401':
+            $ref: '#/components/responses/Error'
+          default:
+            $ref: '#/components/responses/Error'
+  requestBodies:
+    AuthRegistration:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthRegistration'
+    AuthLogin:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthLogin'
+    AuthRefreshCredential:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthRefreshCredential'
   headers:
     RequestId:
       description: Server-generated identifier for this request.
@@ -37,6 +623,83 @@ components:
         type: string
         format: uuid
   responses:
+    BuildRecord:
+      description: Build record for the selected kit and kind.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BuildRecord'
+    Expense:
+      description: Owner's current expense, with an ETag for conditional mutations.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ExpenseRecord'
+    PhotoMetadata:
+      description: Current kit photo metadata, without private storage keys or device paths.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/KitPhotoRecord'
+    Kit:
+      description: Owner's current kit, with an ETag for subsequent mutations.
+      headers:
+        ETag:
+          schema: {type: string}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/KitRecord'
+    AuthRateLimit:
+      description: Authentication request limit exceeded for this source address.
+      headers:
+        Retry-After:
+          schema: {type: integer, minimum: 1}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    AuthAccount:
+      description: Current account identity.
+      headers:
+        Cache-Control:
+          schema: {const: no-store}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthAccount'
+    AuthTokenPair:
+      description: New access and refresh credentials for this session.
+      headers:
+        Cache-Control:
+          schema: {const: no-store}
+        X-Request-ID:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthTokenPair'
     Error:
       description: HTTP error with a safe message and request identifier.
       headers:
@@ -61,3 +724,629 @@ components:
         requestId:
           type: string
           format: uuid
+    AuthEmail:
+      type: string
+      format: email
+      minLength: 3
+      maxLength: 254
+      description: Validate email syntax after trimming surrounding whitespace.
+    AuthPassword:
+      type: string
+      minLength: 1
+      maxLength: 128
+      writeOnly: true
+    AuthRegistration:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: '#/components/schemas/AuthEmail'
+        password:
+          $ref: '#/components/schemas/AuthPassword'
+          minLength: 15
+    AuthLogin:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          $ref: '#/components/schemas/AuthEmail'
+        password:
+          $ref: '#/components/schemas/AuthPassword'
+    AuthToken:
+      type: string
+      minLength: 43
+      maxLength: 43
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: Opaque URL-safe token. Keep credentials out of logs.
+    AuthRefreshCredential:
+      type: object
+      required: [refreshToken]
+      additionalProperties: false
+      properties:
+        refreshToken:
+          $ref: '#/components/schemas/AuthToken'
+          writeOnly: true
+    AuthAccount:
+      type: object
+      required: [id, email, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Stable server-generated account ID.
+        email:
+          $ref: '#/components/schemas/AuthEmail'
+        createdAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+    AuthTokenPair:
+      type: object
+      required: [tokenType, accessToken, expiresIn, refreshToken]
+      additionalProperties: false
+      properties:
+        tokenType: {const: Bearer}
+        accessToken:
+          $ref: '#/components/schemas/AuthToken'
+        expiresIn:
+          type: integer
+          minimum: 1
+          maximum: 900
+          description: Access token lifetime in seconds.
+        refreshToken:
+          $ref: '#/components/schemas/AuthToken'
+    RecordId:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      description: A stable UUID generated by the creating client using lowercase canonical text.
+    Revision:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+      description: Server-managed record version. Future mutations must check the expected revision.
+    UtcTimestamp:
+      type: string
+      format: date-time
+      pattern: 'Z$'
+    NonnegativeInt64:
+      type: integer
+      format: int64
+      minimum: 0
+      maximum: 9223372036854775807
+    RecordMetadata:
+      type: object
+      description: >-
+        Draft metadata shared by live sync records. Ownership comes from the
+        authenticated account. The server must scope the record and its references
+        to that account. Owner identifiers are outside the public record shape.
+      required: [id, revision, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/RecordId'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        createdAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        updatedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+    KitFields:
+      type: object
+      properties:
+        name: {type: string, pattern: '\S', maxLength: 256}
+        grade: {enum: [SD, EG, HG, RG, MG, PG, MGSD, OTHER]}
+        status: {enum: [WISHLIST, BACKLOG, BUILDING, COMPLETED]}
+        series: {type: [string, 'null'], maxLength: 256}
+        scale: {type: [string, 'null'], maxLength: 40}
+        targetPrice:
+          description: Wishlist estimate in whole IDR.
+          anyOf:
+            - $ref: '#/components/schemas/NonnegativeInt64'
+            - type: 'null'
+        rating: {type: [integer, 'null'], minimum: -2147483648, maximum: 2147483647}
+        notes: {type: [string, 'null'], maxLength: 16000}
+        startedAt:
+          anyOf:
+            - $ref: '#/components/schemas/UtcTimestamp'
+            - type: 'null'
+        completedAt:
+          anyOf:
+            - $ref: '#/components/schemas/UtcTimestamp'
+            - type: 'null'
+    KitRecord:
+      allOf:
+        - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/KitFields'
+        - required: [name, grade, status]
+          properties:
+            coverPhotoId:
+              anyOf:
+                - $ref: '#/components/schemas/RecordId'
+                - type: 'null'
+      unevaluatedProperties: false
+    KitCreate:
+      allOf:
+        - $ref: '#/components/schemas/KitFields'
+        - required: [id, name, grade, status]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    KitPatch:
+      allOf:
+        - $ref: '#/components/schemas/KitFields'
+        - properties:
+            coverPhotoId:
+              $ref: '#/components/schemas/NullableRecordId'
+              description: Select an active photo already uploaded to this kit, or clear its cover.
+      minProperties: 1
+      unevaluatedProperties: false
+    KitPage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/KitRecord'
+        nextAfter:
+          anyOf:
+            - $ref: '#/components/schemas/RecordId'
+            - type: 'null'
+    BuildStageFields:
+      type: object
+      properties:
+        template: {enum: [UNBOXING, FRAME, ARMOR, WEAPONS, DETAILING, FINISH, FINAL_PHOTOS]}
+        position: {type: integer, minimum: 0, maximum: 2147483647}
+        state: {enum: [TODO, DONE, SKIPPED]}
+        name: {type: [string, 'null'], maxLength: 80}
+        completedAt:
+          anyOf:
+            - $ref: '#/components/schemas/UtcTimestamp'
+            - type: 'null'
+    BuildStageRecord:
+      allOf:
+        - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/BuildStageFields'
+        - required: [kitId, template, position, state]
+          properties:
+            kitId:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildStageCreate:
+      allOf:
+        - $ref: '#/components/schemas/BuildStageFields'
+        - required: [id, template, position, state]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildStagePatch:
+      allOf:
+        - $ref: '#/components/schemas/BuildStageFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    BuildLogEntryFields:
+      type: object
+      properties:
+        loggedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        title: {type: [string, 'null'], maxLength: 256}
+        body: {type: string, pattern: '\S', maxLength: 16000}
+    BuildLogEntryRecord:
+      allOf:
+        - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/BuildLogEntryFields'
+        - required: [kitId, loggedAt, body]
+          properties:
+            kitId:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildLogEntryCreate:
+      allOf:
+        - $ref: '#/components/schemas/BuildLogEntryFields'
+        - required: [id, loggedAt, body]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildLogEntryPatch:
+      allOf:
+        - $ref: '#/components/schemas/BuildLogEntryFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    BuildSessionFields:
+      type: object
+      properties:
+        startedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        endedAt:
+          $ref: '#/components/schemas/UtcTimestamp'
+        durationMs:
+          $ref: '#/components/schemas/NonnegativeInt64'
+        note: {type: [string, 'null'], maxLength: 16000}
+    BuildSessionRecord:
+      allOf:
+        - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/BuildSessionFields'
+        - required: [kitId, startedAt, endedAt, durationMs]
+          properties:
+            kitId:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildSessionCreate:
+      allOf:
+        - $ref: '#/components/schemas/BuildSessionFields'
+        - required: [id, startedAt, endedAt, durationMs]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+      unevaluatedProperties: false
+    BuildSessionPatch:
+      allOf:
+        - $ref: '#/components/schemas/BuildSessionFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    BuildRecord:
+      oneOf:
+        - $ref: '#/components/schemas/BuildStageRecord'
+        - $ref: '#/components/schemas/BuildLogEntryRecord'
+        - $ref: '#/components/schemas/BuildSessionRecord'
+    BuildRecordCreate:
+      description: The payload must match the kind selected in the path.
+      oneOf:
+        - $ref: '#/components/schemas/BuildStageCreate'
+        - $ref: '#/components/schemas/BuildLogEntryCreate'
+        - $ref: '#/components/schemas/BuildSessionCreate'
+    BuildRecordPatch:
+      description: The payload must match the kind selected in the path.
+      oneOf:
+        - $ref: '#/components/schemas/BuildStagePatch'
+        - $ref: '#/components/schemas/BuildLogEntryPatch'
+        - $ref: '#/components/schemas/BuildSessionPatch'
+    BuildRecordPage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/BuildRecord'
+        nextAfter:
+          anyOf:
+            - $ref: '#/components/schemas/RecordId'
+            - type: 'null'
+    ExpenseFields:
+      type: object
+      properties:
+        category: {enum: [KIT, PAINT, TOOL, OTHER]}
+        amount:
+          $ref: '#/components/schemas/NonnegativeInt64'
+        date: {type: string, format: date}
+        shop: {type: [string, 'null'], maxLength: 120}
+        note: {type: [string, 'null'], maxLength: 2000}
+    NullableRecordId:
+      anyOf:
+        - $ref: '#/components/schemas/RecordId'
+        - type: 'null'
+    ExpenseRecord:
+      description: Whole IDR ledger record. A kit purchase is represented by a KIT expense.
+      allOf:
+        - $ref: '#/components/schemas/RecordMetadata'
+        - $ref: '#/components/schemas/ExpenseFields'
+        - required: [category, amount, date]
+          properties:
+            kitId:
+              $ref: '#/components/schemas/NullableRecordId'
+      unevaluatedProperties: false
+    ExpenseCreate:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseFields'
+        - required: [id, category, amount, date]
+          properties:
+            id:
+              $ref: '#/components/schemas/RecordId'
+            kitId:
+              $ref: '#/components/schemas/NullableRecordId'
+      unevaluatedProperties: false
+    ExpensePatch:
+      allOf:
+        - $ref: '#/components/schemas/ExpenseFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    ExpensePage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ExpenseRecord'
+        nextAfter:
+          $ref: '#/components/schemas/NullableRecordId'
+    KitPhotoRecord:
+      description: >-
+        Photo metadata. Photo bytes are handled by the separate authorized
+        photo endpoint. Device paths and private storage keys stay outside this shape.
+      allOf:
+        - $ref: '#/components/schemas/RecordMetadata'
+        - required: [kitId, type]
+          properties:
+            kitId:
+              $ref: '#/components/schemas/RecordId'
+            type: {enum: [BOX, WIP, FINAL]}
+            entryId:
+              anyOf:
+                - $ref: '#/components/schemas/RecordId'
+                - type: 'null'
+      unevaluatedProperties: false
+    KitPhotoPage:
+      type: object
+      required: [items, nextAfter]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/KitPhotoRecord'
+        nextAfter:
+          $ref: '#/components/schemas/NullableRecordId'
+    SyncPushRequest:
+      type: object
+      required: [operations]
+      additionalProperties: false
+      properties:
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/SyncOperation'
+    SyncOperation:
+      type: object
+      description: >
+        Apply one operation from a client outbox. The account comes from authentication.
+        Retrying the same operation UUID requires the same payload.
+      required: [operationId, entity, recordId, action]
+      additionalProperties: false
+      properties:
+        operationId:
+          $ref: '#/components/schemas/RecordId'
+        entity: {enum: [kit, buildStage, buildLogEntry, buildSession, expense]}
+        recordId:
+          $ref: '#/components/schemas/RecordId'
+        parentKitId:
+          $ref: '#/components/schemas/RecordId'
+        action: {enum: [create, update, delete]}
+        expectedRevision:
+          $ref: '#/components/schemas/Revision'
+        values: {type: object}
+      allOf:
+        - if:
+            properties:
+              entity: {enum: [buildStage, buildLogEntry, buildSession]}
+          then:
+            required: [parentKitId]
+          else:
+            not: {required: [parentKitId]}
+        - oneOf:
+            - properties:
+                action: {const: create}
+              required: [values]
+              not: {required: [expectedRevision]}
+            - properties:
+                action: {const: update}
+              required: [values, expectedRevision]
+            - properties:
+                action: {const: delete}
+              required: [expectedRevision]
+              not: {required: [values]}
+        - if:
+            properties:
+              entity: {const: kit}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/KitFields'
+                  - required: [name, grade, status]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: kit}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/KitPatch'
+        - if:
+            properties:
+              entity: {const: buildStage}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/BuildStageFields'
+                  - required: [template, position, state]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: buildStage}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/BuildStagePatch'
+        - if:
+            properties:
+              entity: {const: buildLogEntry}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/BuildLogEntryFields'
+                  - required: [loggedAt, body]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: buildLogEntry}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/BuildLogEntryPatch'
+        - if:
+            properties:
+              entity: {const: buildSession}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/BuildSessionFields'
+                  - required: [startedAt, endedAt, durationMs]
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: buildSession}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/BuildSessionPatch'
+        - if:
+            properties:
+              entity: {const: expense}
+              action: {const: create}
+          then:
+            properties:
+              values:
+                allOf:
+                  - $ref: '#/components/schemas/ExpenseFields'
+                  - required: [category, amount, date]
+                    properties:
+                      kitId:
+                        $ref: '#/components/schemas/NullableRecordId'
+                unevaluatedProperties: false
+        - if:
+            properties:
+              entity: {const: expense}
+              action: {const: update}
+          then:
+            properties:
+              values:
+                $ref: '#/components/schemas/ExpensePatch'
+    SyncPushResult:
+      type: object
+      required: [results]
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [operationId, entity, recordId, revision, outcome]
+            additionalProperties: false
+            properties:
+              operationId:
+                $ref: '#/components/schemas/RecordId'
+              entity: {enum: [kit, buildStage, buildLogEntry, buildSession, expense]}
+              recordId:
+                $ref: '#/components/schemas/RecordId'
+              revision:
+                $ref: '#/components/schemas/Revision'
+              outcome: {enum: [applied, replayed]}
+    SyncCursor:
+      type: string
+      minLength: 32
+      maxLength: 32
+      pattern: '^[A-Za-z0-9_-]{32}$'
+      description: Opaque position bound to one account's stream.
+    SyncChangePage:
+      type: object
+      required: [changes, nextCursor, hasMore]
+      additionalProperties: false
+      properties:
+        changes:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SyncChange'
+        nextCursor:
+          anyOf:
+            - $ref: '#/components/schemas/SyncCursor'
+            - type: 'null'
+        hasMore: {type: boolean}
+    SyncChange:
+      oneOf:
+        - $ref: '#/components/schemas/SyncTombstone'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: kit}
+            record:
+              $ref: '#/components/schemas/KitRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: buildStage}
+            record:
+              $ref: '#/components/schemas/BuildStageRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: buildLogEntry}
+            record:
+              $ref: '#/components/schemas/BuildLogEntryRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: buildSession}
+            record:
+              $ref: '#/components/schemas/BuildSessionRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: expense}
+            record:
+              $ref: '#/components/schemas/ExpenseRecord'
+        - type: object
+          required: [entity, record]
+          additionalProperties: false
+          properties:
+            entity: {const: kitPhoto}
+            record:
+              $ref: '#/components/schemas/KitPhotoRecord'
+    SyncTombstone:
+      type: object
+      description: A server-recorded deletion that preserves identity and revision in the change stream.
+      required: [entity, id, revision, deletedAt]
+      additionalProperties: false
+      properties:
+        entity:
+          enum: [kit, buildStage, buildLogEntry, buildSession, expense, kitPhoto]
+        id:
+          $ref: '#/components/schemas/RecordId'
+        revision:
+          $ref: '#/components/schemas/Revision'
+        deletedAt:
+          $ref: '#/components/schemas/UtcTimestamp'

@@ -294,6 +294,24 @@ Persist local timer state (`kitId`, accumulated duration, resume timestamps, run
 - Local backup is available without an account, even once Cloud Beta exists.
 - First release supports **Replace all** after explicit confirmation; merge restore can be deferred.
 
+Profile → Local backup exports the versioned manifest, JSON records, and private
+JPEG pairs through Android's local document picker. Restore validates each path,
+checksum, size, ID, and reference before showing the replacement confirmation.
+Active timer state stays in DataStore. Finish an active timer before restoring.
+
+Restore publishes verified files for new photo IDs and reuses matching existing
+files. A different file under an existing photo ID stops replacement before any
+data changes. Room replaces the records in one transaction. The recovery marker
+in the app's no-backup directory lets startup remove unreferenced files and
+staged data after an interruption.
+
+The legacy rules exclude all app data from Android Auto Backup on API 26–30.
+On Android 12 and newer, cloud backup excludes the same data and Android
+device transfer allows only `databases/nubmark.db` with its SQLite companions
+and `files/kit-photos/`. The active DataStore timer at
+`files/datastore/nubmark_timer.preferences_pb` stays on the source device.
+[Android backup rules](https://developer.android.com/identity/data/autobackup)
+
 ---
 
 ## 8. Flask Backend — Architecture and Responsibilities
@@ -338,6 +356,7 @@ All paths below begin with `/api/v1`. Exact JSON schemas must be specified in Op
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/health` | Liveness (no sensitive server metadata) |
+| `GET` | `/ready` | Check PostgreSQL readiness and migration state |
 | `POST` | `/auth/register` | Create optional cloud account |
 | `POST` | `/auth/login` | Issue access and refresh tokens |
 | `POST` | `/auth/refresh` | Rotate refresh token and renew access |
@@ -348,7 +367,11 @@ All paths below begin with `/api/v1`. Exact JSON schemas must be specified in Op
 | `GET` | `/kits/{id}` | Read user-owned kit |
 | `PATCH` | `/kits/{id}` | Update kit with expected revision / ETag |
 | `DELETE` | `/kits/{id}` | Soft delete, retaining tombstone for sync |
-| `POST` | `/kits/{id}/photos` | Validate/authenticate and upload photo |
+| `GET/POST` | `/kits/{id}/{kind}` | List or create stage, journal or session records |
+| `GET/PATCH/DELETE` | `/kits/{id}/{kind}/{record_id}` | Read, edit or delete a build record |
+| `GET/POST` | `/expenses` | List or create ledger entries |
+| `GET/PATCH/DELETE` | `/expenses/{id}` | Read, edit or delete a ledger entry |
+| `GET/POST` | `/kits/{id}/photos` | Validate/authenticate and upload photo |
 | `GET` | `/kits/{id}/photos/{photo_id}` | Authorized photo retrieval / short-lived URL |
 | `DELETE` | `/kits/{id}/photos/{photo_id}` | Delete metadata and schedule object cleanup |
 | `POST` | `/sync/push` | Idempotent batch of local changes with revision checks |
@@ -411,11 +434,11 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Confirm the Nubmark project name, application ID `id.my.chromazone.nubmark`, and minimum Android API 26.
 - [x] Confirm the Android Gradle layout, Compose, the version catalog, and Room with KSP.
 - [x] Configure Hilt for the local database, repository, and feature ViewModels.
-- [ ] Configure DataStore when wiring preferences and timer state.
+- [x] Configure DataStore for the persisted timer state.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
 - [~] Add reusable cards, status badges, progress indicators, and accessible labels. Collection and Wishlist have cards and accessible list actions.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
-- [~] Connect feature routes to real empty, loaded, loading, and error states. Collection and Wishlist are connected to Room.
+- [~] Connect feature routes to real empty, loaded, loading, and error states. Home, Collection, and Wishlist are connected to Room.
 - [~] Set up Gradle lint, JVM tests, formatting, and CI. Gradle lint and JVM tests are available. Formatting automation and CI are pending.
 - [x] Establish the UUID-based Room v1 schema and export it under `app/schemas/`. Add migration tests when the schema changes.
 
@@ -427,44 +450,50 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Add edit/remove use cases and update the existing purchase expense when editing its price.
 - [x] Add the Add Kit and Add to Wishlist forms with Room saves and manual grade, scale, and series.
 - [x] Add edit and delete kit flows, with confirmation and retained spend history on kit removal.
-- [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status filters, and grade sorting.
+- [x] Show the Room-backed Collection grid with a kit image placeholder, combined search, status and grade filters, and grade sorting.
 - [x] Show the Room-backed Wishlist list with search and target-price sorting.
 - [x] Wire the Wishlist purchase → Backlog UI to the existing transaction, with optional price, date, and store.
-- [ ] Home summary with real counts and recently updated items.
-- [ ] Status transitions, confirmations, snackbar/undo where safe.
+- [x] Home summary with Room-backed owned totals, status counts, and up to three recently updated owned kits.
+- [x] Owned kit status transitions and confirmations are available from Kit Detail. Pausing a build also pauses its timer, and completing it saves its session.
 
 **Exit:** Collection and wishlist work fully offline with accurate owned totals.
 
 #### Phase 2 — Kit Detail, checklist and journal
-- [ ] Kit Detail Overview / Build Log / Photos / Notes UI.
-- [ ] Stage model and default template; done/skip/edit/reorder; progress calculation tests.
-- [ ] Build log entries and notes; optional linkage to photos.
-- [ ] Build list with progress ring and contextual actions.
-- [ ] Gallery import, compression, thumbnails, cover photo and safe cleanup.
+- [x] Kit Detail Overview / Build Log / Photos / Notes UI.
+- [x] Stage model and default template; done/skip/edit/reorder; progress calculation tests.
+- [x] Add, edit, and remove dated build log entries, with notes and optional photo attachments.
+- [x] Build list with Room-backed active kits and progress rings. Cards open the editable checklist. Home and Collection show the same saved progress.
+- [x] Gallery import, compression, thumbnails, cover photo and recoverable cleanup.
 
 **Exit:** A real kit can be built and documented end-to-end using the approved UI.
 
 #### Phase 3 — Build timer and sessions
-- [ ] Timestamp/monotonic-based local timer state and fake clock tests.
-- [ ] Start/pause/resume/stop, one active session; persist completed sessions in Room.
-- [ ] Timer UI + mini player + optional notification action handling.
-- [ ] Test process death, app relaunch, clock changes, reboot recovery UX.
+- [x] Persist a single timer in DataStore and measure active time using the monotonic clock. Test duration and clock recovery with a fake clock.
+- [x] Start, pause, resume, and stop the timer. Save completed sessions in Room and recover interrupted saves by session UUID.
+- [x] Add timer controls to Kit Detail, a mini player above the five tabs, and completed sessions in Build Log. Notifications are optional and deferred.
+- [x] Verify force-stop and relaunch on Android. Test clock changes and reboot recovery with injected clocks.
 
 **Exit:** Sessions and accumulated time are correct; reboot anomalies can be reviewed and corrected.
 
 #### Phase 4 — Costs, statistics and local recovery
-- [~] Per-kit and overall expense ledger with no double counting. Room totals and purchase recording are implemented. Ledger UI is pending.
-- [ ] Basic statistics in Home/Profile and grade/status counts.
-- [ ] ZIP export/restore with validation, image recovery, failure tests.
+- [x] Per-kit and overall expense ledger. Kit purchase prices use the existing purchase record, and users can add, edit, or delete separately recorded paint, tool, and other expenses.
+- [x] Home and Profile statistics show owned-kit status and grade counts, spending, and recorded time from completed sessions. Home includes shortcuts to Collection, Wishlist, Builds, and Statistics.
+- [x] ZIP export and replacement restore with checksums, reference validation, staged photos, and interrupted-restore recovery.
 - [ ] Consistent currency formatting, accessibility, empty/loading/error states.
+  - [x] Collection and Wishlist show the no-results message below the filters while the keyboard is open.
 
 **Exit:** Expense totals reconcile and full local data/photos can be restored.
 
 #### Phase 5 — Android local release hardening
-- [ ] Instrumented Room/migration tests, Compose flow tests, performance with 500+ kits.
-- [ ] App icon, splash, language resources, privacy copy, no misleading demo content.
-- [ ] Android permission audit, QA on supported API levels, release signing hygiene.
-- [ ] Internal/closed Android testing build.
+- [x] Instrumented Room and migration tests, Compose flow tests, and a 522-kit Collection check on Android 15. The Galaxy A35 Collection timing and scroll measurements are recorded in [the implementation log](IMPLEMENTATION_PROGRESS.md#december-8-galaxy-a35-local-qa).
+- [x] App icon, splash, language resources, privacy copy, and an empty first launch. Verified on the optimized Android 15 release variant.
+- [x] Keep all five tab labels readable on narrow screens at 200% font. Verified the optimized Android 15 build in English and Indonesian.
+- [x] Recheck Kit Detail on the Galaxy A35. Overview and Ringkasan stayed on one line at 130% and 200%. Notes and Catatan were reachable with a horizontal swipe.
+- [x] Audit Android permissions and signing for the optimized local APK. Offline Android 15 smoke testing passed with a disposable signature.
+- [x] Verify the optimized build at the Android API 26 minimum. A clean AOSP emulator opened Home and the offline Profile using a QA-only signature.
+- [ ] Internal/closed Android testing. The optimized unsigned APK is available for local QA.
+
+TalkBack and Android's built-in device transfer are deferred to follow-up QA. The visual large-text check and Collection timings cover the scenarios above. Internal/closed testing remains open.
 
 **Exit:** Milestone A definition of done is met without a server.
 
@@ -472,47 +501,53 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 
 #### Phase 6 — Flask backend foundation
 - [x] Create `backend/` Python project with app factory, Blueprints, env-based config, Ruff and pytest.
-- [ ] Set up PostgreSQL, SQLAlchemy, Alembic/Flask-Migrate and reproducible migrations.
-- [~] Set up Docker dev environment, DB health check and production WSGI entrypoint.
-- [~] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. The health and error contract is documented.
-- [ ] Add API CI using an ephemeral PostgreSQL test DB.
+- [x] Set up PostgreSQL, SQLAlchemy and Alembic through Flask-Migrate. The initial account schema passed upgrade, downgrade and re-upgrade on disposable PostgreSQL 17.
+- [x] Set up Docker dev environment, DB health check and production WSGI entrypoint. Hosted CI built and started the image without a network, and verified that it contains the migrations.
+- [x] Define OpenAPI schemas, canonical UUIDs, ownership, revisioning and error format. Liveness and its error contract are documented. The six draft record shapes and deletion tombstone now have service-free contract tests. Draft authentication operation contracts are now covered. Collection and sync operation contracts remain pending.
+- [x] Add API CI using an ephemeral PostgreSQL test DB. Both the socket-only local harness and hosted API workflow passed.
 
 **Exit:** Backend boots reproducibly; `/api/v1/health` and migration/test checks pass.
 
 Foundation initialized by explicit request ahead of the Android milestones:
 `backend/` provides `/api/v1/health`, JSON HTTP errors, request IDs, a WSGI entrypoint,
-and tests. `docs/openapi.yaml` covers only the implemented health/error contract.
-PostgreSQL, migrations, full resource schemas, and API CI remain pending;
-the Phase 6 exit criteria have not been met. Android remains local-only.
+and tests. `/api/v1/health` reports process liveness and
+`/api/v1/ready` checks PostgreSQL connectivity and migration state.
+`docs/openapi.yaml` also describes shared Cloud Beta record shapes for future
+operations. A contract test rejects malformed UUIDs, invalid revisions, fractional
+IDR, and private photo fields. Authenticated operations must validate ownership
+and relationship rules in the service and database.
+The database foundation has a PostgreSQL account migration and hosted CI.
+OpenAPI describes the implemented authentication paths. Kit operations have request and response contracts. Stage, journal and session operation contracts also match the live routes. Expense operations are documented. Photo operations are documented. The pull change feed has a cursor and page contract. The draft push contract defines bounded batches, operation UUIDs, create and conditional mutation payloads, and replay acknowledgments. The push route applies non-media operations atomically and returns stored revisions for exact retries. Android remains local-only.
 Verification: Python 3.12, 8 pytest tests passed; Ruff lint/format checks passed;
 Flask CLI route discovery and the WSGI health smoke check passed.
 
 Docker runtime is configured through `backend/Dockerfile` and root `compose.yaml`,
 using Gunicorn, a non-root user, locked production dependencies, and an HTTP
-liveness check. The combined Docker/DB checklist item remains pending until
-PostgreSQL and its readiness check are implemented.
+health check. With a configured database URL, the health check uses database readiness.
 Verification: Compose config and image build passed; the container became healthy,
 host HTTP health returned 200, and the runtime user was confirmed non-root with
 pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 
 #### Phase 7 — Auth and cloud data APIs
-- [ ] Implement register/login/refresh/logout/me and secure password/token handling.
-- [ ] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense.
-- [ ] Implement photo upload/retrieve/delete with validation and private storage.
-- [ ] Add consistent validation, pagination, idempotency, rate limiting, structured errors.
-- [ ] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
+- [~] Implement register/login/refresh/logout/me and secure password/token handling. The five routes work using Argon2id and revocable hashed credentials. Concurrent refresh consumes a credential once. Reuse revokes that session and preserves separate sessions. Expired credential cleanup, deployment controls and public account recovery remain open.
+- [x] Add owner-scoped CRUD/storage for Kit, BuildStage, BuildLogEntry, BuildSession and Expense. Kit endpoints now enforce account-scoped UUIDs, bounded UUID pagination, repeatable creates, conditional revisions and deletion tombstones. PostgreSQL also scopes build stages, journal entries and sessions to their parent kit. Deleting a kit tombstones its build records in the same transaction. The child API now supports paginated reads and revisioned writes for stages, journal entries and completed sessions. Expense entries support bounded reads and revisioned writes. Deleting a kit unlinks its expenses and retains them in the ledger.
+- [x] Implement photo upload/retrieve/delete with validation and private development storage. The local Linux adapter bounds uploads, checks file contents, normalizes JPEG and PNG, and writes a private full-size image and thumbnail. The authenticated API lists, uploads, retrieves and deletes photo metadata and files. It validates journal attachments within the same kit. A kit can select one of its active photos and clears the cover on deletion. The development reconciliation command removes tombstoned and unreferenced file pairs while preserving live objects. Production storage remains in Phase 9.
+- [x] Add consistent validation, pagination, idempotency, rate limiting, structured errors. Authentication validates request bodies, uses structured errors, and shares a request limit per source address across workers. Edge limits and trusted proxy configuration belong to deployment.
+- [x] Write tests for unauthorized access, cross-account isolation, duplicates and limits.
 
 **Exit:** Authenticated API can safely persist an account's full collection without cross-user leaks.
 
 #### Phase 8 — Android/cloud integration
-- [ ] Add Retrofit client and typed API DTOs **without exposing them to Compose UI**.
-- [ ] Add optional sign-in/profile sync settings and clear local-to-cloud consent flow.
-- [ ] Implement durable outbox and WorkManager push/pull with server cursors.
-- [ ] Implement conflict UI, tombstones, signed-in/signed-out transitions.
-- [ ] Implement resumable/retryable photo sync and sync status indications.
-- [ ] Test with two devices, offline edits, token expiry and backend outage.
+- [x] Add Retrofit client and typed API DTOs **without exposing them to Compose UI**. JVM tests use loopback HTTP fixtures to verify auth, updates, paged changes, and private photo transfers.
+- [x] Add optional sign-in/profile sync settings and clear local-to-cloud consent flow. A configured debug build shows Cloud Sync in Profile. Registration and sign-in can run against a disposable loopback backend. Consent is bound to the account and kept in the encrypted session outside backups. The release build keeps Cloud Sync unavailable pending the beta rollout gate.
+- [x] Implement durable outbox and WorkManager push/pull with server cursors. The backend now emits committed per-account revisions and tombstones through the pull endpoint. The push API handles conditional batches and replay acknowledgments. Room v6 preserves existing records and queues local changes in the same transaction once capture is enabled for an account. Guest writes stay local. Room v7 keeps immutable push payloads and account cursors, with conditional acknowledgment and transactional cursor updates. Non-media record conversion preserves UUIDs, UTC dates, measured durations and whole IDR. Room v8 applies non-media pull records without echoing them, preserves conflicting local changes, and keeps photo references pending until their files arrive. The bounded Android cycle retries frozen pushes before reading new changes, and retains rejected leases for review. A configured debug build schedules one immediate and periodic WorkManager cycle after explicit consent. The worker requires connectivity and the matching account, and stops scheduling on pause or sign-out. A focused Android 15 fixture ran the real WorkManager worker before and after consent. It verified cloud publication after consent and kept the local kit through sign-out. The release variant keeps this scheduler disabled.
+- [x] Implement conflict UI, tombstones, signed-in/signed-out transitions. Profile offers explicit choices for conflicting edits and deletions while sync is enabled. Room checks the reviewed revision and generation before replacing an edit. Keeping a kit deleted in the cloud preserves its local descendants and holds their uploads. Android 15 verified conflict choices and the Room migration. Android 15 also verified that accepting a remote photo deletion queues file cleanup. For a shared photo UUID, Keep on device preserves the local bytes and cover. Use cloud waits for a verified JPEG and thumbnail before replacing them. The file journal restores the previous pair if publication is interrupted before Room saves its receipt. Android 15 verified both choices, retry, recovery, and the 10 → 11 migration.
+- [x] Implement resumable/retryable photo sync and sync status indications. The configured Android worker can fetch a full JPEG and its thumbnail with bounded streaming and SHA-256 verification. Room links the journal and cover only after verified files are available. Android also queues upload and delete attempts durably, and publishes each cover after its photo has a server revision. Android 15 verified replay after lost upload and deletion replies, cover publication, and Profile photo queue counts. A separate test used the actual Profile screen to sign in, grant consent, select Use cloud, and verify both files after scheduled sync. Each retry restarts the current bounded transfer.
+- [~] Test with two devices, offline edits, token expiry and backend outage. Two independent JVM clients used a disposable Flask and PostgreSQL instance to prove shared state, deletion, refresh and separate sessions. Two independent Android Room clients on an Android 15 emulator also exchanged a photo, its cover and deletion. A separate Android 15 fixture verified that an offline edit remains queued through a refused connection, HTTP 503, and server-side access-token expiry. The real worker refreshed its session, replayed the frozen edit, and a second authenticated Room client read revision 2. QA on separate supported devices remains pending.
 
 **Exit:** Second-device restoration works; offline edits later sync without silent data loss.
+
+The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh Android API 37 emulator using the same disposable backend. Verification on an independent second physical phone remains required before Cloud Beta readiness or rollout. See [the implementation log](IMPLEMENTATION_PROGRESS.md) for the evidence and scope.
 
 #### Phase 9 — Cloud deployment and beta QA
 - [ ] Configure deployment target, domain, TLS, Gunicorn/reverse proxy, environment secrets.
@@ -550,11 +585,11 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 ### Definition of Done — Local MVP
 
 - [ ] P0 features work on supported Android versions without requiring internet/login.
-- [ ] The approved `DESIGN.md` navigation and clean light visual language are implemented.
-- [ ] Counts, progress, build times and spending reconcile with persisted data.
-- [ ] Photos and JSON records survive an export/restore; malformed input fails safely.
-- [ ] App relaunch/process death does not lose an active session; reboot uncertainty is handled honestly.
-- [ ] Required Android tests/lint/build pass in CI.
+- [x] The approved `DESIGN.md` navigation and clean light visual language are implemented.
+- [x] Counts, progress, build times and spending reconcile with persisted data in Android 15 fixtures.
+- [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
+- [x] App relaunch and process death preserve an active session. Injected clock and boot tests verify review after an uncertain interval.
+- [x] Required Android JVM tests, lint and builds pass in GitHub Actions. The standard Linux runner passed both variants and test APK assembly. The Android 15 emulator suite ran separately. The later cloud settings and local quality builds passed host checks. Re-run device regression on the new combined APK when a supported device is available.
 
 ### Definition of Done — Cloud Beta
 
@@ -589,4 +624,4 @@ pytest/Ruff absent. The existing 8 backend tests and Ruff checks also passed.
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable step:** populate Home from Room with owned-kit totals and recently updated kits. Keep cloud integration in Milestone B.
+**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the Android Room outbox and WorkManager sync.

@@ -1,10 +1,10 @@
 package id.my.chromazone.nubmark.data.repository
 
 import androidx.room.withTransaction
-import id.my.chromazone.nubmark.data.local.ExpenseCategory
 import id.my.chromazone.nubmark.data.local.ExpenseEntity
 import id.my.chromazone.nubmark.data.local.KitEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.repository.CollectionRepository
@@ -22,6 +22,9 @@ internal class RoomCollectionRepository(private val database: NubmarkDatabase) :
 
     override fun observeKits(): Flow<List<Kit>> =
         kits.observeAll().map { rows -> rows.map(KitEntity::toDomain) }
+
+    override fun observeKit(id: UUID): Flow<Kit?> =
+        kits.observeById(id).map { it?.toDomain() }
 
     override suspend fun findKit(id: UUID): Kit? = kits.findById(id)?.toDomain()
 
@@ -101,7 +104,7 @@ internal class RoomCollectionRepository(private val database: NubmarkDatabase) :
     }
 }
 
-private fun KitEntity.toDomain() = Kit(
+internal fun KitEntity.toDomain() = Kit(
     id = id,
     name = name,
     grade = grade,
@@ -115,6 +118,7 @@ private fun KitEntity.toDomain() = Kit(
     completedAt = completedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    coverPhotoId = coverPhotoId,
 )
 
 private fun Kit.toEntity() = KitEntity(
@@ -131,6 +135,7 @@ private fun Kit.toEntity() = KitEntity(
     completedAt = completedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    coverPhotoId = coverPhotoId,
 )
 
 private fun PurchaseExpense.toEntity(kitId: UUID) = ExpenseEntity(

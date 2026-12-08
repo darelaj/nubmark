@@ -3,9 +3,9 @@ package id.my.chromazone.nubmark.data.repository
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import id.my.chromazone.nubmark.data.local.ExpenseCategory
 import id.my.chromazone.nubmark.data.local.ExpenseEntity
 import id.my.chromazone.nubmark.data.local.NubmarkDatabase
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.repository.PurchaseExpense
@@ -19,8 +19,11 @@ import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,6 +63,26 @@ class RoomCollectionRepositoryTest {
         assertEquals(0L, collection.observeKitSpend(wishlistId).first())
         assertEquals(400_000L, collection.observeKitSpend(ownedId).first())
         assertEquals(400_000L, collection.observeTotalSpend().first())
+    }
+
+    @Test
+    fun ownedKitObservationFollowsTheSameRecordThroughPurchaseEditAndRemoval() = runBlocking {
+        val id = collection.createKit(wanted)
+        val names = Channel<String?>()
+        val observer = launch { collection.observeOwnedKit(id).collect { names.send(it?.name) } }
+        try {
+            withTimeout(5_000) {
+                assertNull(names.receive())
+                collection.purchaseWishlistKit(id)
+                assertEquals("Test kit", names.receive())
+                collection.editKit(id, wanted.copy(name = "Renamed kit", status = KitStatus.BACKLOG, targetPrice = null))
+                assertEquals("Renamed kit", names.receive())
+                collection.removeKit(id)
+                assertNull(names.receive())
+            }
+        } finally {
+            observer.cancel()
+        }
     }
 
     @Test

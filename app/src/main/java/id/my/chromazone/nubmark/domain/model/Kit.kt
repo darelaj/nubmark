@@ -16,6 +16,7 @@ internal data class Kit(
     val completedAt: Long? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    val coverPhotoId: UUID? = null,
 )
 
 internal enum class KitGrade { SD, EG, HG, RG, MG, PG, MGSD, OTHER }

@@ -69,6 +69,7 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 | `surfaceSoftBlue` | `#EDF4FF` | Highlighted statistics and hero sections |
 | `textPrimary` | `#172338` | Headlines, kit names, primary text |
 | `textSecondary` | `#64748B` | Descriptions, captions, metadata |
+| `textOnSoft` | `#5D6D84` | Text and icons on soft surfaces, including neutral status badges |
 | `outline` | `#E2E8F0` | Subtle borders and dividers |
 | `success` | `#22C55E` | Completed state |
 | `successTint` | `#DCFCE7` | Completed badge background |
@@ -193,10 +194,13 @@ Use the order shown in the approved mockup:
 5. **Profile** — `person` icon.
 
 Use Material 3 `NavigationBar`. Active items should use blue icon/label styling with a soft blue selection indicator; inactive items use secondary coloring. Never nest two bottom navigation bars on one screen.
+When the localized labels no longer fit in one row, arrange the same five tabs
+in two rows within the bottom navigation bar.
 
 The Android shell follows the tab order above. The current Figma canvas places
-Builds before Wishlist. Android uses the Figma navigation palette and the five
-24 dp icons from the [navigation component](https://www.figma.com/design/bFClgupa4BKpWsVHin7Yj5/Nubmark?node-id=10-467).
+Builds before Wishlist. Android uses the Figma navigation palette and 24 dp icon sizing. Builds uses a
+single open-ended wrench drawn in the matching outline style. The other icons
+use the bundled [navigation component](https://www.figma.com/design/bFClgupa4BKpWsVHin7Yj5/Nubmark?node-id=10-467) assets.
 
 ---
 
@@ -212,14 +216,19 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 2. Greeting: `Good morning!` or an appropriate time-based greeting, followed by `Ready to build something today?`.
 3. **My Collection** summary hero: `Total Kits` and a featured kit photo when available.
 4. Three **StatTiles**: `Backlog`, `Building`, `Completed`.
-5. **At a Glance:** Completed-build summary; the monthly chart may be deferred for the MVP.
-6. **Quick Access:** Collection, Wishlist, Progress, Analytics. Hide Analytics or show a clearly labeled placeholder until it is implemented.
+5. **At a Glance:** Recorded session time and total spending. A monthly chart is deferred.
+6. **Quick Access:** Collection, Wishlist, Builds, and Statistics.
 7. **Recently Updated:** One to three recently changed kits, with progress for active builds.
 8. Bottom navigation.
 
 **Key interactions:** Tapping a status tile opens Collection with the relevant filter. Tapping a recently updated item opens Kit Detail. Quick actions navigate to the corresponding feature.
 
 **Empty state:** `Your hangar is empty` with an **Add Your First Kit** CTA. Do not display fabricated counts or charts.
+
+Home shows owned totals, status tiles, and up to three recent owned kits.
+Wishlist stays outside the summary. Status tiles open the matching Collection
+filter, and recent kits open the Kit Detail overview. Active kits also show
+checklist progress in Home and Collection cards.
 
 ### 7.2 Collection — Grid & Filters
 
@@ -234,9 +243,11 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 
 **KitCard content:** Photo, name, grade/scale (for example, `HG · 1/144`), status badge, and a progress bar for `Building` kits.
 
-**Interactions:** Tap a card to open Kit Detail. Swipe actions are not required for the MVP. An optional `⋮` menu can expose Edit/Delete. Search and status filters must work together.
+**Interactions:** Tap a card to open Kit Detail. Use the grade filter in the Collection header to narrow results by grade. Search, grade, and status filters work together. Swipe actions are not required for the MVP. An optional `⋮` menu can expose Edit/Delete.
 
-**Empty states:** `No kits yet` or `No kits match this filter`, with an option to clear filters where relevant.
+**Empty states:** `No kits yet` or `No kits match this filter`. Show the no-results
+message immediately below the filters so it remains visible while typing, and
+provide an action to clear the filters.
 
 ### 7.3 Kit Detail — Overview, Build Log, Photos, Notes
 
@@ -257,6 +268,12 @@ Builds before Wishlist. Android uses the Figma navigation palette and the five
 **Notes:** Free-form notes about tools, paint colors, modifications, and building experience.
 
 **Interactions:** Edit kit data, change status, and open photos in full screen. Prefer bottom sheets for lightweight actions instead of stacking dialogs.
+
+Kit Detail shows the persisted name, grade, scale, series, and status above
+Overview, Build Log, Photos, and Notes. The overview contains the build
+checklist. Build Log shows dated entries and their attached photos. The
+swipeable hero starts on the kit's cover, with a placeholder for kits without
+photos. The cover also appears on the kit's Home and Collection cards.
 
 ### 7.4 Build Progress — Checklist
 
@@ -285,6 +302,17 @@ These stages are a **template, not a mandatory workflow**: not all kits have an 
 
 **Completion behavior:** When all applicable stages are checked, offer **Mark as Completed**. Do not force an automatic status change; users should be able to review their work first.
 
+The checklist starts with the seven localized template stages. Active builds
+can complete, skip, rename, reorder, or remove a stage. Paused and completed
+kits preserve their checklist. The Builds tab lists active kits by most recent
+update. Each card shows a cover thumbnail, progress ring, stage counts, and the
+start date when available. Tapping a card opens its checklist in Kit Detail.
+
+An active kit has timer controls in Kit Detail. A mini player above the main
+navigation displays elapsed time and opens that kit. A clock change or restart
+can pause the timer and offer duration review. Build Log shows completed sessions
+with their start date, time, and recorded duration.
+
 ### 7.5 Wishlist
 
 **Purpose:** Save desired kits without counting them as owned items in `My Collection`.
@@ -299,8 +327,25 @@ These stages are a **template, not a mandatory workflow**: not all kits have an 
 
 **Purpose:** Provide app preferences and personal collection insights.
 
-**MVP:** A profile/settings area without requiring an account, basic preferences, and an About page.\
-**Later:** Collection breakdown by grade, build completion charts, optional cost totals, and export/import backups.
+Profile opens the overall expense ledger. Kit Detail opens a ledger scoped to
+that kit from its Notes tab. Both show recorded IDR totals. Users can add,
+update, or delete paint, tool, and other expenses. A linked kit purchase opens
+the existing kit form so its price continues to come from one expense record.
+
+Statistics shows recorded time from completed sessions, expenses in IDR, and
+owned-kit counts by status and grade. Home links to the same screen. Profile
+also opens Local backup. Restore previews the ZIP's record counts and requires
+an explicit **Replace all** action. About Nubmark shows the installed version
+and explains local data, ZIP exports and Android device transfer. Android's app
+language setting offers English and Indonesian on supported versions. Advanced
+charts are planned for later.
+
+In the configured Cloud Beta debug build, Cloud Sync opens from Profile.
+While sync is enabled, it shows queued photo changes and a list of changes that
+need review. Each conflicting item opens a dialog that explains what the cloud
+change does and offers the available actions. When two photos share a UUID,
+Keep on device preserves the local photo here. Use cloud replaces it once
+the full image and thumbnail have both been verified.
 
 ---
 
@@ -335,6 +380,7 @@ Every screen that loads data should handle at least:
 
 - Minimum touch targets of **48dp**.
 - Support font scaling; test layouts at approximately **1.3×–2.0×**.
+- Keep Kit Detail tab labels on one line. Scroll horizontally when the localized labels exceed the available width.
 - Provide accessible labels/content descriptions for icon-only actions.
 - Communicate statuses through **text and color**, never color alone.
 - Support TalkBack semantics for kit cards and progress stages.

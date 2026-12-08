@@ -1,0 +1,54 @@
+name: Backend checks
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "compose.yaml"
+      - "docs/openapi.yaml"
+      - ".github/workflows/backend.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "compose.yaml"
+      - "docs/openapi.yaml"
+      - ".github/workflows/backend.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.11.29"
+          enable-cache: false
+      - name: Test with a disposable PostgreSQL database
+        run: |
+          uv sync --locked --extra dev
+          bash tests/run-with-postgres.sh uv run --locked pytest -q
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+      - name: Build and check the backend container
+        run: |
+          docker compose -f ../compose.yaml config --quiet
+          docker build --tag nubmark-backend-ci .
+          docker run --rm --network none nubmark-backend-ci python -c \
+            "from pathlib import Path; from wsgi import app; assert app.test_client().get('/api/v1/health').json == {'status': 'ok'}; assert Path('migrations/env.py').is_file()"
