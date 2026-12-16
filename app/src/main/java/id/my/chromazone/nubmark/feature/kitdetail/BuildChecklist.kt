@@ -1,6 +1,5 @@
 package id.my.chromazone.nubmark.feature.kitdetail
 
-import id.my.chromazone.nubmark.core.ui.SectionTitle
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition

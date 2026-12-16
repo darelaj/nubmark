@@ -1,6 +1,5 @@
 package id.my.chromazone.nubmark.feature.profile
 
-import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 
 @Composable
 internal fun ProfileScreen(

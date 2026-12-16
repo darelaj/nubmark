@@ -1,8 +1,5 @@
 package id.my.chromazone.nubmark.feature.home
 
-import id.my.chromazone.nubmark.core.ui.SectionTitle
-import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
-import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +42,10 @@ import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.StatisticsValue
+import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label

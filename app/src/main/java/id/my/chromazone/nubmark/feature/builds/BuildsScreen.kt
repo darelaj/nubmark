@@ -1,6 +1,5 @@
 package id.my.chromazone.nubmark.feature.builds
 
-import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.localizedPercent
 import id.my.chromazone.nubmark.domain.model.ActiveBuild
 import id.my.chromazone.nubmark.domain.model.BuildProgress
