@@ -148,7 +148,7 @@ private fun ReadyKitList(
         if (wishlist) {
             Text(
                 stringResource(R.string.wishlist_caption),
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -170,14 +170,14 @@ private fun ReadyKitList(
                     amount,
                     amount,
                 ),
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
             if (wishlist) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(data.matching, key = { it.id.toString() }) { kit ->
@@ -189,7 +189,7 @@ private fun ReadyKitList(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(cardWidth),
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -215,7 +215,7 @@ private fun ListControls(
     TextField(
         value = filters.query,
         onValueChange = { onEvent(KitListEvent.Search(it)) },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics { contentDescription = searchLabel },
         singleLine = true,
         placeholder = { Text(searchLabel) },
@@ -239,7 +239,7 @@ private fun ListControls(
         ),
     )
     Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
