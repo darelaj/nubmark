@@ -41,6 +41,7 @@ import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.localizedPurchaseDate
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitPhoto
@@ -180,7 +181,7 @@ private fun KitDetailContent(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item(key = "kitHeader") { KitDetailHeader(state.kit, state.photos, openPhoto) }
+        item(key = "kitHeader") { KitDetailHeader(state.kit, state.purchasedAt, state.photos, openPhoto) }
         item(key = "detailTabs") {
             SecondaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
                 KitDetailTab.entries.forEach { option ->
@@ -266,7 +267,7 @@ private fun KitDetailContent(
 }
 
 @Composable
-private fun KitDetailHeader(kit: Kit, photos: List<KitPhoto>, onOpenPhoto: (KitPhoto) -> Unit) {
+private fun KitDetailHeader(kit: Kit, purchasedAt: Long?, photos: List<KitPhoto>, onOpenPhoto: (KitPhoto) -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -281,6 +282,13 @@ private fun KitDetailHeader(kit: Kit, photos: List<KitPhoto>, onOpenPhoto: (KitP
             kit.series?.let { series ->
                 Text(
                     series,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            purchasedAt?.let {
+                Text(
+                    stringResource(R.string.kit_detail_purchased, localizedPurchaseDate(it)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
