@@ -237,6 +237,12 @@ Kit Detail shows the date of the kit's purchase expense under its series. The da
 
 Checks: static review only; not built or run locally. CI runs on the pull request.
 
+## 2026-12-17: Progress animation
+
+Build progress bars and the Builds ring animate to a new value over 300ms (DESIGN.md section 8).
+
+Checks: static review locally; build, unit tests and lint run in CI on the pull request. No device check yet.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
