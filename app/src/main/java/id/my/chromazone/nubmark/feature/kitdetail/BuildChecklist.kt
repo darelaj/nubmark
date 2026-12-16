@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.SectionTitle
+import id.my.chromazone.nubmark.core.ui.animatedFraction
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition
@@ -157,7 +158,8 @@ internal fun BuildChecklist(
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
-        LinearProgressIndicator(progress = { progress.percent / 100f }, modifier = Modifier.fillMaxWidth())
+        val fraction = progress.animatedFraction()
+        LinearProgressIndicator(progress = { fraction.value }, modifier = Modifier.fillMaxWidth())
 
         stages.forEachIndexed { index, stage ->
             key(stage.id) {

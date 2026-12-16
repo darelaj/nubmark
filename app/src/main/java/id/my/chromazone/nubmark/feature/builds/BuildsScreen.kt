@@ -33,6 +33,7 @@ import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.animatedFraction
 import id.my.chromazone.nubmark.core.ui.localizedPercent
 import id.my.chromazone.nubmark.domain.model.ActiveBuild
 import id.my.chromazone.nubmark.domain.model.BuildProgress
@@ -123,6 +124,7 @@ private fun ActiveBuildCard(build: ActiveBuild, onOpen: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val fraction = build.progress.animatedFraction()
                 Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                     Text(
                         build.progress.localizedPercent(),
@@ -130,7 +132,7 @@ private fun ActiveBuildCard(build: ActiveBuild, onOpen: () -> Unit) {
                         style = MaterialTheme.typography.labelMedium,
                     )
                     CircularProgressIndicator(
-                        progress = { build.progress.percent / 100f },
+                        progress = { fraction.value },
                         modifier = Modifier.matchParentSize(),
                     )
                 }
