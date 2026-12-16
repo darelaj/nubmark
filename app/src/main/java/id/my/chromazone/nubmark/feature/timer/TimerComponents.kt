@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.domain.model.BuildSession
 import id.my.chromazone.nubmark.domain.model.Kit
@@ -222,11 +223,7 @@ private fun ReviewDurationDialog(durationMs: Long, onDismiss: () -> Unit, onRevi
 internal fun LazyListScope.buildSessions(sessions: List<BuildSession>) {
     item(key = "sessions-heading") {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(R.string.timer_sessions),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            SectionTitle(stringResource(R.string.timer_sessions))
             if (sessions.isEmpty()) Text(stringResource(R.string.timer_sessions_empty))
         }
     }

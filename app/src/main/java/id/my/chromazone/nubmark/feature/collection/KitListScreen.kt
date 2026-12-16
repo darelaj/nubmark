@@ -46,7 +46,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,6 +59,8 @@ import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitPlaceholder
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.BuildProgress
@@ -94,25 +95,14 @@ internal fun KitListScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 24.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(if (wishlist) R.string.title_wishlist else R.string.title_collection),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+        NubmarkTopBar(stringResource(if (wishlist) R.string.title_wishlist else R.string.title_collection)) {
             if (!wishlist && state is KitListState.Ready && state.owned.total > 0) {
                 GradeMenu(state.filters.grade, onGrade = { onEvent(KitListEvent.FilterGrade(it)) })
             }
-            IconButton(onClick = onAdd) {
-                Icon(
-                    painterResource(R.drawable.ic_collection_plus),
-                    stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            TopBarAddButton(
+                stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
+                onAdd,
+            )
         }
         when (state) {
             KitListState.Loading -> {
@@ -158,7 +148,7 @@ private fun ReadyKitList(
         if (wishlist) {
             Text(
                 stringResource(R.string.wishlist_caption),
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -180,14 +170,14 @@ private fun ReadyKitList(
                     amount,
                     amount,
                 ),
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
             if (wishlist) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(data.matching, key = { it.id.toString() }) { kit ->
@@ -199,7 +189,7 @@ private fun ReadyKitList(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(cardWidth),
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -225,7 +215,7 @@ private fun ListControls(
     TextField(
         value = filters.query,
         onValueChange = { onEvent(KitListEvent.Search(it)) },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics { contentDescription = searchLabel },
         singleLine = true,
         placeholder = { Text(searchLabel) },
@@ -249,7 +239,7 @@ private fun ListControls(
         ),
     )
     Row(
-        Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
