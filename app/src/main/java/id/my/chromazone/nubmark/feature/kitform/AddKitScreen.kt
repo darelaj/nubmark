@@ -97,7 +97,7 @@ internal fun AddKitScreen(
             return@Column
         }
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp),
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) content@{
             if (state.movingToCollection) {
@@ -255,7 +255,7 @@ private fun KitFormSubmit(state: AddKitState, onEvent: (AddKitEvent) -> Unit) {
 @Composable
 private fun KitFormLoadMessage(load: KitFormLoad, onEvent: (AddKitEvent) -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(24.dp),
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
