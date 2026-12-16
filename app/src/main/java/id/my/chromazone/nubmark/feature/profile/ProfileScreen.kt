@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.profile
 
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,8 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
 
@@ -28,54 +27,53 @@ internal fun ProfileScreen(
     modifier: Modifier = Modifier,
     onCloud: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            stringResource(R.string.title_profile),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
-        OutlinedCard(onClick = onStatistics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(
-                stringResource(R.string.statistics_title),
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        OutlinedCard(onClick = onExpenses, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(
-                stringResource(R.string.expense_title),
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        OutlinedCard(onClick = onBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(
-                stringResource(R.string.backup_title),
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        if (onCloud != null) {
-            OutlinedCard(
-                onClick = onCloud,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
+    Column(modifier.fillMaxSize()) {
+        NubmarkTopBar(stringResource(R.string.title_profile))
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            OutlinedCard(onClick = onStatistics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(
-                    stringResource(R.string.cloud_title),
+                    stringResource(R.string.statistics_title),
                     modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-        }
-        OutlinedCard(onClick = onAbout, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(
-                stringResource(R.string.about_title),
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            OutlinedCard(onClick = onExpenses, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.expense_title),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            OutlinedCard(onClick = onBackup, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.backup_title),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            if (onCloud != null) {
+                OutlinedCard(
+                    onClick = onCloud,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.cloud_title),
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+            OutlinedCard(onClick = onAbout, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.about_title),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
         }
     }
 }

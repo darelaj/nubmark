@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.kitform
 
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -277,18 +278,7 @@ private fun KitFormLoadMessage(load: KitFormLoad, onEvent: (AddKitEvent) -> Unit
 
 @Composable
 private fun AddKitHeader(@StringRes title: Int, saving: Boolean, onBack: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack, enabled = !saving) {
-            Icon(painterResource(R.drawable.ic_collection_back), stringResource(R.string.form_back))
-        }
-        Text(
-            stringResource(title),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge,
-        )
+    NubmarkTopBar(stringResource(title), onBack = onBack, backEnabled = !saving) {
         IconButton(onClick = onBack, enabled = !saving) {
             Icon(painterResource(R.drawable.ic_collection_close), stringResource(R.string.form_close))
         }

@@ -94,7 +94,7 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 
 | Style | Size / Line height | Weight | Example |
 |---|---|---|---|
-| App title | 26sp / 32sp | Bold | `Nubmark` |
+| App title | 26sp / 32sp | ExtraBold | `nubmark` |
 | Screen title | 22sp / 28sp | SemiBold | `My Collection` |
 | Section title | 18sp / 24sp | SemiBold | `Recently Updated` |
 | Kit name | 16sp / 22sp | SemiBold | `VX-03 Arden` |
@@ -130,6 +130,7 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 
 ### Reusable components
 
+- **TopBar:** One shared header (`NubmarkTopBar`) on every screen: minimum 64dp that grows with font scale, title aligned to the 16dp screen padding or placed after the back button, 22sp SemiBold title, actions at the end. Add actions use the primary blue. Home uses the brand variant.
 - **KitCard:** Image with `ContentScale.Crop`, kit name, grade/scale, status badge, and a progress bar when the kit is `Building`.
 - **StatusBadge:** Pill with a label and optional icon; variants: `Backlog`, `Building`, `Completed`.
 - **StatTile:** Large value and concise label; used for total kits, backlog, building, and completed counts.
@@ -212,7 +213,7 @@ use the bundled [navigation component](https://www.figma.com/design/bFClgupa4BKp
 
 **Content order (top to bottom):**
 
-1. App bar: `Nubmark` and an optional notification icon (may be omitted in the MVP).
+1. App bar: brand mark, two-tone `nubmark` wordmark (`nub` in ink, `mark` in primary blue), and an optional notification icon (may be omitted in the MVP).
 2. Greeting: `Good morning!` or an appropriate time-based greeting, followed by `Ready to build something today?`.
 3. **My Collection** summary hero: `Total Kits` and a featured kit photo when available.
 4. Three **StatTiles**: `Backlog`, `Building`, `Completed`.
