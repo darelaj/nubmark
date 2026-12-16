@@ -1,5 +1,7 @@
 package id.my.chromazone.nubmark.feature.home
 
+import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
+import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -90,23 +91,9 @@ internal fun HomeScreen(
     onShortcut: (HomeShortcut) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.app_name),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-            )
+        NubmarkBrandTopBar {
             if (state is HomeState.Ready && state.summary.totalOwned > 0) {
-                IconButton(onClick = onAdd) {
-                    Icon(
-                        painterResource(R.drawable.ic_collection_plus),
-                        contentDescription = stringResource(R.string.form_title_collection),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                TopBarAddButton(stringResource(R.string.form_title_collection), onAdd)
             }
         }
 

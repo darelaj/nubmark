@@ -1,5 +1,7 @@
 package id.my.chromazone.nubmark.feature.collection
 
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +48,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -94,25 +95,14 @@ internal fun KitListScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().imePadding()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 24.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(if (wishlist) R.string.title_wishlist else R.string.title_collection),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+        NubmarkTopBar(stringResource(if (wishlist) R.string.title_wishlist else R.string.title_collection)) {
             if (!wishlist && state is KitListState.Ready && state.owned.total > 0) {
                 GradeMenu(state.filters.grade, onGrade = { onEvent(KitListEvent.FilterGrade(it)) })
             }
-            IconButton(onClick = onAdd) {
-                Icon(
-                    painterResource(R.drawable.ic_collection_plus),
-                    stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            TopBarAddButton(
+                stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
+                onAdd,
+            )
         }
         when (state) {
             KitListState.Loading -> {
