@@ -36,6 +36,7 @@ internal data class HomeSummary(
     val totalOwned: Int,
     val statusCounts: Map<KitStatus, Int>,
     val recentKits: List<Kit>,
+    val featuredPhotoId: UUID? = null,
 )
 
 internal class CollectionUseCases(
@@ -52,6 +53,7 @@ internal class CollectionUseCases(
             totalOwned = owned.size,
             statusCounts = owned.groupingBy(Kit::status).eachCount(),
             recentKits = owned.take(3),
+            featuredPhotoId = owned.firstNotNullOfOrNull(Kit::coverPhotoId),
         )
     }
 
