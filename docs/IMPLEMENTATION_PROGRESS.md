@@ -243,6 +243,12 @@ Build progress bars and the Builds ring animate to a new value over 300ms (DESIG
 
 Checks: static review locally; build, unit tests and lint run in CI on the pull request. No device check yet.
 
+## 2026-12-17: UI polish
+
+Empty Collection and Wishlist show only the empty-state add action, the kit form has a single back button, and kit names on cards are SemiBold. Updated `AddKitTest` for the empty state; instrumented tests have not run.
+
+Checks: static review locally; build, unit tests and lint run in CI on the pull request. No device check yet.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
