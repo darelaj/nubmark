@@ -213,6 +213,12 @@ Checks: diff review only. The machine had no JDK or Android SDK, so the build, u
 
 Follow-up the same day: section headings use the shared `SectionTitle` (18sp SemiBold, per DESIGN.md), imports in the touched files are sorted, and the kit form uses the 16dp screen padding. Also not compiled or run.
 
+## 2026-12-17: Home greeting
+
+Home shows a time-based greeting above the collection summary, in English and Indonesian, using the device time zone and rechecked every minute. Added unit tests for the hour boundaries.
+
+Checks: diff review only. Build, tests, lint and visual checks have not run.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
