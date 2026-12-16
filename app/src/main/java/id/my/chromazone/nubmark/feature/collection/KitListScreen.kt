@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -99,10 +100,14 @@ internal fun KitListScreen(
             if (!wishlist && state is KitListState.Ready && state.owned.total > 0) {
                 GradeMenu(state.filters.grade, onGrade = { onEvent(KitListEvent.FilterGrade(it)) })
             }
-            TopBarAddButton(
-                stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
-                onAdd,
-            )
+            val hasKits = state is KitListState.Ready &&
+                (if (wishlist) state.wishlist else state.owned).total > 0
+            if (hasKits) {
+                TopBarAddButton(
+                    stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
+                    onAdd,
+                )
+            }
         }
         when (state) {
             KitListState.Loading -> {
@@ -354,7 +359,7 @@ private fun CollectionCard(kit: Kit, progress: BuildProgress?, onOpen: () -> Uni
                 kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) },
                 Modifier.fillMaxWidth().height(100.dp),
             )
-            Text(kit.name, style = MaterialTheme.typography.titleMedium)
+            Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
             KitMetadata(kit)
             KitStatusBadge(kit.status)
             progress?.let { BuildProgressBar(it) }
@@ -372,7 +377,7 @@ private fun WishlistCard(kit: Kit, onEdit: () -> Unit, onMove: () -> Unit) {
         ) {
             KitPlaceholder(Modifier.size(68.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(kit.name, style = MaterialTheme.typography.titleMedium)
+                Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
                 KitMetadata(kit)
                 kit.targetPrice?.let { target ->
                     Text(
