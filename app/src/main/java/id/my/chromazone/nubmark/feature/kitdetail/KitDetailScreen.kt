@@ -46,6 +46,7 @@ import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.KitPhotoType
 import id.my.chromazone.nubmark.domain.model.KitStatus
+import id.my.chromazone.nubmark.domain.model.allDone
 import id.my.chromazone.nubmark.feature.timer.KitTimerPanel
 import id.my.chromazone.nubmark.feature.timer.buildSessions
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
@@ -310,6 +311,9 @@ private fun KitOverview(
         timerPanel(kit, enabled)
         if (kit.status != KitStatus.BACKLOG || kit.startedAt != null || state.stages.isNotEmpty()) {
             BuildChecklist(state.stages, state.progress, kit.status == KitStatus.BUILDING, enabled, onEvent)
+        }
+        if (kit.status == KitStatus.BUILDING && state.progress.allDone) {
+            CompleteBuildOffer(enabled, onEvent)
         }
     }
 }

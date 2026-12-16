@@ -36,3 +36,6 @@ internal enum class BuildTransition(val from: KitStatus, val to: KitStatus) {
 }
 
 internal enum class StageDirection(val offset: Int) { UP(-1), DOWN(1) }
+
+internal val BuildProgress.allDone: Boolean
+    get() = applicable > 0 && done == applicable
