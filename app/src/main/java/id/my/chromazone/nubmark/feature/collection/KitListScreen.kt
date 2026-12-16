@@ -99,10 +99,14 @@ internal fun KitListScreen(
             if (!wishlist && state is KitListState.Ready && state.owned.total > 0) {
                 GradeMenu(state.filters.grade, onGrade = { onEvent(KitListEvent.FilterGrade(it)) })
             }
-            TopBarAddButton(
-                stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
-                onAdd,
-            )
+            val hasKits = state is KitListState.Ready &&
+                (if (wishlist) state.wishlist else state.owned).total > 0
+            if (hasKits) {
+                TopBarAddButton(
+                    stringResource(if (wishlist) R.string.form_title_wishlist else R.string.form_title_collection),
+                    onAdd,
+                )
+            }
         }
         when (state) {
             KitListState.Loading -> {

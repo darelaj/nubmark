@@ -2,6 +2,8 @@ package id.my.chromazone.nubmark
 
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,7 +46,10 @@ class AddKitTest {
     @Test
     fun collectionOpensFormThroughHiltAndShowsRequiredFieldErrors() {
         compose.onNodeWithText(string(R.string.tab_collection)).performClick()
-        compose.onNodeWithContentDescription(string(R.string.form_title_collection)).performClick()
+        val add = hasContentDescription(string(R.string.form_title_collection)) or
+            hasText(string(R.string.collection_first_kit))
+        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(add).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(add).performClick()
         compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.form_name_error)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
