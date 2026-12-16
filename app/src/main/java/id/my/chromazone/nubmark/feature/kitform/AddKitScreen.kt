@@ -23,7 +23,6 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -278,11 +277,7 @@ private fun KitFormLoadMessage(load: KitFormLoad, onEvent: (AddKitEvent) -> Unit
 
 @Composable
 private fun AddKitHeader(@StringRes title: Int, saving: Boolean, onBack: () -> Unit) {
-    NubmarkTopBar(stringResource(title), onBack = onBack, backEnabled = !saving) {
-        IconButton(onClick = onBack, enabled = !saving) {
-            Icon(painterResource(R.drawable.ic_collection_close), stringResource(R.string.form_close))
-        }
-    }
+    NubmarkTopBar(stringResource(title), onBack = onBack, backEnabled = !saving)
 }
 
 @Composable
