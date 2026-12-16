@@ -175,6 +175,7 @@
     <string name="build_offer_title">All stages are done</string>
     <string name="build_offer_detail">Take a last look. If you\'re happy with it, this build is ready to be marked as completed.</string>
     <string name="build_offer_action">Finish this build</string>
+    <string name="kit_detail_purchased">Purchased %1$s</string>
     <string name="build_stages_title">Build stages</string>
     <string name="build_stages_empty">There are no stages for this kit.</string>
     <plurals name="build_stage_progress">
