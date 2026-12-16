@@ -1,10 +1,9 @@
 package id.my.chromazone.nubmark.feature.kitdetail
 
-import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
-import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +40,7 @@ import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitPhoto

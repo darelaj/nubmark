@@ -1,7 +1,5 @@
 package id.my.chromazone.nubmark.feature.statistics
 
-import id.my.chromazone.nubmark.core.ui.SectionTitle
-import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +25,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.StatisticsValue
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
