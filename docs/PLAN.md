@@ -1,6 +1,6 @@
 # PLAN.md — Nubmark
 
-> **Nubmark — Every Kit Has a Story.**\
+> **Nubmark — Every build leaves a mark.**\
 > Android app for collecting, documenting, and building Gunpla / plastic model kits.\
 > **Application ID:** `id.my.chromazone.nubmark`\
 > **Product approach:** local-first Android application, followed by an **optional Flask-powered cloud account, backup, and synchronization service**.\
@@ -65,7 +65,7 @@ Both milestones are part of this plan. Milestone B is a **planned implementation
 
 | Topic | Decision |
 |---|---|
-| Name | **Nubmark**; tagline **Every Kit Has a Story.** |
+| Name | **Nubmark**; tagline **Every build leaves a mark.** |
 | Package | `id.my.chromazone.nubmark` |
 | UI | `DESIGN.md`: Material 3, light background, muted blue accents, kit photography first |
 | Navigation | **Home · Collection · Wishlist · Builds · Profile** (five bottom tabs) |
