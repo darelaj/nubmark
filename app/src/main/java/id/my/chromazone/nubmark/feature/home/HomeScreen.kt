@@ -50,6 +50,7 @@ import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.BuildProgress
+import id.my.chromazone.nubmark.domain.model.Greeting
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
@@ -140,6 +141,8 @@ private fun HomeDashboard(
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        HomeGreeting(state.greeting)
+
         Surface(
             onClick = { onOpenCollection(null) },
             modifier = Modifier.fillMaxWidth(),
@@ -194,6 +197,26 @@ private fun HomeDashboard(
             }
         }
     }
+}
+
+@Composable
+private fun HomeGreeting(greeting: Greeting) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(greeting.label()), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.home_greeting_prompt),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@StringRes
+private fun Greeting.label(): Int = when (this) {
+    Greeting.MORNING -> R.string.home_greeting_morning
+    Greeting.MIDDAY -> R.string.home_greeting_midday
+    Greeting.AFTERNOON -> R.string.home_greeting_afternoon
+    Greeting.EVENING -> R.string.home_greeting_evening
 }
 
 @Composable
