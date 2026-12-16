@@ -32,10 +32,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.domain.model.BuildProgress
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition
@@ -107,11 +107,7 @@ internal fun BuildChecklist(
     onEvent: (KitDetailEvent) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.build_stages_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        SectionTitle(stringResource(R.string.build_stages_title))
         if (stages.isEmpty()) {
             Text(stringResource(R.string.build_stages_empty), style = MaterialTheme.typography.bodyMedium)
             return@Column

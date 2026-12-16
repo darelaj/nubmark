@@ -16,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -43,7 +42,10 @@ import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.StatisticsValue
+import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
@@ -90,23 +92,9 @@ internal fun HomeScreen(
     onShortcut: (HomeShortcut) -> Unit = {},
 ) {
     Column(modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(start = 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.app_name),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall,
-            )
+        NubmarkBrandTopBar {
             if (state is HomeState.Ready && state.summary.totalOwned > 0) {
-                IconButton(onClick = onAdd) {
-                    Icon(
-                        painterResource(R.drawable.ic_collection_plus),
-                        contentDescription = stringResource(R.string.form_title_collection),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                TopBarAddButton(stringResource(R.string.form_title_collection), onAdd)
             }
         }
 
@@ -197,11 +185,7 @@ private fun HomeDashboard(
         HomeShortcuts(onShortcut)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.sort_recent),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            SectionTitle(stringResource(R.string.sort_recent))
             summary.recentKits.forEach { kit ->
                 key(kit.id) {
                     val progress = state.progress[kit.id].takeIf { kit.status == KitStatus.BUILDING }
@@ -215,11 +199,7 @@ private fun HomeDashboard(
 @Composable
 private fun HomeTotals(totals: StatisticsTotals) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.home_statistics_heading),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        SectionTitle(stringResource(R.string.home_statistics_heading))
         OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsValue(stringResource(R.string.statistics_time), formatBuildDuration(totals.durationMs))
@@ -232,11 +212,7 @@ private fun HomeTotals(totals: StatisticsTotals) {
 @Composable
 private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.home_shortcuts),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        SectionTitle(stringResource(R.string.home_shortcuts))
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
