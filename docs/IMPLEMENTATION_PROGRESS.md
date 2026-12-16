@@ -225,6 +225,12 @@ The My Collection card on Home shows the cover of the most recently updated owne
 
 Checks: static review only; not built or run locally. CI runs on the pull request.
 
+## 2026-12-17: Completion offer
+
+When every applicable stage of an active build is done, Kit Detail shows a card below the checklist that offers to mark the kit as completed, behind the existing confirmation. Status never changes on its own. Added a unit test for the condition.
+
+Checks: static review only; not built or run locally. CI runs on the pull request.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.

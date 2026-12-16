@@ -18,6 +18,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -93,6 +94,40 @@ internal fun BuildStatusActions(
             },
             dismissButton = {
                 TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.form_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun CompleteBuildOffer(enabled: Boolean, onEvent: (KitDetailEvent) -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.build_offer_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.build_offer_detail), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = { confirm = true }, enabled = enabled) {
+                Text(stringResource(R.string.build_offer_action))
+            }
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.build_complete)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = false
+                    onEvent(KitDetailEvent.ChangeStatus(BuildTransition.COMPLETE))
+                }) { Text(stringResource(R.string.build_complete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.form_cancel)) }
             },
         )
     }
