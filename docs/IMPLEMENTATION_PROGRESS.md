@@ -219,6 +219,12 @@ Home shows a time-based greeting above the collection summary, in English and In
 
 Checks: diff review only. Build, tests, lint and visual checks have not run.
 
+## 2026-12-17: Home collection photo
+
+The My Collection card on Home shows the cover of the most recently updated owned kit that has one. Wishlist kits are excluded. Added a unit test.
+
+Checks: static review only; not built or run locally. CI runs on the pull request.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.

@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -150,21 +151,30 @@ private fun HomeDashboard(
             color = colors.primaryContainer,
             contentColor = colors.onSurface,
         ) {
-            Column(
+            Row(
                 Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    stringResource(R.string.title_collection),
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    numberFormat.format(summary.totalOwned),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.primary,
-                )
-                Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.title_collection),
+                        Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        numberFormat.format(summary.totalOwned),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.primary,
+                    )
+                    Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+                }
+                summary.featuredPhotoId?.let {
+                    KitPhotoImage(
+                        kitPhotoPath(it, thumbnail = true),
+                        Modifier.size(96.dp).clip(MaterialTheme.shapes.small),
+                    )
+                }
             }
         }
 

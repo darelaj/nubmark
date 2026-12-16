@@ -55,6 +55,15 @@ class HomeSummaryTest {
         )
     }
 
+    @Test
+    fun featuredPhotoIsTheMostRecentOwnedCover() {
+        val wishlist = kit(KitStatus.WISHLIST, 4).copy(coverPhotoId = UUID(1, 4))
+        val withoutPhoto = kit(KitStatus.BACKLOG, 3)
+        val newest = kit(KitStatus.BUILDING, 2).copy(coverPhotoId = UUID(1, 2))
+        val older = kit(KitStatus.COMPLETED, 1).copy(coverPhotoId = UUID(1, 1))
+        assertEquals(UUID(1, 2), summary(wishlist, withoutPhoto, newest, older).featuredPhotoId)
+    }
+
     private fun summary(vararg kits: Kit) = runBlocking {
         CollectionUseCases(OrderedKits(kits.toList()), Clock.systemUTC()).observeHomeSummary().first()
     }
