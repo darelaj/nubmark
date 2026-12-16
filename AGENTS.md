@@ -8,7 +8,7 @@ Instructions for AI coding agents and human contributors working on the **Nubmar
 
 ## 1. Project Rules and Priorities
 
-- **Product:** Nubmark — *Every build leaves a mark..*
+- **Product:** Nubmark — *Every build leaves a mark.*
 - **Android application ID:** `id.my.chromazone.nubmark`.
 - **Approved design:** clean **light/white UI** with subtle blue accents, Material 3, image-first kit cards. **Five tabs:** Home, Collection, Wishlist, Builds, Profile. Do not substitute the earlier dark hangar mockup or four-tab layout.
 - **Milestone A:** Local MVP; Kotlin + Compose + Room. No mandatory account, no internet dependency.

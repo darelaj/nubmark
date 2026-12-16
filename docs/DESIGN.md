@@ -1,6 +1,6 @@
 # Nubmark — Design System & UI Specification
 
-> **Every Kit Has a Story.**\
+> **Every build leaves a mark.**\
 > **Status:** Approved visual direction / implementation reference\
 > **Platform:** Android · Kotlin · Jetpack Compose · Material 3\
 > **Application ID / Namespace:** `id.my.chromazone.nubmark`\
@@ -38,7 +38,7 @@ Nubmark is an Android application for managing a **Gunpla / plastic model kit co
 | Element | Specification |
 |---|---|
 | App name | **Nubmark** |
-| Tagline | **Every Kit Has a Story.** |
+| Tagline | **Every build leaves a mark.** |
 | Personality | Friendly, modern, organized, hobby-oriented, slightly technical |
 | Primary logo | Simplified **runner/sprue + nipper** symbol |
 | App icon | Rounded square, white or very light blue background, blue/navy mark |
