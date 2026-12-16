@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.timer
 
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -222,11 +223,7 @@ private fun ReviewDurationDialog(durationMs: Long, onDismiss: () -> Unit, onRevi
 internal fun LazyListScope.buildSessions(sessions: List<BuildSession>) {
     item(key = "sessions-heading") {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(R.string.timer_sessions),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            SectionTitle(stringResource(R.string.timer_sessions))
             if (sessions.isEmpty()) Text(stringResource(R.string.timer_sessions_empty))
         }
     }

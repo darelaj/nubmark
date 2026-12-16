@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.home
 
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import androidx.annotation.DrawableRes
@@ -184,11 +185,7 @@ private fun HomeDashboard(
         HomeShortcuts(onShortcut)
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(R.string.sort_recent),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            SectionTitle(stringResource(R.string.sort_recent))
             summary.recentKits.forEach { kit ->
                 key(kit.id) {
                     val progress = state.progress[kit.id].takeIf { kit.status == KitStatus.BUILDING }
@@ -202,11 +199,7 @@ private fun HomeDashboard(
 @Composable
 private fun HomeTotals(totals: StatisticsTotals) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.home_statistics_heading),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        SectionTitle(stringResource(R.string.home_statistics_heading))
         OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsValue(stringResource(R.string.statistics_time), formatBuildDuration(totals.durationMs))
@@ -219,11 +212,7 @@ private fun HomeTotals(totals: StatisticsTotals) {
 @Composable
 private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.home_shortcuts),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-        )
+        SectionTitle(stringResource(R.string.home_shortcuts))
         FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
