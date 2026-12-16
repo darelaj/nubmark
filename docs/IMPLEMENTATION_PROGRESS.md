@@ -211,6 +211,8 @@ Replaced the per-screen headers (64dp and 76dp, with different padding) with the
 
 Checks: diff review only. The machine had no JDK or Android SDK, so the build, unit tests, lint, instrumented tests and visual checks (including 2.0x font scale) have not run.
 
+Follow-up the same day: section headings use the shared `SectionTitle` (18sp SemiBold, per DESIGN.md), imports in the touched files are sorted, and the kit form uses the 16dp screen padding. Also not compiled or run.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
