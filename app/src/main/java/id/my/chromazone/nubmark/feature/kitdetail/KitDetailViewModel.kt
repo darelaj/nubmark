@@ -12,6 +12,7 @@ import id.my.chromazone.nubmark.domain.model.BuildLogEntry
 import id.my.chromazone.nubmark.domain.model.BuildSession
 import id.my.chromazone.nubmark.domain.model.BuildStage
 import id.my.chromazone.nubmark.domain.model.BuildTransition
+import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.StageDirection
@@ -21,6 +22,7 @@ import id.my.chromazone.nubmark.domain.repository.PhotoSource
 import id.my.chromazone.nubmark.domain.usecase.BuildLogUseCases
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
 import id.my.chromazone.nubmark.domain.usecase.CollectionUseCases
+import id.my.chromazone.nubmark.domain.usecase.ExpenseUseCases
 import id.my.chromazone.nubmark.domain.usecase.KitPhotoUseCases
 import id.my.chromazone.nubmark.timer.BuildTimer
 import java.io.IOException
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -53,6 +56,7 @@ internal sealed interface KitDetailState {
         val sessions: List<BuildSession> = emptyList(),
         val mutation: DetailMutation = DetailMutation.IDLE,
         val photoMutation: DetailMutation = DetailMutation.IDLE,
+        val purchasedAt: Long? = null,
     ) : KitDetailState {
         val progress = stages.buildProgress()
     }
@@ -74,6 +78,7 @@ internal sealed interface KitDetailEvent {
 internal class KitDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     collection: CollectionUseCases,
+    expenses: ExpenseUseCases,
     private val builds: BuildUseCases,
     private val journal: BuildLogUseCases,
     private val photos: KitPhotoUseCases,
@@ -100,7 +105,14 @@ internal class KitDetailViewModel @Inject constructor(
         ) { kit, stages, entries, gallery, sessions ->
             if (kit == null) KitDetailState.Missing else KitDetailState.Ready(kit, stages, entries, gallery, sessions)
         }
+        val purchaseDate = expenses.observe(id)
+            .map { ledger -> ledger.entries.firstOrNull { it.category == ExpenseCategory.KIT }?.date }
+            .onStart { emit(null) }
+            .catch { emit(null) }
         detail
+            .combine(purchaseDate) { current, date ->
+                if (current is KitDetailState.Ready) current.copy(purchasedAt = date) else current
+            }
             .onStart { emit(KitDetailState.Loading) }
             .catch { emit(KitDetailState.Failed) }
     }

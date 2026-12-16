@@ -231,6 +231,12 @@ When every applicable stage of an active build is done, Kit Detail shows a card 
 
 Checks: static review only; not built or run locally. CI runs on the pull request.
 
+## 2026-12-17: Purchase date in Kit Detail
+
+Kit Detail shows the date of the kit's purchase expense under its series. The date is read from the existing `KIT` expense, so nothing is stored twice and there is no schema change.
+
+Checks: static review only; not built or run locally. CI runs on the pull request.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
