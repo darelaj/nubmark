@@ -251,6 +251,12 @@ Empty Collection and Wishlist show only the empty-state add action, the kit form
 
 Checks: static review locally; build, unit tests and lint run in CI on the pull request. No device check yet.
 
+## 2026-12-24: UI enhancements
+
+Home splits the collection total by status, Statistics shows each count as a share of owned kits, and Builds cards use larger photos. Kit Detail lists grade, scale, and dates in a facts card, groups the build stages in one card, and highlights a timer in use. Screens fade and slide between destinations. All values come from existing Room data.
+
+Checks: static review only; not built, tested, or viewed on a device. This machine has no JDK or Android SDK.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.

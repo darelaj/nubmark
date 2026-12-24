@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 internal val NubmarkTypography = Typography(
+    displaySmall = roboto(36, 44, FontWeight.Bold),
     headlineMedium = roboto(28, 34, FontWeight.Bold),
     headlineSmall = roboto(26, 32, FontWeight.Bold),
     titleLarge = roboto(22, 28, FontWeight.Bold),

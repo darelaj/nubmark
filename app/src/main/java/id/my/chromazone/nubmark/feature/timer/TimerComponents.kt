@@ -1,5 +1,6 @@
 package id.my.chromazone.nubmark.feature.timer
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,7 +97,15 @@ private fun TimerPanel(
     if (kit.status != KitStatus.BUILDING && active?.timer?.kitId != kit.id) return
     val available = enabled && operation != TimerOperation.SAVING
 
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    val inUse = active?.timer?.kitId == kit.id
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = if (inUse) colors.primaryContainer else colors.surface,
+        contentColor = colors.onSurface,
+        border = if (inUse) null else BorderStroke(1.dp, colors.outlineVariant),
+    ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.timer_title),
@@ -119,7 +129,12 @@ private fun TimerPanel(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     else -> {
-                        Text(formatBuildDuration(active.durationMs), style = MaterialTheme.typography.headlineMedium.tabular())
+                        Text(
+                            formatBuildDuration(active.durationMs),
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.displaySmall.tabular(),
+                        )
                         ActiveTimerControls(kit, active.timer, available, onCommand)
                     }
                 }
@@ -147,8 +162,10 @@ private fun ActiveTimerControls(
     var reviewOpen by rememberSaveable(timer.id) { mutableStateOf(false) }
     Text(
         stringResource(timer.statusLabel()),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.labelLarge,
+        color = with(MaterialTheme.colorScheme) { if (timer.anchor != null) primary else onSurfaceVariant },
     )
     when {
         timer.finish != null -> TextButton(onClick = { onCommand(TimerCommand.Stop) }, enabled = enabled) {

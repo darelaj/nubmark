@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +27,9 @@ import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.SectionTitle
+import id.my.chromazone.nubmark.core.ui.StatisticsShare
 import id.my.chromazone.nubmark.core.ui.StatisticsValue
+import id.my.chromazone.nubmark.core.ui.accentColor
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
@@ -94,7 +97,14 @@ private fun StatisticsContent(statistics: CollectionStatistics, onBack: () -> Un
         StatisticsSection(stringResource(R.string.statistics_status)) {
             StatisticsValue(stringResource(R.string.home_total_kits), counts.format(statistics.ownedCount))
             statuses.forEach { status ->
-                StatisticsValue(stringResource(status.label()), counts.format(statistics.byStatus[status] ?: 0))
+                val count = statistics.byStatus[status] ?: 0
+                StatisticsShare(
+                    stringResource(status.label()),
+                    counts.format(count),
+                    count = count,
+                    total = statistics.ownedCount,
+                    color = status.accentColor(),
+                )
             }
         }
         if (statistics.byGrade.isNotEmpty()) {
@@ -102,7 +112,13 @@ private fun StatisticsContent(statistics: CollectionStatistics, onBack: () -> Un
                 KitGrade.entries.forEach { grade ->
                     statistics.byGrade[grade]?.let { count ->
                         val label = if (grade == KitGrade.OTHER) stringResource(R.string.statistics_other_grade) else grade.name
-                        StatisticsValue(label, counts.format(count))
+                        StatisticsShare(
+                            label,
+                            counts.format(count),
+                            count = count,
+                            total = statistics.ownedCount,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }

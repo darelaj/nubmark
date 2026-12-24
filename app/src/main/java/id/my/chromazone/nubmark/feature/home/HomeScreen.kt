@@ -46,7 +46,9 @@ import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
 import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.StatisticsValue
+import id.my.chromazone.nubmark.core.ui.StatusShareBar
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
+import id.my.chromazone.nubmark.core.ui.accentColor
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
@@ -58,7 +60,6 @@ import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.domain.usecase.HomeSummary
 import id.my.chromazone.nubmark.domain.usecase.StatisticsTotals
-import id.my.chromazone.nubmark.ui.theme.NubmarkGreen
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.text.NumberFormat
 import java.util.UUID
@@ -152,30 +153,32 @@ private fun HomeDashboard(
             color = colors.primaryContainer,
             contentColor = colors.onSurface,
         ) {
-            Row(
-                Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.title_collection),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        numberFormat.format(summary.totalOwned),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colors.primary,
-                    )
-                    Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.title_collection),
+                            Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            numberFormat.format(summary.totalOwned),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colors.primary,
+                        )
+                        Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    summary.featuredPhotoId?.let {
+                        KitPhotoImage(
+                            kitPhotoPath(it, thumbnail = true),
+                            Modifier.size(96.dp),
+                        )
+                    }
                 }
-                summary.featuredPhotoId?.let {
-                    KitPhotoImage(
-                        kitPhotoPath(it, thumbnail = true),
-                        Modifier.size(96.dp),
-                    )
-                }
+                StatusShareBar(summary.statusCounts)
             }
         }
 
@@ -213,7 +216,7 @@ private fun HomeDashboard(
 @Composable
 private fun HomeGreeting(greeting: Greeting) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(greeting.label()), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(greeting.label()), style = MaterialTheme.typography.headlineSmall)
         Text(
             stringResource(R.string.home_greeting_prompt),
             style = MaterialTheme.typography.bodyMedium,
@@ -281,17 +284,12 @@ private fun StatusTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = when (status) {
-        KitStatus.BUILDING -> MaterialTheme.colorScheme.primary
-        KitStatus.COMPLETED -> NubmarkGreen
-        else -> MaterialTheme.colorScheme.onSurface
-    }
     OutlinedCard(onClick = onClick, modifier = modifier) {
         Column(
             Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(count, style = MaterialTheme.typography.headlineSmall, color = accent)
+            Text(count, style = MaterialTheme.typography.headlineSmall, color = status.accentColor())
             Text(
                 stringResource(status.label()),
                 style = MaterialTheme.typography.bodySmall,

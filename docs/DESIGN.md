@@ -139,6 +139,7 @@ date pickers, and snackbars do not fall back to the purple-tinted defaults.
 - **StatTile:** Large value and concise label; used for total kits, backlog, building, and completed counts.
 - **ProgressBar:** Rounded 6dp blue bar without gap or stop dot, always accompanied by a numeric value.
 - **ProgressRing:** Circular indicator for the build progress page, with a readable percentage in the center.
+- **Share bars:** `StatusShareBar` splits the Home total by status and `StatisticsShare` shows each count as a share of owned kits. They are decorative, so the counts always appear as text too.
 - **FilterChip:** Shared pill (`NubmarkFilterChip`), also used for expense categories. Collection shows `All`, `Backlog`, `Building`, `Completed`; selected state uses a soft blue tint.
 - **QuickActionTile:** Outline icon with a short label such as `Collection`, `Wishlist`, `Progress`, or `Analytics`.
 - **EmptyState:** Simple icon/illustration, concise headline, one line of guidance, and one clear CTA.
@@ -274,7 +275,8 @@ provide an action to clear the filters.
 
 **Interactions:** Edit kit data, change status, and open photos in full screen. Prefer bottom sheets for lightweight actions instead of stacking dialogs.
 
-Kit Detail shows the persisted name, grade, scale, series, and status above
+Kit Detail shows the persisted name, series, and status, then a facts card with
+grade, scale, and the purchase, start, and finish dates that exist, above
 Overview, Build Log, Photos, and Notes. The overview contains the build
 checklist. Build Log shows dated entries and their attached photos. The
 swipeable hero starts on the kit's cover, with a placeholder for kits without
@@ -363,7 +365,8 @@ Animation should improve clarity and feedback rather than exist for decoration.
 | Interaction | Recommendation |
 |---|---|
 | Tab/filter selection | Material 3 transitions, 150–250ms |
-| Kit card → detail | Shared visual continuity if stable; otherwise standard navigation |
+| Kit card → detail | 220ms fade with a short slide from the end edge; back reverses it in 150ms |
+| Tab switch | 220ms fade without a slide |
 | Progress update | Animate progress bar/ring, 250–400ms |
 | Checklist toggle | State change with subtle scale/color transition |
 | Save operation | Brief snackbar: `Kit saved` / `Progress updated` |

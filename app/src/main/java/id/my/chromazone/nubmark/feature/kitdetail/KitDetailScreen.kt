@@ -8,13 +8,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -26,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -37,11 +42,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
-import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkOutlinedButton
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.localizedBuildDate
 import id.my.chromazone.nubmark.core.ui.localizedPurchaseDate
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitGrade
@@ -280,7 +285,6 @@ private fun KitDetailHeader(kit: Kit, purchasedAt: Long?, photos: List<KitPhoto>
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall,
             )
-            KitMetadata(kit)
             kit.series?.let { series ->
                 Text(
                     series,
@@ -288,14 +292,43 @@ private fun KitDetailHeader(kit: Kit, purchasedAt: Long?, photos: List<KitPhoto>
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            purchasedAt?.let {
-                Text(
-                    stringResource(R.string.kit_detail_purchased, localizedPurchaseDate(it)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             KitStatusBadge(kit.status)
+        }
+        KitFacts(kit, purchasedAt)
+    }
+}
+
+@Composable
+private fun KitFacts(kit: Kit, purchasedAt: Long?) {
+    val facts = listOfNotNull(
+        R.string.kit_fact_grade to kit.grade.name,
+        kit.scale?.let { R.string.kit_fact_scale to it },
+        purchasedAt?.let { R.string.kit_fact_purchased to localizedPurchaseDate(it) },
+        kit.startedAt?.let { R.string.kit_fact_started to localizedBuildDate(it) },
+        kit.completedAt?.let { R.string.kit_fact_finished to localizedBuildDate(it) },
+    )
+    val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 3
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            facts.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { (label, value) ->
+                        Column(
+                            Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                stringResource(label),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(value, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                    // Keeps a short last row aligned with the columns above it.
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
