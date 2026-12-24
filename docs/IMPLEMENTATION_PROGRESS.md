@@ -288,7 +288,7 @@ Reviewed 19 of 83 new screenshots across both languages and text sizes. Not chec
 - The screenshot tests fail when a tappable item on the main screens has no text for a screen reader. They now include About.
 - Expense, journal, and photo cards have less empty space below their buttons, and the Builds stage count no longer splits across lines.
 
-Checks: static review only. The build, tests, and signing step still need a CI run. The release workflow needs the upload key before its first run.
+Checks: PR #63 CI passed on 2316b7e, including the signed release build, the internet permission check, and the emulator tests. The release workflow needs the upload key before its first run.
 
 ## 2026-12-25: Shareable build cards
 
