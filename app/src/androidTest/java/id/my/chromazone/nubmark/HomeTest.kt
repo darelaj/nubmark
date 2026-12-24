@@ -73,7 +73,7 @@ class HomeTest {
             compose.onNodeWithContentDescription(string(R.string.form_grade)).performScrollTo().performClick()
             compose.onNodeWithText("HG").performClick()
             compose.onNodeWithContentDescription(string(R.string.form_scale)).performScrollTo().performTextInput("1/144")
-            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performSave()
 
             waitForText(newName)
             assertCount(R.string.home_total_kits, "1")
@@ -118,7 +118,7 @@ class HomeTest {
             val editedName = "Renamed completed kit"
             compose.onNodeWithContentDescription(string(R.string.form_name))
                 .performScrollTo().performTextReplacement(editedName)
-            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performSave()
             waitForText(string(R.string.kit_detail_title))
             waitForText(editedName)
             compose.onNodeWithText(editedName).performScrollTo().assertIsDisplayed()
@@ -359,7 +359,7 @@ class HomeTest {
         compose.onNodeWithText(string(category)).performScrollTo().performClick()
         compose.onNodeWithContentDescription(string(R.string.expense_amount)).performScrollTo().performTextInput(amount)
         compose.onNodeWithContentDescription(string(R.string.expense_shop)).performScrollTo().performTextInput(shop)
-        compose.onNodeWithText(string(R.string.expense_save)).performClick()
+        compose.onNodeWithText(string(R.string.expense_save)).performSave()
     }
 
     @Test
@@ -377,7 +377,7 @@ class HomeTest {
             val body = "Painted the inner frame."
             compose.onNodeWithContentDescription(string(R.string.journal_title)).performTextReplacement(title)
             compose.onNodeWithContentDescription(string(R.string.journal_body)).performTextReplacement(body)
-            compose.onNodeWithText(string(R.string.journal_save)).performClick()
+            compose.onNodeWithText(string(R.string.journal_save)).performSave()
             val entry = hasText(title) and hasText(body) and hasClickAction()
             compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(entry).fetchSemanticsNodes().isNotEmpty() }
             compose.onNode(entry).performScrollTo().assertIsDisplayed().performClick()
@@ -468,8 +468,8 @@ class HomeTest {
                 val layout = layouts.single()
                 assertEquals("Label stays on one line: $label", 1, layout.lineCount)
                 assertEquals(label, layout.layoutInput.text.text)
-                // The semantics action measures the text again, which can differ by a pixel of rounding.
-                val textWidth = layout.multiParagraph.width
+                // The semantics action measures the text again without a width limit, so compare the line itself.
+                val textWidth = layout.getLineRight(0) - layout.getLineLeft(0)
                 assertTrue(
                     "Label is not clipped: $label (${layout.size}, text width: $textWidth, " +
                         "height overflow: ${layout.didOverflowHeight})",
@@ -489,8 +489,9 @@ class HomeTest {
     }
 
     private fun assertCount(label: Int, count: String) {
-        compose.onNode(hasText(string(label)) and hasText(count) and hasClickAction())
-            .performScrollTo().assertIsDisplayed()
+        val tile = hasText(string(label)) and hasText(count) and hasClickAction()
+        compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(tile).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(tile).performScrollTo().assertIsDisplayed()
     }
 
     private fun positionOf(text: String) =

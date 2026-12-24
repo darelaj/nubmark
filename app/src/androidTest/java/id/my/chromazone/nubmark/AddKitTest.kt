@@ -76,7 +76,7 @@ class AddKitTest {
             fill(R.string.form_scale, "1/144")
             fill(R.string.form_series, "Universal Century")
             fill(R.string.form_paid_price, "185000")
-            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performSave()
             compose.waitUntil(timeoutMillis = 5_000) { saved.get() }
 
             runBlocking {
@@ -120,7 +120,7 @@ class AddKitTest {
             }
             compose.onNodeWithContentDescription(string(R.string.form_paid_price))
                 .performScrollTo().performTextReplacement("200000")
-            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performSave()
             compose.waitUntil(timeoutMillis = 5_000) { effect.get() == AddKitEffect.SAVED }
             assertEquals(200_000L, runBlocking { collection.observeKitSpend(id).first() })
 
@@ -166,7 +166,7 @@ class AddKitTest {
             compose.onNodeWithText("185000").assertDoesNotExist()
             fill(R.string.form_paid_price, "210000")
             fill(R.string.form_shop, "Kit shop")
-            compose.onNodeWithText(string(R.string.wishlist_confirm_move)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.wishlist_confirm_move)).performScrollTo().performSave()
             compose.waitUntil(timeoutMillis = 5_000) { effect.get() == AddKitEffect.MOVED }
 
             runBlocking {
