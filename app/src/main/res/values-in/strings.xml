@@ -28,7 +28,7 @@
     <string name="builds_empty_detail">Buka kit di koleksi untuk mulai merakit.</string>
     <string name="builds_browse_collection">Lihat koleksi</string>
     <string name="builds_error_detail">Coba muat lagi daftar rakitan aktif.</string>
-    <string name="builds_stages_completed">Tahap selesai: %1$d dari %2$d</string>
+    <string name="builds_stages_completed">Tahap selesai: %1$d\u00A0dari\u00A0%2$d</string>
     <string name="builds_started">Dimulai %1$s</string>
     <string name="timer_title">Pengatur waktu rakitan</string>
     <string name="timer_start">Mulai pencatatan waktu</string>

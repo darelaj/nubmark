@@ -29,7 +29,7 @@
     <string name="builds_empty_detail">Open a kit in your collection to start building.</string>
     <string name="builds_browse_collection">Browse collection</string>
     <string name="builds_error_detail">Try loading your active builds again.</string>
-    <string name="builds_stages_completed">Stages completed: %1$d of %2$d</string>
+    <string name="builds_stages_completed">Stages completed: %1$d\u00A0of\u00A0%2$d</string>
     <string name="builds_started">Started %1$s</string>
     <string name="timer_title">Build timer</string>
     <string name="timer_start">Start timer</string>

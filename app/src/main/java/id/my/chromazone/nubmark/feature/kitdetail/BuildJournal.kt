@@ -72,7 +72,10 @@ internal fun LazyListScope.buildJournal(
             onClick = { onEvent(JournalEvent.Edit(entry)) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     localizedDate(entry.date),
                     style = MaterialTheme.typography.labelMedium,
