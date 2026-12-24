@@ -73,7 +73,7 @@ class HomeTest {
             compose.onNodeWithContentDescription(string(R.string.form_grade)).performScrollTo().performClick()
             compose.onNodeWithText("HG").performClick()
             compose.onNodeWithContentDescription(string(R.string.form_scale)).performScrollTo().performTextInput("1/144")
-            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_save_collection)).performScrollTo().performSave()
 
             waitForText(newName)
             assertCount(R.string.home_total_kits, "1")
@@ -111,14 +111,14 @@ class HomeTest {
             waitForText(string(R.string.kit_detail_title))
             compose.onNodeWithText(completed.name).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Test series").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText(string(R.string.kit_detail_notes)).performScrollTo().performClick()
+            openDetailTab(R.string.kit_detail_notes)
             compose.onNodeWithText("Test finishing notes").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(string(R.string.kit_edit)).performClick()
             waitForText(string(R.string.form_title_edit))
             val editedName = "Renamed completed kit"
             compose.onNodeWithContentDescription(string(R.string.form_name))
                 .performScrollTo().performTextReplacement(editedName)
-            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performClick()
+            compose.onNodeWithText(string(R.string.form_save_edit)).performScrollTo().performSave()
             waitForText(string(R.string.kit_detail_title))
             waitForText(editedName)
             compose.onNodeWithText(editedName).performScrollTo().assertIsDisplayed()
@@ -202,11 +202,14 @@ class HomeTest {
             compose.onNode(progressCard).performScrollTo().assertIsDisplayed()
 
             compose.onNodeWithText(string(R.string.tab_builds)).performClick()
-            waitForText(context.getString(R.string.builds_stages_completed, 1, 7))
+            val stagesCompleted = context.getString(R.string.builds_stages_completed, 1, 7)
+            waitForText(stagesCompleted)
             compose.onNodeWithText(other.name).assertDoesNotExist()
             compose.onNodeWithText(completed.name).assertDoesNotExist()
             compose.onNodeWithText(wish.name).assertDoesNotExist()
-            compose.onNode(progressCard).assertIsDisplayed().performClick()
+            // Builds announces progress through the ring, so its card has no percentage text.
+            compose.onNode(hasText(backlog.name) and hasText(stagesCompleted) and hasClickAction())
+                .assertIsDisplayed().performClick()
             waitForText(stageProgress)
             compose.onNodeWithText(stageProgress).performScrollTo().assertIsDisplayed()
         }
@@ -277,7 +280,7 @@ class HomeTest {
                 waitForText(owned.name)
                 compose.onNodeWithText(owned.name).performScrollTo().performClick()
                 waitForText(string(R.string.kit_detail_notes))
-                compose.onNodeWithText(string(R.string.kit_detail_notes)).performScrollTo().performClick()
+                openDetailTab(R.string.kit_detail_notes)
                 compose.onNodeWithText(string(R.string.expense_view_kit)).performScrollTo().performClick()
                 waitForText(string(R.string.expense_empty))
                 saveExpense("34000", shop, R.string.expense_category_tool)
@@ -356,7 +359,7 @@ class HomeTest {
         compose.onNodeWithText(string(category)).performScrollTo().performClick()
         compose.onNodeWithContentDescription(string(R.string.expense_amount)).performScrollTo().performTextInput(amount)
         compose.onNodeWithContentDescription(string(R.string.expense_shop)).performScrollTo().performTextInput(shop)
-        compose.onNodeWithText(string(R.string.expense_save)).performClick()
+        compose.onNodeWithText(string(R.string.expense_save)).performSave()
     }
 
     @Test
@@ -366,7 +369,7 @@ class HomeTest {
             waitForText(backlog.name)
             compose.onNodeWithText(backlog.name).performScrollTo().performClick()
             waitForText(string(R.string.kit_detail_journal))
-            compose.onNodeWithText(string(R.string.kit_detail_journal)).performScrollTo().performClick()
+            openDetailTab(R.string.kit_detail_journal)
             waitForText(string(R.string.journal_empty))
             compose.onNodeWithText(string(R.string.journal_add)).performScrollTo().performClick()
 
@@ -374,7 +377,7 @@ class HomeTest {
             val body = "Painted the inner frame."
             compose.onNodeWithContentDescription(string(R.string.journal_title)).performTextReplacement(title)
             compose.onNodeWithContentDescription(string(R.string.journal_body)).performTextReplacement(body)
-            compose.onNodeWithText(string(R.string.journal_save)).performClick()
+            compose.onNodeWithText(string(R.string.journal_save)).performSave()
             val entry = hasText(title) and hasText(body) and hasClickAction()
             compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(entry).fetchSemanticsNodes().isNotEmpty() }
             compose.onNode(entry).performScrollTo().assertIsDisplayed().performClick()
@@ -411,7 +414,7 @@ class HomeTest {
                 waitForText(kit.name)
                 compose.onNodeWithText(kit.name).performScrollTo().performClick()
                 waitForText(string(R.string.kit_detail_photos))
-                compose.onNodeWithText(string(R.string.kit_detail_photos)).performScrollTo().performClick()
+                openDetailTab(R.string.kit_detail_photos)
                 waitForText(string(R.string.photo_add))
                 compose.onNodeWithText(string(R.string.photo_add)).performScrollTo().performClick()
                 compose.onNodeWithText(string(R.string.photo_type_box)).performClick()
@@ -465,18 +468,30 @@ class HomeTest {
                 val layout = layouts.single()
                 assertEquals("Label stays on one line: $label", 1, layout.lineCount)
                 assertEquals(label, layout.layoutInput.text.text)
+                // The semantics action measures the text again without a width limit, so compare the line itself.
+                val textWidth = layout.getLineRight(0) - layout.getLineLeft(0)
                 assertTrue(
-                    "Label is not clipped: $label (${layout.size}, width overflow: ${layout.didOverflowWidth}, " +
+                    "Label is not clipped: $label (${layout.size}, text width: $textWidth, " +
                         "height overflow: ${layout.didOverflowHeight})",
-                    !layout.hasVisualOverflow,
+                    textWidth <= layout.size.width + 1 && !layout.didOverflowHeight,
                 )
             }
         }
     }
 
+    /**
+     * Scrolls the page, not the tab row. Rounding can leave the last tab 1px outside a row that cannot
+     * scroll, and performScrollTo() on that tab never returns.
+     */
+    private fun openDetailTab(label: Int) {
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("detailTabs")
+        compose.onNodeWithText(string(label)).performClick()
+    }
+
     private fun assertCount(label: Int, count: String) {
-        compose.onNode(hasText(string(label)) and hasText(count) and hasClickAction())
-            .performScrollTo().assertIsDisplayed()
+        val tile = hasText(string(label)) and hasText(count) and hasClickAction()
+        compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(tile).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(tile).performScrollTo().assertIsDisplayed()
     }
 
     private fun positionOf(text: String) =

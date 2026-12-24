@@ -31,6 +31,8 @@ adb -s "$DEVICE" install app/build/outputs/apk/debug/app-debug.apk
 
 Gunakan instalasi debug pada sesi QA Cloud Sync yang terpisah dari instalasi release lokal. Tentukan perangkat pengirim dan penerima sebelum mulai. Untuk pengujian receiver, gunakan perangkat QA dengan instalasi kosong dan tanpa data yang perlu disimpan.
 
+Untuk cek tampilan cepat tanpa build lokal, unduh `nubmark-debug-apk` dari bagian Artifacts pada run **Android build checks** di GitHub Actions. APK ini memakai kunci debug yang berbeda di setiap run, jadi pemasangan di atas build lain bisa ditolak. Mencopot aplikasi menghapus semua datanya. Ekspor cadangan ZIP dari Profil sebelum mencopot.
+
 ## Catat hasil per kasus
 
 | Kasus | Cara dan hasil yang dicatat |
