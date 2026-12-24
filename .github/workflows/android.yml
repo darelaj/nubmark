@@ -88,13 +88,19 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: ./gradlew --no-daemon --console=plain --max-workers=2 connectedDebugAndroidTest
+          # A stuck test fails after 3 minutes with its stack trace instead of blocking the job.
+          script: >-
+            adb logcat -v threadtime > emulator-logcat.txt 2>&1 &
+            timeout 30m ./gradlew --no-daemon --console=plain --max-workers=2
+            -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
+            connectedDebugAndroidTest
       - name: Upload test report
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: emulator-test-report
           path: |
+            emulator-logcat.txt
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/connected/
           if-no-files-found: ignore
