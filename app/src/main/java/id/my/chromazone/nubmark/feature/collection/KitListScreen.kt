@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -61,6 +62,7 @@ import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkFilterChip
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
+import id.my.chromazone.nubmark.core.ui.alignTextButtonLabel
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
 import id.my.chromazone.nubmark.domain.model.BuildProgress
@@ -349,7 +351,7 @@ private fun CollectionCard(kit: Kit, progress: BuildProgress?, onOpen: () -> Uni
 private fun WishlistCard(kit: Kit, onEdit: () -> Unit, onMove: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -365,15 +367,19 @@ private fun WishlistCard(kit: Kit, onEdit: () -> Unit, onMove: () -> Unit) {
                     )
                 }
             }
-            EditKitButton(kit, onEdit)
         }
         val moveLabel = stringResource(R.string.wishlist_move_named, kit.name)
-        TextButton(
-            onClick = onMove,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
-                .heightIn(min = 48.dp).semantics { contentDescription = moveLabel },
+        FlowRow(
+            Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp).alignTextButtonLabel(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.wishlist_move))
+            TextButton(
+                onClick = onMove,
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = moveLabel },
+            ) {
+                Text(stringResource(R.string.wishlist_move))
+            }
+            EditKitButton(kit, onEdit)
         }
     }
 }

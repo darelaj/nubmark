@@ -32,6 +32,7 @@ import androidx.compose.ui.window.DialogProperties
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.NubmarkButton
+import id.my.chromazone.nubmark.core.ui.alignTextButtonLabel
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.KitPhotoType
 import java.util.UUID
@@ -108,7 +109,7 @@ internal fun LazyListScope.kitPhotoGallery(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.alignTextButtonLabel(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (photo.id != coverId) {
                         TextButton(onClick = { onCover(photo) }, enabled = enabled) {
                             Text(stringResource(R.string.photo_set_cover))

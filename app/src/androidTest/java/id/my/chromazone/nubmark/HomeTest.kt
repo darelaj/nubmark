@@ -33,6 +33,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.data.local.BuildSessionEntity
 import id.my.chromazone.nubmark.data.local.ExpenseEntity
 import id.my.chromazone.nubmark.data.local.KitEntity
@@ -41,8 +42,8 @@ import id.my.chromazone.nubmark.domain.model.ExpenseCategory
 import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import java.io.File
+import java.math.BigInteger
 import java.text.NumberFormat
-import java.util.Currency
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -259,11 +260,7 @@ class HomeTest {
         val owned = kit("Kit with expense", KitStatus.BACKLOG, 1_000)
         val shop = "Expense test ${UUID.randomUUID()}"
         val locale = context.resources.configuration.locales[0]
-        val rupiah = NumberFormat.getCurrencyInstance(locale).apply {
-            currency = Currency.getInstance("IDR")
-            maximumFractionDigits = 0
-            minimumFractionDigits = 0
-        }
+        fun rupiah(amount: Long) = formatRupiah(BigInteger.valueOf(amount), locale)
 
         try {
             withKits(owned) {
@@ -273,7 +270,7 @@ class HomeTest {
                 compose.onNodeWithText(string(R.string.expense_title)).performClick()
                 waitForText(string(R.string.expense_empty))
                 saveExpense("12000", shop, R.string.expense_category_paint)
-                waitForText(rupiah.format(12_000))
+                waitForText(rupiah(12_000))
                 compose.onNodeWithContentDescription(string(R.string.form_back)).performClick()
 
                 compose.onNodeWithText(string(R.string.tab_home)).performClick()
@@ -284,13 +281,13 @@ class HomeTest {
                 compose.onNodeWithText(string(R.string.expense_view_kit)).performScrollTo().performClick()
                 waitForText(string(R.string.expense_empty))
                 saveExpense("34000", shop, R.string.expense_category_tool)
-                waitForText(rupiah.format(34_000))
-                compose.onNodeWithText(rupiah.format(12_000)).assertDoesNotExist()
+                waitForText(rupiah(34_000))
+                compose.onNodeWithText(rupiah(12_000)).assertDoesNotExist()
                 repeat(2) { compose.onNodeWithContentDescription(string(R.string.form_back)).performClick() }
 
                 compose.onNodeWithText(string(R.string.tab_profile)).performClick()
                 compose.onNodeWithText(string(R.string.expense_title)).performClick()
-                waitForText(rupiah.format(46_000))
+                waitForText(rupiah(46_000))
                 waitForText(string(R.string.expense_category_paint))
                 waitForText(string(R.string.expense_category_tool))
             }
@@ -314,11 +311,7 @@ class HomeTest {
         val wishlist = kit("Wanted PG", KitStatus.WISHLIST, 300).copy(grade = KitGrade.PG)
         val expenseId = UUID.randomUUID()
         val locale = context.resources.configuration.locales[0]
-        val money = NumberFormat.getCurrencyInstance(locale).apply {
-            currency = Currency.getInstance("IDR")
-            maximumFractionDigits = 0
-            minimumFractionDigits = 0
-        }.format(175_000)
+        val money = formatRupiah(BigInteger.valueOf(175_000), locale)
         val time = context.getString(R.string.timer_duration, 0, 45, 0)
         try {
             withKits(backlog, completed, wishlist, seed = { database ->
