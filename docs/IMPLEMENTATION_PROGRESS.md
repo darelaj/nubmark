@@ -261,7 +261,7 @@ Checks: static review only; not built, tested, or viewed on a device. This machi
 
 Android CI runs the instrumented tests on an Android 15 emulator in a separate job and uploads the test report. The build job uploads the debug APK. Both artifacts are kept for 14 days. Tests that need a backend are skipped.
 
-Checks: static review of the workflow only. It has not run on GitHub yet.
+The first complete run executed 78 tests: 68 passed, 6 were skipped, and 4 failed because of the tests themselves. Two never returned from scrolling to a Kit Detail tab that rounding had placed 1px outside its row, one expected percentage text that Builds has hidden from accessibility since December 6, and one treated a 1px measuring difference as a clipped label. `HomeTest` now handles these cases. A test that takes longer than 3 minutes fails with its stack trace, and the report includes logcat.
 
 ## Next implementation tasks
 

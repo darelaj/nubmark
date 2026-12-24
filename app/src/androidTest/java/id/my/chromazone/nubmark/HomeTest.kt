@@ -111,7 +111,7 @@ class HomeTest {
             waitForText(string(R.string.kit_detail_title))
             compose.onNodeWithText(completed.name).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Test series").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText(string(R.string.kit_detail_notes)).performScrollTo().performClick()
+            openDetailTab(R.string.kit_detail_notes)
             compose.onNodeWithText("Test finishing notes").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(string(R.string.kit_edit)).performClick()
             waitForText(string(R.string.form_title_edit))
@@ -202,11 +202,14 @@ class HomeTest {
             compose.onNode(progressCard).performScrollTo().assertIsDisplayed()
 
             compose.onNodeWithText(string(R.string.tab_builds)).performClick()
-            waitForText(context.getString(R.string.builds_stages_completed, 1, 7))
+            val stagesCompleted = context.getString(R.string.builds_stages_completed, 1, 7)
+            waitForText(stagesCompleted)
             compose.onNodeWithText(other.name).assertDoesNotExist()
             compose.onNodeWithText(completed.name).assertDoesNotExist()
             compose.onNodeWithText(wish.name).assertDoesNotExist()
-            compose.onNode(progressCard).assertIsDisplayed().performClick()
+            // Builds announces progress through the ring, so its card has no percentage text.
+            compose.onNode(hasText(backlog.name) and hasText(stagesCompleted) and hasClickAction())
+                .assertIsDisplayed().performClick()
             waitForText(stageProgress)
             compose.onNodeWithText(stageProgress).performScrollTo().assertIsDisplayed()
         }
@@ -277,7 +280,7 @@ class HomeTest {
                 waitForText(owned.name)
                 compose.onNodeWithText(owned.name).performScrollTo().performClick()
                 waitForText(string(R.string.kit_detail_notes))
-                compose.onNodeWithText(string(R.string.kit_detail_notes)).performScrollTo().performClick()
+                openDetailTab(R.string.kit_detail_notes)
                 compose.onNodeWithText(string(R.string.expense_view_kit)).performScrollTo().performClick()
                 waitForText(string(R.string.expense_empty))
                 saveExpense("34000", shop, R.string.expense_category_tool)
@@ -366,7 +369,7 @@ class HomeTest {
             waitForText(backlog.name)
             compose.onNodeWithText(backlog.name).performScrollTo().performClick()
             waitForText(string(R.string.kit_detail_journal))
-            compose.onNodeWithText(string(R.string.kit_detail_journal)).performScrollTo().performClick()
+            openDetailTab(R.string.kit_detail_journal)
             waitForText(string(R.string.journal_empty))
             compose.onNodeWithText(string(R.string.journal_add)).performScrollTo().performClick()
 
@@ -411,7 +414,7 @@ class HomeTest {
                 waitForText(kit.name)
                 compose.onNodeWithText(kit.name).performScrollTo().performClick()
                 waitForText(string(R.string.kit_detail_photos))
-                compose.onNodeWithText(string(R.string.kit_detail_photos)).performScrollTo().performClick()
+                openDetailTab(R.string.kit_detail_photos)
                 waitForText(string(R.string.photo_add))
                 compose.onNodeWithText(string(R.string.photo_add)).performScrollTo().performClick()
                 compose.onNodeWithText(string(R.string.photo_type_box)).performClick()
@@ -465,13 +468,24 @@ class HomeTest {
                 val layout = layouts.single()
                 assertEquals("Label stays on one line: $label", 1, layout.lineCount)
                 assertEquals(label, layout.layoutInput.text.text)
+                // The semantics action measures the text again, which can differ by a pixel of rounding.
+                val textWidth = layout.multiParagraph.width
                 assertTrue(
-                    "Label is not clipped: $label (${layout.size}, width overflow: ${layout.didOverflowWidth}, " +
+                    "Label is not clipped: $label (${layout.size}, text width: $textWidth, " +
                         "height overflow: ${layout.didOverflowHeight})",
-                    !layout.hasVisualOverflow,
+                    textWidth <= layout.size.width + 1 && !layout.didOverflowHeight,
                 )
             }
         }
+    }
+
+    /**
+     * Scrolls the page, not the tab row. Rounding can leave the last tab 1px outside a row that cannot
+     * scroll, and performScrollTo() on that tab never returns.
+     */
+    private fun openDetailTab(label: Int) {
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("detailTabs")
+        compose.onNodeWithText(string(label)).performClick()
     }
 
     private fun assertCount(label: Int, count: String) {
