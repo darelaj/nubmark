@@ -267,7 +267,17 @@ The first complete run executed 78 tests: 68 passed, 6 were skipped, and 4 faile
 
 `ScreenshotTest` opens the main screens with sample data and saves pictures in English and Indonesian at 100% and 200% text size. Android CI uploads them as `nubmark-screenshots`. The pictures are for people to review; nothing compares them with earlier versions.
 
-Checks: static review only. The test first runs in CI on the pull request.
+Checks: Android CI passed on the pull request, with all four screenshot tests among 82 emulator tests (76 passed, 6 skipped).
+
+## 2026-12-25: Fixes from the first screenshots
+
+- Filter chips grow with the text size instead of squeezing the label against their outline.
+- Wishlist cards place Edit below the kit, so names keep their full width at 200% text size.
+- Text buttons in cards line up with the text above them, and Stop timer stays visible on the tinted timer panel.
+- Amounts use `Rp` in English too, matching the price fields.
+- Indonesian text uses "Belum dirakit" and "kamu" throughout.
+
+Checks: static review only. CI and new screenshots are pending.
 
 ## Next implementation tasks
 

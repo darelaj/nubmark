@@ -1,7 +1,6 @@
 package id.my.chromazone.nubmark.core.ui
 
 import java.math.BigInteger
-import java.util.Currency
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +17,7 @@ class RupiahTest {
         )
         for ((locale, grouped) in displayed) {
             val value = formatRupiah(amount, locale)
-            assertTrue(value.contains(Currency.getInstance("IDR").getSymbol(locale)))
+            assertTrue(value.startsWith("Rp"))
             assertTrue(value.contains(grouped))
             assertEquals(amount.toString(), value.filter(Char::isDigit))
         }

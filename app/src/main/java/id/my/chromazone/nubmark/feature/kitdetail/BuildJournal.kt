@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.NubmarkButton
+import id.my.chromazone.nubmark.core.ui.alignTextButtonLabel
 import id.my.chromazone.nubmark.domain.model.BuildLogEntry
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import java.time.Instant
@@ -91,7 +92,11 @@ internal fun LazyListScope.buildJournal(
                         }
                     }
                 }
-                TextButton(onClick = { onPickPhoto(entry.id) }, enabled = photoActionsEnabled) {
+                TextButton(
+                    onClick = { onPickPhoto(entry.id) },
+                    modifier = Modifier.alignTextButtonLabel(),
+                    enabled = photoActionsEnabled,
+                ) {
                     Text(stringResource(R.string.photo_attach))
                 }
             }

@@ -46,6 +46,7 @@ import id.my.chromazone.nubmark.core.ui.NubmarkFilterChip
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.PurchaseDateField
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
+import id.my.chromazone.nubmark.core.ui.alignTextButtonLabel
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.localizedPurchaseDate
 import id.my.chromazone.nubmark.domain.model.Expense
@@ -174,7 +175,7 @@ private fun ExpenseRow(entry: Expense, showKit: Boolean, onEdit: () -> Unit, onR
             if (showKit) entry.kitName?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             entry.shop?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = muted) }
             entry.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.alignTextButtonLabel(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (linkedPurchase || entry.category != ExpenseCategory.KIT) {
                     TextButton(onClick = onEdit) {
                         Text(stringResource(if (linkedPurchase) R.string.expense_edit_purchase else R.string.expense_edit))
