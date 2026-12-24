@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -108,7 +109,7 @@ class ScreenshotTest {
                     }
                     ready
                 }
-                Tour(directory, language, fixture.building.name).run()
+                Tour(directory, language, fixture.building.name, fixture.completed.name).run()
             }
         } finally {
             try {
@@ -124,7 +125,12 @@ class ScreenshotTest {
         }
     }
 
-    private inner class Tour(private val directory: File, language: String, private val buildingKit: String) {
+    private inner class Tour(
+        private val directory: File,
+        language: String,
+        private val buildingKit: String,
+        private val completedKit: String,
+    ) {
         private val strings = context.createConfigurationContext(
             Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) },
         )
@@ -142,11 +148,7 @@ class ScreenshotTest {
 
             openTab(R.string.tab_builds, buildingKit)
             press(buildingKit)
-            waitForText(string(R.string.kit_detail_title))
-            // The photo pager also scrolls to an index, but sideways.
-            val page = hasScrollToIndexAction() and vertical
-            compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(page).fetchSemanticsNodes().size == 1 }
-            val detail = compose.onNode(page)
+            val detail = kitDetail()
             detail.performScrollToKey("kitOverview")
             waitForText(string(R.string.timer_start))
             press(string(R.string.timer_start))
@@ -185,11 +187,30 @@ class ScreenshotTest {
             back()
 
             openTab(R.string.tab_home, string(R.string.home_total_kits))
+            press(completedKit)
+            val completed = kitDetail()
+            capturePages("completed-kit", limit = 2)
+            completed.performScrollToKey("kitOverview")
+            press(string(R.string.build_card_share))
+            waitForText(string(R.string.build_card_send))
+            number++
+            save("%02d-build-card-1.png".format(Locale.ROOT, number))
+            press(string(R.string.form_close))
+            back()
+            waitForText(string(R.string.home_total_kits))
             compose.onNodeWithContentDescription(string(R.string.form_title_collection))
                 .performSemanticsAction(SemanticsActions.OnClick)
             waitForText(string(R.string.form_save_collection))
             capturePages("add-kit")
             check(unlabeled.isEmpty()) { "No screen reader text for: ${unlabeled.joinToString()}" }
+        }
+
+        private fun kitDetail(): SemanticsNodeInteraction {
+            waitForText(string(R.string.kit_detail_title))
+            // The photo pager also scrolls to an index, but sideways.
+            val page = hasScrollToIndexAction() and vertical
+            compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(page).fetchSemanticsNodes().size == 1 }
+            return compose.onNode(page)
         }
 
         private fun string(id: Int) = strings.getString(id)
@@ -268,7 +289,7 @@ class ScreenshotTest {
             startedAt = DAY,
             coverPhotoId = photos[0],
         )
-        private val completed = kit("RX-78-2 Gundam", KitGrade.RG, "1/144", KitStatus.COMPLETED, 4)
+        val completed = kit("RX-78-2 Gundam", KitGrade.RG, "1/144", KitStatus.COMPLETED, 4)
             .copy(startedAt = DAY - 30 * DAY_MS, completedAt = DAY - 9 * DAY_MS, coverPhotoId = photos[1])
         private val kits = listOf(
             building,
@@ -318,7 +339,7 @@ class ScreenshotTest {
                 )
             }
             photo(database, photos[0], building.id, KitPhotoType.BOX, 900, 1200, "#C62828")
-            photo(database, photos[1], completed.id, KitPhotoType.FINAL, 1200, 900, "#1565C0")
+            photo(database, photos[1], completed.id, KitPhotoType.FINAL, 900, 1200, "#1565C0")
             photo(database, photos[2], building.id, KitPhotoType.WIP, 1200, 900, "#2E7D32")
         }
 

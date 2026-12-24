@@ -482,7 +482,7 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [~] Consistent currency formatting, accessibility, empty/loading/error states.
   - [x] Every amount uses `Rp` and the digit grouping of the app language.
   - [x] Home, Collection, Wishlist, Builds, Kit Detail, forms, Expenses, and Statistics have labeled loading states and errors with a retry. Lists also have empty states.
-  - [~] An emulator test checks that every tappable item on the main screens has screen reader text in both languages. Its first CI run is pending.
+  - [x] An emulator test checks that every tappable item on the main screens has screen reader text in both languages.
   - [ ] TalkBack check on a phone.
   - [x] Collection and Wishlist show the no-results message below the filters while the keyboard is open.
 
@@ -564,7 +564,8 @@ The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh A
 
 ### Explicitly deferred features
 
-- [ ] Advanced charting and shareable build cards.
+- [ ] Advanced charting.
+- [~] Shareable build cards: a completed kit can be shared as an image through the Android share sheet, without internet access. Its first CI run is pending.
 - [ ] Barcode scan and licensed catalog enrichment.
 - [ ] Paint/tool inventory and supply consumption.
 - [ ] Widgets, dark theme, community features.

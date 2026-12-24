@@ -18,6 +18,7 @@ import id.my.chromazone.nubmark.domain.model.KitPhoto
 import id.my.chromazone.nubmark.domain.model.StageDirection
 import id.my.chromazone.nubmark.domain.model.StageState
 import id.my.chromazone.nubmark.domain.model.buildProgress
+import id.my.chromazone.nubmark.domain.repository.BuildCardRenderer
 import id.my.chromazone.nubmark.domain.repository.PhotoSource
 import id.my.chromazone.nubmark.domain.usecase.BuildLogUseCases
 import id.my.chromazone.nubmark.domain.usecase.BuildUseCases
@@ -30,6 +31,7 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +85,7 @@ internal class KitDetailViewModel @Inject constructor(
     private val journal: BuildLogUseCases,
     private val photos: KitPhotoUseCases,
     private val timer: BuildTimer,
+    private val cardRenderer: BuildCardRenderer,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val id = runCatching {
@@ -93,6 +96,9 @@ internal class KitDetailViewModel @Inject constructor(
     private val photoMutation = MutableStateFlow(DetailMutation.IDLE)
     private val editor = MutableStateFlow<JournalEditor?>(null)
     val journalEditor = editor.asStateFlow()
+    private val card = MutableStateFlow<BuildCard?>(null)
+    val buildCard = card.asStateFlow()
+    private var cardJob: Job? = null
 
     private val content = reload.flatMapLatest {
         if (id == null) return@flatMapLatest flowOf(KitDetailState.Missing)
@@ -171,6 +177,25 @@ internal class KitDetailViewModel @Inject constructor(
                 }
             }
             photoMutation.value = if (success) DetailMutation.IDLE else DetailMutation.FAILED
+        }
+    }
+
+    fun onBuildCardEvent(event: BuildCardEvent) {
+        cardJob?.cancel()
+        when (event) {
+            BuildCardEvent.Close -> card.value = null
+            is BuildCardEvent.Create -> {
+                card.value = BuildCard(event.content)
+                cardJob = viewModelScope.launch {
+                    card.value = try {
+                        BuildCard(event.content, file = cardRenderer.render(event.content))
+                    } catch (exception: CancellationException) {
+                        throw exception
+                    } catch (_: Exception) {
+                        BuildCard(event.content, failed = true)
+                    }
+                }
+            }
         }
     }
 

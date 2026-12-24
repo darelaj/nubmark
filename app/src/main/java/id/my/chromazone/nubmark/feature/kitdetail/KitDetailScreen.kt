@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,6 +58,7 @@ import id.my.chromazone.nubmark.domain.model.allDone
 import id.my.chromazone.nubmark.feature.timer.KitTimerPanel
 import id.my.chromazone.nubmark.feature.timer.buildSessions
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
+import java.io.File
 import java.util.UUID
 
 @Composable
@@ -68,6 +70,8 @@ internal fun KitDetailRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val editor by viewModel.journalEditor.collectAsStateWithLifecycle()
+    val card by viewModel.buildCard.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var choosingType by rememberSaveable { mutableStateOf(false) }
     var entryId by rememberSaveable { mutableStateOf<String?>(null) }
     var photoType by rememberSaveable { mutableStateOf(KitPhotoType.WIP) }
@@ -90,6 +94,9 @@ internal fun KitDetailRoute(
             choosingType = true
         },
         onPhotoEvent = viewModel::onPhotoEvent,
+        buildCard = card,
+        onBuildCardEvent = viewModel::onBuildCardEvent,
+        onShareCard = { context.shareBuildCard(it) },
         timerPanel = { kit, enabled -> KitTimerPanel(kit, enabled) },
     )
     if (choosingType) {
@@ -119,6 +126,9 @@ internal fun KitDetailScreen(
     onPickPhoto: (UUID?) -> Unit = {},
     onPhotoEvent: (KitPhotoEvent) -> Unit = {},
     onOpenExpenses: (UUID) -> Unit = {},
+    buildCard: BuildCard? = null,
+    onBuildCardEvent: (BuildCardEvent) -> Unit = {},
+    onShareCard: (File) -> Unit = {},
     timerPanel: @Composable (Kit, Boolean) -> Unit = { _, _ -> },
 ) {
     Column(modifier.fillMaxSize()) {
@@ -153,8 +163,12 @@ internal fun KitDetailScreen(
                 onAction = { onEvent(KitDetailEvent.Retry) },
             )
             is KitDetailState.Ready -> {
-                KitDetailContent(state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent, onOpenExpenses, timerPanel)
+                KitDetailContent(
+                    state, onEvent, onJournalEvent, onPickPhoto, onPhotoEvent, onOpenExpenses,
+                    onBuildCardEvent, timerPanel,
+                )
                 journalEditor?.let { JournalEditorDialog(it, onJournalEvent) }
+                buildCard?.let { BuildCardDialog(it, onBuildCardEvent, onShareCard) }
             }
         }
     }
@@ -175,6 +189,7 @@ private fun KitDetailContent(
     onPickPhoto: (UUID?) -> Unit,
     onPhotoEvent: (KitPhotoEvent) -> Unit,
     onOpenExpenses: (UUID) -> Unit,
+    onBuildCardEvent: (BuildCardEvent) -> Unit,
     timerPanel: @Composable (Kit, Boolean) -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(KitDetailTab.OVERVIEW) }
@@ -219,7 +234,7 @@ private fun KitDetailContent(
             }
         }
         when (tab) {
-            KitDetailTab.OVERVIEW -> item(key = "kitOverview") { KitOverview(state, onEvent, timerPanel) }
+            KitDetailTab.OVERVIEW -> item(key = "kitOverview") { KitOverview(state, onEvent, onBuildCardEvent, timerPanel) }
             KitDetailTab.JOURNAL -> {
                 buildJournal(
                     state.entries, state.photos.groupBy { it.entryId }, enabled, onJournalEvent, onPickPhoto, openPhoto,
@@ -337,12 +352,14 @@ private fun KitFacts(kit: Kit, purchasedAt: Long?) {
 private fun KitOverview(
     state: KitDetailState.Ready,
     onEvent: (KitDetailEvent) -> Unit,
+    onBuildCardEvent: (BuildCardEvent) -> Unit,
     timerPanel: @Composable (Kit, Boolean) -> Unit,
 ) {
+    val cardContent = state.buildCardContent()
     val kit = state.kit
     val enabled = state.mutation != DetailMutation.SAVING
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        BuildStatusActions(kit, enabled, onEvent)
+        BuildStatusActions(kit, enabled, onEvent) { onBuildCardEvent(BuildCardEvent.Create(cardContent)) }
         if (state.mutation == DetailMutation.FAILED) {
             Text(
                 stringResource(R.string.build_save_error),
