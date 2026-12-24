@@ -285,6 +285,7 @@ test(backend): reject cross-account kit access
 docs: align PLAN and AGENTS with Flask roadmap
 ```
 
+- Commit only with the configured Git user identity. Never credit an AI agent or tool in commits or pull requests: no `Co-Authored-By` trailers, "Generated with" footers, or similar attribution, even when a tool adds them by default.
 - `main` must remain buildable. Create a new, short-lived branch before starting each feature or any major change; never implement major changes directly on `main`. Use `feat/<feature>` for features and `fix/<topic>` for fixes, without a `codex/` prefix.
 - Minor changes, such as small documentation updates or localized fixes without architectural, schema, or broad behavior changes, may be made directly on `main`. Every new feature still requires its own branch regardless of size. If scope grows into a major change, create a branch before continuing.
 - No unrelated refactors, surprise deployments, destructive operations, secret commits, release keystores, or `local.properties`.
