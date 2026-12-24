@@ -21,6 +21,7 @@ This data stays in the app's private storage. The developer cannot see it.
 ## When data leaves the app
 
 - **ZIP export:** Nubmark creates a backup only when you ask for one, at the location you choose. The file is not encrypted, so keep it somewhere you trust. If you choose a cloud folder, that provider's privacy policy applies.
+- **Sharing a finished build:** when you share a build card, the app you choose receives one image with the photo, kit name, grade, scale, series, finish date, and build time. It does not include prices, shops, or notes. That app's privacy policy then applies.
 - **Moving to a new phone:** if you use Android's direct device transfer, Android may copy your collection and photos to the new phone. Nubmark's data is excluded from Android cloud backup.
 - **Links:** the link to this policy opens in your browser.
 
@@ -61,6 +62,7 @@ Data ini tetap berada di penyimpanan pribadi aplikasi. Pengembang tidak bisa mel
 ## Kapan data keluar dari aplikasi
 
 - **Ekspor ZIP:** cadangan hanya dibuat saat kamu memintanya, di lokasi yang kamu pilih. Berkasnya tidak dienkripsi, jadi simpan di tempat yang kamu percaya. Jika kamu memilih folder cloud, kebijakan privasi penyedianya berlaku.
+- **Membagikan hasil rakitan:** saat kamu membagikan kartu rakitan, aplikasi yang kamu pilih menerima satu gambar berisi foto, nama kit, grade, skala, seri, tanggal selesai, dan waktu rakit. Harga, nama toko, dan catatan tidak ikut. Setelah itu, kebijakan privasi aplikasi tersebut berlaku.
 - **Pindah ke ponsel baru:** jika kamu memakai transfer langsung antarperangkat Android, Android dapat menyalin koleksi dan fotomu ke ponsel baru. Data Nubmark dikecualikan dari pencadangan cloud Android.
 - **Tautan:** tautan ke kebijakan ini dibuka di browser.
 

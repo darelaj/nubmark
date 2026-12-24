@@ -55,9 +55,10 @@ internal fun BuildStatusActions(
     kit: Kit,
     enabled: Boolean,
     onEvent: (KitDetailEvent) -> Unit,
+    onShareCard: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf<BuildTransition?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (kit.status) {
             KitStatus.BACKLOG -> NubmarkButton(
                 stringResource(if (kit.startedAt == null) R.string.build_start else R.string.build_resume),
@@ -79,11 +80,14 @@ internal fun BuildStatusActions(
                     Text(stringResource(R.string.build_pause))
                 }
             }
-            KitStatus.COMPLETED -> NubmarkOutlinedButton(
-                stringResource(R.string.build_reopen),
-                onClick = { confirm = BuildTransition.REOPEN },
-                enabled = enabled,
-            )
+            KitStatus.COMPLETED -> {
+                NubmarkButton(stringResource(R.string.build_card_share), onClick = onShareCard)
+                NubmarkOutlinedButton(
+                    stringResource(R.string.build_reopen),
+                    onClick = { confirm = BuildTransition.REOPEN },
+                    enabled = enabled,
+                )
+            }
             KitStatus.WISHLIST -> Unit
         }
     }

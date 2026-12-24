@@ -282,6 +282,13 @@ checklist. Build Log shows dated entries and their attached photos. The
 swipeable hero starts on the kit's cover, with a placeholder for kits without
 photos. The cover also appears on the kit's Home and Collection cards.
 
+A completed kit offers **Share this build** above **Reopen build**. It opens a
+full-screen preview of the build card, then the Android share sheet. The card is
+a 1080px wide image: photo, name, grade, scale, series, finish date, recorded
+build time, brand mark, and tagline. The photo keeps its shape between 4:3 and
+4:5. A final photo comes first, then the cover, then the newest photo. Facts the
+kit does not have are left out, and prices, shops, and notes never appear.
+
 ### 7.4 Build Progress — Checklist
 
 **Purpose:** Make assembly milestones clear and satisfying to track.

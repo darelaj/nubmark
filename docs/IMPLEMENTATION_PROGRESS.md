@@ -290,6 +290,14 @@ Reviewed 19 of 83 new screenshots across both languages and text sizes. Not chec
 
 Checks: static review only. The build, tests, and signing step still need a CI run. The release workflow needs the upload key before its first run.
 
+## 2026-12-25: Shareable build cards
+
+- A completed kit can be shared as an image. Kit Detail shows a preview first, then the Android share sheet.
+- The image is drawn on the device and saved in a cache folder that is cleared of cards older than a day. Other apps can read only the card the user shares, and no new permission is needed.
+- The privacy policy lists what a shared card contains.
+
+Checks: static review only. The new unit and emulator tests, including pictures of the preview in both languages and text sizes, still need a CI run.
+
 ## Next implementation tasks
 
 1. Create the upload key, check the signed release on a phone with TalkBack, and start internal testing. Follow [RELEASE.md](RELEASE.md).

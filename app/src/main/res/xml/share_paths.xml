@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only finished build cards. The rest of the cache can hold backups and must stay private. -->
+<paths>
+    <cache-path
+        name="cards"
+        path="shared/" />
+</paths>

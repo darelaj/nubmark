@@ -173,6 +173,13 @@
     <string name="build_pause">Move to backlog</string>
     <string name="build_complete">Mark as completed</string>
     <string name="build_reopen">Reopen build</string>
+    <string name="build_card_share">Share this build</string>
+    <string name="build_card_send">Share image</string>
+    <string name="build_card_time">Build time</string>
+    <string name="build_card_loading">Creating the build card</string>
+    <string name="build_card_preview">Build card for %1$s</string>
+    <string name="build_card_error">Couldn’t create the image. Try again.</string>
+    <string name="build_card_tagline" translatable="false">Every build leaves a mark.</string>
     <string name="build_save_error">Couldn’t save that change. Try again.</string>
     <string name="build_offer_title">All stages are done</string>
     <string name="build_offer_detail">Take a last look. If you\'re happy with it, this build is ready to be marked as completed.</string>

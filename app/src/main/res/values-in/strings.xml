@@ -168,6 +168,12 @@
     <string name="build_pause">Kembalikan ke Belum dirakit</string>
     <string name="build_complete">Tandai selesai</string>
     <string name="build_reopen">Buka kembali rakitan</string>
+    <string name="build_card_share">Bagikan hasil rakitan</string>
+    <string name="build_card_send">Bagikan gambar</string>
+    <string name="build_card_time">Waktu rakit</string>
+    <string name="build_card_loading">Membuat kartu rakitan</string>
+    <string name="build_card_preview">Kartu rakitan %1$s</string>
+    <string name="build_card_error">Gambar gagal dibuat. Coba lagi.</string>
     <string name="build_save_error">Perubahan gagal disimpan. Coba lagi.</string>
     <string name="build_offer_title">Semua tahap sudah selesai</string>
     <string name="build_offer_detail">Cek sekali lagi. Kalau sudah puas, rakitan ini siap ditandai selesai.</string>

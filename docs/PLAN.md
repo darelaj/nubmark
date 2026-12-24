@@ -564,7 +564,8 @@ The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh A
 
 ### Explicitly deferred features
 
-- [ ] Advanced charting and shareable build cards.
+- [ ] Advanced charting.
+- [~] Shareable build cards: a completed kit can be shared as an image through the Android share sheet, without internet access. Its first CI run is pending.
 - [ ] Barcode scan and licensed catalog enrichment.
 - [ ] Paint/tool inventory and supply consumption.
 - [ ] Widgets, dark theme, community features.
