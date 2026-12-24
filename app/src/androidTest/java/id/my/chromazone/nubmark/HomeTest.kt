@@ -43,6 +43,7 @@ import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import java.io.File
 import java.math.BigInteger
+import java.text.NumberFormat
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
