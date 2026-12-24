@@ -33,6 +33,8 @@ Gunakan instalasi debug pada sesi QA Cloud Sync yang terpisah dari instalasi rel
 
 Untuk cek tampilan cepat tanpa build lokal, unduh `nubmark-debug-apk` dari bagian Artifacts pada run **Android build checks** di GitHub Actions. APK ini memakai kunci debug yang berbeda di setiap run, jadi pemasangan di atas build lain bisa ditolak. Mencopot aplikasi menghapus semua datanya. Ekspor cadangan ZIP dari Profil sebelum mencopot.
 
+Run yang sama juga menyediakan `nubmark-screenshots`, yaitu gambar layar utama dalam bahasa Inggris dan Indonesia pada ukuran teks 100% dan 200%. Gambar ini membantu cek awal, tetapi tidak menggantikan uji di perangkat fisik.
+
 ## Catat hasil per kasus
 
 | Kasus | Cara dan hasil yang dicatat |

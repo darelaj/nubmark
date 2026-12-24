@@ -94,6 +94,14 @@ jobs:
             timeout 30m ./gradlew --no-daemon --console=plain --max-workers=2
             -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
             connectedDebugAndroidTest
+      - name: Upload screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nubmark-screenshots
+          path: app/build/outputs/connected_android_test_additional_output/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload test report
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

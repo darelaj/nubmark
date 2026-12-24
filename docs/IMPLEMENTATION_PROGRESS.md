@@ -263,6 +263,12 @@ Android CI runs the instrumented tests on an Android 15 emulator in a separate j
 
 The first complete run executed 78 tests: 68 passed, 6 were skipped, and 4 failed because of the tests themselves. Two never returned from scrolling to a Kit Detail tab that rounding had placed 1px outside its row, one expected percentage text that Builds has hidden from accessibility since December 6, and one read an unlimited text width as a clipped label. A second run exposed two timing problems: a tap that missed the save button while the keyboard was opening, and a check that ran before Home had opened. The tests now handle all of these cases. A test that takes longer than 3 minutes fails with its stack trace, and the report includes logcat.
 
+## 2026-12-25: Screenshots in CI
+
+`ScreenshotTest` opens the main screens with sample data and saves pictures in English and Indonesian at 100% and 200% text size. Android CI uploads them as `nubmark-screenshots`. The pictures are for people to review; nothing compares them with earlier versions.
+
+Checks: static review only. The test first runs in CI on the pull request.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
