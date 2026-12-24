@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -33,13 +32,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.BuildProgressBar
+import id.my.chromazone.nubmark.core.ui.KitCardName
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
@@ -47,7 +46,9 @@ import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkBrandTopBar
 import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.core.ui.StatisticsValue
+import id.my.chromazone.nubmark.core.ui.StatusShareBar
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
+import id.my.chromazone.nubmark.core.ui.accentColor
 import id.my.chromazone.nubmark.core.ui.formatBuildDuration
 import id.my.chromazone.nubmark.core.ui.formatRupiah
 import id.my.chromazone.nubmark.core.ui.label
@@ -69,7 +70,7 @@ internal enum class HomeShortcut(@get:StringRes val label: Int, @get:DrawableRes
     COLLECTION(R.string.home_open_collection, R.drawable.ic_nav_collection),
     WISHLIST(R.string.home_open_wishlist, R.drawable.ic_nav_wishlist),
     BUILDS(R.string.home_open_builds, R.drawable.ic_nav_builds),
-    STATISTICS(R.string.home_open_statistics, R.drawable.ic_collection_info),
+    STATISTICS(R.string.home_open_statistics, R.drawable.ic_statistics),
 }
 
 @Composable
@@ -152,30 +153,32 @@ private fun HomeDashboard(
             color = colors.primaryContainer,
             contentColor = colors.onSurface,
         ) {
-            Row(
-                Modifier.padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.title_collection),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        numberFormat.format(summary.totalOwned),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = colors.primary,
-                    )
-                    Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(R.string.title_collection),
+                            Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            numberFormat.format(summary.totalOwned),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colors.primary,
+                        )
+                        Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    summary.featuredPhotoId?.let {
+                        KitPhotoImage(
+                            kitPhotoPath(it, thumbnail = true),
+                            Modifier.size(96.dp),
+                        )
+                    }
                 }
-                summary.featuredPhotoId?.let {
-                    KitPhotoImage(
-                        kitPhotoPath(it, thumbnail = true),
-                        Modifier.size(96.dp).clip(MaterialTheme.shapes.small),
-                    )
-                }
+                StatusShareBar(summary.statusCounts)
             }
         }
 
@@ -187,7 +190,7 @@ private fun HomeDashboard(
         ) {
             summaryStatuses.forEach { status ->
                 StatusTile(
-                    label = status.label(),
+                    status = status,
                     count = numberFormat.format(summary.statusCounts.getOrDefault(status, 0)),
                     onClick = { onOpenCollection(status) },
                     modifier = Modifier.weight(1f),
@@ -213,7 +216,7 @@ private fun HomeDashboard(
 @Composable
 private fun HomeGreeting(greeting: Greeting) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(greeting.label()), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(greeting.label()), style = MaterialTheme.typography.headlineSmall)
         Text(
             stringResource(R.string.home_greeting_prompt),
             style = MaterialTheme.typography.bodyMedium,
@@ -235,7 +238,7 @@ private fun HomeTotals(totals: StatisticsTotals) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.home_statistics_heading))
         OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsValue(stringResource(R.string.statistics_time), formatBuildDuration(totals.durationMs))
                 StatisticsValue(stringResource(R.string.expense_total), formatRupiah(totals.spending))
             }
@@ -260,7 +263,12 @@ private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(painterResource(shortcut.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                        Icon(
+                            painterResource(shortcut.icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                         Text(stringResource(shortcut.label), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -271,7 +279,7 @@ private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
 
 @Composable
 private fun StatusTile(
-    @StringRes label: Int,
+    status: KitStatus,
     count: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -281,9 +289,9 @@ private fun StatusTile(
             Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(count, style = MaterialTheme.typography.titleLarge)
+            Text(count, style = MaterialTheme.typography.headlineSmall, color = status.accentColor())
             Text(
-                stringResource(label),
+                stringResource(status.label()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -304,7 +312,7 @@ private fun RecentKitCard(kit: Kit, progress: BuildProgress?, onClick: () -> Uni
         ) {
             KitPhotoImage(kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) }, Modifier.size(56.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+                KitCardName(kit.name)
                 KitMetadata(kit)
                 KitStatusBadge(kit.status)
                 progress?.let { BuildProgressBar(it) }

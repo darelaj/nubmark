@@ -3,8 +3,10 @@ package id.my.chromazone.nubmark.core.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,8 +50,16 @@ internal fun PurchaseDateField(
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = MaterialTheme.shapes.small,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = with(MaterialTheme.colorScheme) { if (value == null) onSurfaceVariant else onSurface },
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text(if (value == null) stringResource(R.string.form_select_date) else localizedPurchaseDate(value))
+            Text(
+                if (value == null) stringResource(R.string.form_select_date) else localizedPurchaseDate(value),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
     if (open && enabled) {

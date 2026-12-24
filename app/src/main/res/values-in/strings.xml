@@ -170,7 +170,11 @@
     <string name="build_offer_title">Semua tahap sudah selesai</string>
     <string name="build_offer_detail">Cek sekali lagi. Kalau sudah puas, rakitan ini siap ditandai selesai.</string>
     <string name="build_offer_action">Selesaikan rakitan</string>
-    <string name="kit_detail_purchased">Dibeli %1$s</string>
+    <string name="kit_fact_grade">Grade</string>
+    <string name="kit_fact_scale">Skala</string>
+    <string name="kit_fact_purchased">Dibeli</string>
+    <string name="kit_fact_started">Dimulai</string>
+    <string name="kit_fact_finished">Diselesaikan</string>
     <string name="build_stages_title">Tahap perakitan</string>
     <string name="build_stages_empty">Belum ada tahap untuk kit ini.</string>
     <plurals name="build_stage_progress">

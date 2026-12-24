@@ -19,22 +19,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.KitCardName
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.ListMessage
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.animatedFraction
+import id.my.chromazone.nubmark.core.ui.localizedBuildDate
 import id.my.chromazone.nubmark.core.ui.localizedPercent
 import id.my.chromazone.nubmark.domain.model.ActiveBuild
 import id.my.chromazone.nubmark.domain.model.BuildProgress
@@ -43,10 +43,6 @@ import id.my.chromazone.nubmark.domain.model.KitGrade
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.UUID
 
 @Composable
@@ -92,7 +88,7 @@ internal fun BuildsScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.builds, key = { it.kit.id.toString() }) { build ->
@@ -106,8 +102,6 @@ internal fun BuildsScreen(
 
 @Composable
 private fun ActiveBuildCard(build: ActiveBuild, onOpen: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
     val kit = build.kit
     OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -115,10 +109,17 @@ private fun ActiveBuildCard(build: ActiveBuild, onOpen: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                KitPhotoImage(kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) }, Modifier.size(56.dp))
+                KitPhotoImage(kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) }, Modifier.size(88.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+                    KitCardName(kit.name)
                     KitMetadata(kit)
+                    kit.startedAt?.let {
+                        Text(
+                            stringResource(R.string.builds_started, localizedBuildDate(it)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Row(
@@ -130,28 +131,20 @@ private fun ActiveBuildCard(build: ActiveBuild, onOpen: () -> Unit) {
                     Text(
                         build.progress.localizedPercent(),
                         modifier = Modifier.clearAndSetSemantics {},
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.titleSmall,
                     )
                     CircularProgressIndicator(
                         progress = { fraction.value },
                         modifier = Modifier.matchParentSize(),
+                        strokeWidth = 6.dp,
+                        gapSize = 0.dp,
                     )
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.builds_stages_completed, build.progress.done, build.progress.applicable),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    kit.startedAt?.let { start ->
-                        val localDate = Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault()).toLocalDate()
-                        val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(localDate)
-                        Text(
-                            stringResource(R.string.builds_started, date),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
+                Text(
+                    stringResource(R.string.builds_stages_completed, build.progress.done, build.progress.applicable),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                )
             }
         }
     }

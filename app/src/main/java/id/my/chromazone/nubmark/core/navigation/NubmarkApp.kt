@@ -2,6 +2,11 @@ package id.my.chromazone.nubmark.core.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -37,6 +43,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -108,6 +115,11 @@ private enum class Tab(
     Profile(TabRoute.Profile, R.string.tab_profile, R.drawable.ic_nav_profile),
 }
 
+private const val SCREEN_ENTER_MS = 220
+private const val SCREEN_EXIT_MS = 150
+
+private fun NavBackStackEntry.isTab() = Tab.entries.any { destination.hasRoute(it.route::class) }
+
 @Composable
 internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit = {}) {
     val navController = rememberNavController()
@@ -141,6 +153,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                     TimerMiniPlayer(onOpen = {
                         navController.navigate(KitDetailDestination(it.toString())) { launchSingleTop = true }
                     })
+                    HorizontalDivider()
                     NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
                         if (tab != selected) navigateToTab(tab.route, true)
                     })
@@ -152,6 +165,16 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
             navController = navController,
             startDestination = TabRoute.Home,
             modifier = Modifier.padding(insets).consumeWindowInsets(insets),
+            enterTransition = {
+                val fade = fadeIn(tween(SCREEN_ENTER_MS))
+                if (targetState.isTab()) fade else fade + slideInHorizontally(tween(SCREEN_ENTER_MS)) { it / 10 }
+            },
+            exitTransition = { fadeOut(tween(SCREEN_EXIT_MS)) },
+            popEnterTransition = { fadeIn(tween(SCREEN_ENTER_MS)) },
+            popExitTransition = {
+                val fade = fadeOut(tween(SCREEN_EXIT_MS))
+                if (initialState.isTab()) fade else fade + slideOutHorizontally(tween(SCREEN_EXIT_MS)) { it / 10 }
+            },
         ) {
             composable<TabRoute.Home> {
                 HomeRoute(

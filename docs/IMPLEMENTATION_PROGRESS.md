@@ -68,6 +68,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-06 | `feat(backend): add PostgreSQL migrations for accounts` | Added opt-in PostgreSQL wiring and a reversible initial account migration. Flask startup and liveness remain available without a database. |
 | 2026-12-06 | `feat(backend): report PostgreSQL readiness` | Added a separate readiness route that checks the configured PostgreSQL connection and migration version. The container opts into this check when a database URL is supplied. |
 | 2026-12-06 | `ci(backend): test with disposable PostgreSQL` | Added a socket-only database test harness and a hosted backend workflow that also builds and checks the container. |
+| 2026-12-24 | `fix(android): unify theme surfaces, buttons, and progress bars` | Replaced the default purple-tinted Material surfaces, clipped photos to their rounded corners, and added shared buttons, filter chips, and progress bars. |
+| 2026-12-24 | `fix(android): polish every screen for visual consistency` | Grouped the Profile menu, made Collection photos square, clarified the main action during a build, and aligned spacing, text styles, and fields across all screens. Static checks only; the build, lint, and tests still need CI because this machine has no JDK or Android SDK. |
 
 ## Recorded verification
 
@@ -248,6 +250,12 @@ Checks: static review locally; build, unit tests and lint run in CI on the pull 
 Empty Collection and Wishlist show only the empty-state add action, the kit form has a single back button, and kit names on cards are SemiBold. Updated `AddKitTest` for the empty state; instrumented tests have not run.
 
 Checks: static review locally; build, unit tests and lint run in CI on the pull request. No device check yet.
+
+## 2026-12-24: UI enhancements
+
+Home splits the collection total by status, Statistics shows each count as a share of owned kits, and Builds cards use larger photos. Kit Detail lists grade, scale, and dates in a facts card, groups the build stages in one card, and highlights a timer in use. Screens fade and slide between destinations. All values come from existing Room data.
+
+Checks: static review only; not built, tested, or viewed on a device. This machine has no JDK or Android SDK.
 
 ## Next implementation tasks
 

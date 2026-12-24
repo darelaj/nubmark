@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -51,10 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.KitStatusBadge
+import id.my.chromazone.nubmark.core.ui.NubmarkButton
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.PurchaseDateField
 import id.my.chromazone.nubmark.domain.model.KitGrade
-import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 
 @Composable
@@ -158,23 +158,7 @@ internal fun AddKitScreen(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     FieldLabel(R.string.form_status)
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Text(
-                            stringResource(
-                                when (state.status) {
-                                    KitStatus.BACKLOG -> R.string.status_backlog
-                                    KitStatus.BUILDING -> R.string.status_building
-                                    KitStatus.COMPLETED -> R.string.status_completed
-                                    KitStatus.WISHLIST -> R.string.tab_wishlist
-                                },
-                            ),
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                    KitStatusBadge(state.status)
                 }
                 PurchaseFields(state, onEvent)
                 if (state.hasPurchase) FieldLabel(R.string.form_remove_purchase_hint)
@@ -192,7 +176,7 @@ internal fun AddKitScreen(
             if (state.editing) {
                 TextButton(
                     onClick = { confirmDelete = true },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     enabled = !state.saving,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) {
@@ -231,24 +215,19 @@ private fun KitFormSubmit(state: AddKitState, onEvent: (AddKitEvent) -> Unit) {
     if (state.saveFailed) {
         FieldError(if (state.movingToCollection) R.string.wishlist_move_error else R.string.form_save_error)
     }
-    Button(
+    NubmarkButton(
+        stringResource(
+            when {
+                state.saving -> R.string.form_saving
+                state.movingToCollection -> R.string.wishlist_confirm_move
+                state.editing -> R.string.form_save_edit
+                state.wishlist -> R.string.form_save_wishlist
+                else -> R.string.form_save_collection
+            },
+        ),
         onClick = { onEvent(AddKitEvent.Save) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         enabled = !state.saving,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Text(
-            stringResource(
-                when {
-                    state.saving -> R.string.form_saving
-                    state.movingToCollection -> R.string.wishlist_confirm_move
-                    state.editing -> R.string.form_save_edit
-                    state.wishlist -> R.string.form_save_wishlist
-                    else -> R.string.form_save_collection
-                },
-            ),
-        )
-    }
+    )
 }
 
 @Composable
@@ -396,7 +375,7 @@ private fun FormNotice(icon: Int, @StringRes title: Int, @StringRes body: Int) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(icon), contentDescription = null)
+                Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(title), style = MaterialTheme.typography.labelLarge)
             }
             Text(

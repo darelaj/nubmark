@@ -57,6 +57,8 @@ The Android foundation uses the current Figma values for its shared theme:
 `#2463EB` primary, `#EAF1FF` selected container, `#16243A` ink, `#EEF2F7` soft
 surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 24 dp radii. The primary button in Figma uses a 16 dp radius.
+Every Material surface role is set to white, soft, or ink, so dialogs, menus,
+date pickers, and snackbars do not fall back to the purple-tinted defaults.
 
 | Token | Hex | Usage |
 |---|---|---|
@@ -122,7 +124,7 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 | Spacing between grid cards | 12dp |
 | Card corner radius | 16dp |
 | Small chip/badge radius | Pill / fully rounded |
-| Button corner radius | 12dp |
+| Button corner radius | 16dp |
 | Bottom sheet top corners | 24dp |
 | Border | 1dp `outline`, when needed |
 | Elevation | 0–2dp, subtle |
@@ -131,12 +133,14 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 ### Reusable components
 
 - **TopBar:** One shared header (`NubmarkTopBar`) on every screen: minimum 64dp that grows with font scale, title aligned to the 16dp screen padding or placed after the back button, 22sp SemiBold title, actions at the end. Add actions use the primary blue. Home uses the brand variant.
+- **Buttons:** `NubmarkButton` for the one main action of a screen or panel and `NubmarkOutlinedButton` beside it. Both are full width and at least 52dp high. During an active build the timer holds the main action, so **Mark as completed** is outlined.
 - **KitCard:** Image with `ContentScale.Crop`, kit name, grade/scale, status badge, and a progress bar when the kit is `Building`.
 - **StatusBadge:** Pill with a label and optional icon; variants: `Backlog`, `Building`, `Completed`.
 - **StatTile:** Large value and concise label; used for total kits, backlog, building, and completed counts.
-- **ProgressBar:** Rounded blue bar, always accompanied by a numeric value.
+- **ProgressBar:** Rounded 6dp blue bar without gap or stop dot, always accompanied by a numeric value.
 - **ProgressRing:** Circular indicator for the build progress page, with a readable percentage in the center.
-- **FilterChip:** `All`, `Backlog`, `Building`, `Completed`; selected state uses a soft blue tint.
+- **Share bars:** `StatusShareBar` splits the Home total by status and `StatisticsShare` shows each count as a share of owned kits. They are decorative, so the counts always appear as text too.
+- **FilterChip:** Shared pill (`NubmarkFilterChip`), also used for expense categories. Collection shows `All`, `Backlog`, `Building`, `Completed`; selected state uses a soft blue tint.
 - **QuickActionTile:** Outline icon with a short label such as `Collection`, `Wishlist`, `Progress`, or `Analytics`.
 - **EmptyState:** Simple icon/illustration, concise headline, one line of guidance, and one clear CTA.
 - **PhotoPlaceholder:** Graceful fallback for kits without photos; never show a broken image.
@@ -145,7 +149,8 @@ surface, and `#E5EAF2` subtle outlines. The shared shape scale uses 12, 16, and
 ### Images and photography
 
 - Make photos prominent in cards and detail pages, with consistent cropping.
-- Suggested aspect ratios: **4:3** for hero images and **1:1 or 4:5** for grid cards (choose one card ratio and apply it consistently).
+- Suggested aspect ratios: **4:3** for hero images and **1:1 or 4:5** for grid cards (choose one card ratio and apply it consistently). Collection cards use 1:1, or 4:3 at font scales above 1.3×.
+- Photos are clipped to the same corner radius as their placeholder.
 - Apply a subtle scrim/overlay when placing text on top of photography.
 - Do not bundle copyrighted official franchise imagery without permission. The primary flow should support **photos provided by users**.
 
@@ -270,7 +275,8 @@ provide an action to clear the filters.
 
 **Interactions:** Edit kit data, change status, and open photos in full screen. Prefer bottom sheets for lightweight actions instead of stacking dialogs.
 
-Kit Detail shows the persisted name, grade, scale, series, and status above
+Kit Detail shows the persisted name, series, and status, then a facts card with
+grade, scale, and the purchase, start, and finish dates that exist, above
 Overview, Build Log, Photos, and Notes. The overview contains the build
 checklist. Build Log shows dated entries and their attached photos. The
 swipeable hero starts on the kit's cover, with a placeholder for kits without
@@ -328,7 +334,9 @@ with their start date, time, and recorded duration.
 
 **Purpose:** Provide app preferences and personal collection insights.
 
-Profile opens the overall expense ledger. Kit Detail opens a ledger scoped to
+Profile groups its destinations in two cards, with an icon, label, and chevron
+per row: Statistics and Expenses, then Local backup, Cloud Sync when configured,
+and About Nubmark. Profile opens the overall expense ledger. Kit Detail opens a ledger scoped to
 that kit from its Notes tab. Both show recorded IDR totals. Users can add,
 update, or delete paint, tool, and other expenses. A linked kit purchase opens
 the existing kit form so its price continues to come from one expense record.
@@ -357,7 +365,8 @@ Animation should improve clarity and feedback rather than exist for decoration.
 | Interaction | Recommendation |
 |---|---|
 | Tab/filter selection | Material 3 transitions, 150–250ms |
-| Kit card → detail | Shared visual continuity if stable; otherwise standard navigation |
+| Kit card → detail | 220ms fade with a short slide from the end edge; back reverses it in 150ms |
+| Tab switch | 220ms fade without a slide |
 | Progress update | Animate progress bar/ring, 250–400ms |
 | Checklist toggle | State change with subtle scale/color transition |
 | Save operation | Brief snackbar: `Kit saved` / `Progress updated` |

@@ -12,12 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.BuildConfig
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 
 @Composable
 internal fun AboutScreen(onBack: () -> Unit) {
@@ -27,15 +26,15 @@ internal fun AboutScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME))
             Text(
-                stringResource(R.string.about_privacy),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
+                stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stringResource(R.string.about_local_data))
-            Text(stringResource(R.string.about_backups))
-            Text(stringResource(R.string.about_device_transfer))
+            SectionTitle(stringResource(R.string.about_privacy))
+            Text(stringResource(R.string.about_local_data), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.about_backups), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.about_device_transfer), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

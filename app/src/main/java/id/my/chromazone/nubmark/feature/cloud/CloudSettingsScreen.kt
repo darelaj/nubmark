@@ -10,10 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,15 +24,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
+import id.my.chromazone.nubmark.core.ui.NubmarkButton
+import id.my.chromazone.nubmark.core.ui.NubmarkOutlinedButton
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
+import id.my.chromazone.nubmark.core.ui.SectionTitle
 import id.my.chromazone.nubmark.data.sync.CloudConflict
 import id.my.chromazone.nubmark.data.sync.CloudConflictChoice
 import id.my.chromazone.nubmark.data.sync.CloudConflictResult
@@ -66,10 +65,14 @@ internal fun CloudSettingsScreen(
         ) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             state.issue?.let { issue ->
-                Text(stringResource(issue.label()), color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(issue.label()),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             when (val account = state.account) {
-                CloudAccountState.Unavailable -> Text(stringResource(R.string.cloud_unavailable))
+                CloudAccountState.Unavailable -> Text(stringResource(R.string.cloud_unavailable), style = MaterialTheme.typography.bodyMedium)
                 CloudAccountState.Guest -> GuestAccount(state.busy, onBack, onEvent)
                 is CloudAccountState.SignedIn -> {
                     ConnectedAccount(account, state.busy, onEvent)
@@ -91,7 +94,7 @@ private fun GuestAccount(
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    Text(stringResource(R.string.cloud_guest_description))
+    Text(stringResource(R.string.cloud_guest_description), style = MaterialTheme.typography.bodyMedium)
     OutlinedTextField(
         email, { email = it }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.cloud_email)) },
@@ -106,17 +109,21 @@ private fun GuestAccount(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     )
     val canSubmit = !busy && email.isNotBlank() && password.isNotEmpty()
-    Button(
+    NubmarkButton(
+        stringResource(R.string.cloud_sign_in),
         onClick = { onEvent(CloudSettingsEvent.SignIn(email, password)) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = canSubmit,
-    ) { Text(stringResource(R.string.cloud_sign_in)) }
-    OutlinedButton(
+    )
+    NubmarkOutlinedButton(
+        stringResource(R.string.cloud_register),
         onClick = { onEvent(CloudSettingsEvent.Register(email, password)) },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = canSubmit && password.length >= 15,
-    ) { Text(stringResource(R.string.cloud_register)) }
-    Text(stringResource(R.string.cloud_registration_password_hint), style = MaterialTheme.typography.bodySmall)
+    )
+    Text(
+        stringResource(R.string.cloud_registration_password_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text(stringResource(R.string.cloud_continue_offline))
     }
@@ -129,22 +136,21 @@ private fun ConnectedAccount(
     onEvent: (CloudSettingsEvent) -> Unit,
 ) {
     var confirmUpload by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.cloud_signed_in_as, account.email))
+    Text(stringResource(R.string.cloud_signed_in_as, account.email), style = MaterialTheme.typography.titleMedium)
     Text(
         stringResource(
             if (account.uploadAllowed) R.string.cloud_consent_saved else R.string.cloud_consent_required,
         ),
+        style = MaterialTheme.typography.bodyMedium,
     )
     if (account.uploadAllowed) {
-        OutlinedButton(
+        NubmarkOutlinedButton(
+            stringResource(R.string.cloud_pause_upload),
             onClick = { onEvent(CloudSettingsEvent.SetConsent(false)) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy,
-        ) { Text(stringResource(R.string.cloud_pause_upload)) }
+            enabled = !busy,
+        )
     } else {
-        Button(
-            onClick = { confirmUpload = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy,
-        ) { Text(stringResource(R.string.cloud_review_upload)) }
+        NubmarkButton(stringResource(R.string.cloud_review_upload), onClick = { confirmUpload = true }, enabled = !busy)
     }
     TextButton(
         onClick = { onEvent(CloudSettingsEvent.SignOut) },
@@ -172,19 +178,21 @@ private fun ConnectedAccount(
 
 @Composable
 private fun PhotoQueueStatus(queue: CloudPhotoQueue) {
-    Text(
-        stringResource(R.string.cloud_photo_queue_title),
-        modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-    )
+    SectionTitle(stringResource(R.string.cloud_photo_queue_title))
     if (queue.outgoing == 0 && queue.incoming == 0) {
-        Text(stringResource(R.string.cloud_photo_queue_empty))
+        Text(stringResource(R.string.cloud_photo_queue_empty), style = MaterialTheme.typography.bodyMedium)
     }
     if (queue.outgoing > 0) {
-        Text(pluralStringResource(R.plurals.cloud_photo_queue_outgoing, queue.outgoing, queue.outgoing))
+        Text(
+            pluralStringResource(R.plurals.cloud_photo_queue_outgoing, queue.outgoing, queue.outgoing),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
     if (queue.incoming > 0) {
-        Text(pluralStringResource(R.plurals.cloud_photo_queue_incoming, queue.incoming, queue.incoming))
+        Text(
+            pluralStringResource(R.plurals.cloud_photo_queue_incoming, queue.incoming, queue.incoming),
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
@@ -204,11 +212,7 @@ private fun ConflictControls(state: CloudSettingsState, onEvent: (CloudSettingsE
         )
     }
     if (state.conflicts.isNotEmpty()) {
-        Text(
-            stringResource(R.string.cloud_conflicts_title),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
+        SectionTitle(stringResource(R.string.cloud_conflicts_title))
     }
     for (conflict in state.conflicts) {
         OutlinedCard(

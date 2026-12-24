@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,15 +19,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.domain.model.Kit
 import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.ui.theme.NubmarkGreen
 import id.my.chromazone.nubmark.ui.theme.NubmarkGreenTint
+
+@Composable
+internal fun KitCardName(name: String) {
+    Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+}
 
 @Composable
 internal fun KitMetadata(kit: Kit) {
@@ -39,8 +45,8 @@ internal fun KitMetadata(kit: Kit) {
 }
 
 @Composable
-internal fun KitPlaceholder(modifier: Modifier = Modifier) {
-    Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
+internal fun KitPlaceholder(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.small) {
+    Surface(modifier, color = MaterialTheme.colorScheme.surfaceVariant, shape = shape) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(R.drawable.ic_collection_box),
@@ -62,8 +68,8 @@ internal fun KitStatusBadge(status: KitStatus) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = background, contentColor = content) {
         Text(
             stringResource(status.label()),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
         )
     }
 }
@@ -89,7 +95,7 @@ internal fun ListMessage(
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(painterResource(icon), null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -100,15 +106,16 @@ internal fun ListMessage(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(
-            onClick = onAction,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            Text(stringResource(action))
-        }
+        NubmarkButton(stringResource(action), onAction)
         Spacer(Modifier.height(8.dp))
     }
+}
+
+@Composable
+internal fun KitStatus.accentColor(): Color = when (this) {
+    KitStatus.BUILDING -> MaterialTheme.colorScheme.primary
+    KitStatus.COMPLETED -> NubmarkGreen
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 @StringRes

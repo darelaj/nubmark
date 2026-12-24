@@ -13,12 +13,16 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun StatisticsValue(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
         Text(
             value,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.End,
-            color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleMedium,
         )
     }
