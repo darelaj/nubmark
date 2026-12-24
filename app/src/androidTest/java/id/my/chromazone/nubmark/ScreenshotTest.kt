@@ -339,7 +339,7 @@ class ScreenshotTest {
                 )
             }
             photo(database, photos[0], building.id, KitPhotoType.BOX, 900, 1200, "#C62828")
-            photo(database, photos[1], completed.id, KitPhotoType.FINAL, 1200, 900, "#1565C0")
+            photo(database, photos[1], completed.id, KitPhotoType.FINAL, 900, 1200, "#1565C0")
             photo(database, photos[2], building.id, KitPhotoType.WIP, 1200, 900, "#2E7D32")
         }
 
