@@ -14,6 +14,8 @@
     <string name="about_local_data">Kit, jurnal, foto, pengeluaran, dan sesi yang selesai tersimpan di perangkat ini. Nubmark dapat digunakan tanpa internet dan tanpa akun.</string>
     <string name="about_backups">Ekspor ZIP membuat salinan di lokasi yang kamu pilih. Pencadangan cloud Android dinonaktifkan untuk Nubmark.</string>
     <string name="about_device_transfer">Di perangkat yang mendukung transfer langsung Android, koleksi dan foto dapat dipindahkan bersama. Pengatur waktu yang aktif tetap berada di perangkat asal.</string>
+    <string name="about_policy">Kebijakan privasi</string>
+    <string name="about_policy_failed">Browser tidak bisa dibuka. Baca kebijakannya di %1$s</string>
     <string name="home_empty_title">Hanggar masih kosong</string>
     <string name="home_empty_detail">Tambahkan kit untuk mulai mencatat koleksimu.</string>
     <string name="home_greeting_morning">Selamat pagi!</string>
