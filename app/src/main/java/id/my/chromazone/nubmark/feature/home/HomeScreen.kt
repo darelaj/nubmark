@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -33,13 +32,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.BuildProgressBar
+import id.my.chromazone.nubmark.core.ui.KitCardName
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
@@ -59,6 +58,7 @@ import id.my.chromazone.nubmark.domain.model.KitStatus
 import id.my.chromazone.nubmark.domain.model.kitPhotoPath
 import id.my.chromazone.nubmark.domain.usecase.HomeSummary
 import id.my.chromazone.nubmark.domain.usecase.StatisticsTotals
+import id.my.chromazone.nubmark.ui.theme.NubmarkGreen
 import id.my.chromazone.nubmark.ui.theme.NubmarkTheme
 import java.text.NumberFormat
 import java.util.UUID
@@ -69,7 +69,7 @@ internal enum class HomeShortcut(@get:StringRes val label: Int, @get:DrawableRes
     COLLECTION(R.string.home_open_collection, R.drawable.ic_nav_collection),
     WISHLIST(R.string.home_open_wishlist, R.drawable.ic_nav_wishlist),
     BUILDS(R.string.home_open_builds, R.drawable.ic_nav_builds),
-    STATISTICS(R.string.home_open_statistics, R.drawable.ic_collection_info),
+    STATISTICS(R.string.home_open_statistics, R.drawable.ic_statistics),
 }
 
 @Composable
@@ -165,7 +165,7 @@ private fun HomeDashboard(
                     )
                     Text(
                         numberFormat.format(summary.totalOwned),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = colors.primary,
                     )
                     Text(stringResource(R.string.home_total_kits), style = MaterialTheme.typography.bodyMedium)
@@ -173,7 +173,7 @@ private fun HomeDashboard(
                 summary.featuredPhotoId?.let {
                     KitPhotoImage(
                         kitPhotoPath(it, thumbnail = true),
-                        Modifier.size(96.dp).clip(MaterialTheme.shapes.small),
+                        Modifier.size(96.dp),
                     )
                 }
             }
@@ -187,7 +187,7 @@ private fun HomeDashboard(
         ) {
             summaryStatuses.forEach { status ->
                 StatusTile(
-                    label = status.label(),
+                    status = status,
                     count = numberFormat.format(summary.statusCounts.getOrDefault(status, 0)),
                     onClick = { onOpenCollection(status) },
                     modifier = Modifier.weight(1f),
@@ -235,7 +235,7 @@ private fun HomeTotals(totals: StatisticsTotals) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.home_statistics_heading))
         OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsValue(stringResource(R.string.statistics_time), formatBuildDuration(totals.durationMs))
                 StatisticsValue(stringResource(R.string.expense_total), formatRupiah(totals.spending))
             }
@@ -260,7 +260,12 @@ private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(painterResource(shortcut.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                        Icon(
+                            painterResource(shortcut.icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                         Text(stringResource(shortcut.label), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -271,19 +276,24 @@ private fun HomeShortcuts(onShortcut: (HomeShortcut) -> Unit) {
 
 @Composable
 private fun StatusTile(
-    @StringRes label: Int,
+    status: KitStatus,
     count: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val accent = when (status) {
+        KitStatus.BUILDING -> MaterialTheme.colorScheme.primary
+        KitStatus.COMPLETED -> NubmarkGreen
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     OutlinedCard(onClick = onClick, modifier = modifier) {
         Column(
             Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(count, style = MaterialTheme.typography.titleLarge)
+            Text(count, style = MaterialTheme.typography.headlineSmall, color = accent)
             Text(
-                stringResource(label),
+                stringResource(status.label()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -304,7 +314,7 @@ private fun RecentKitCard(kit: Kit, progress: BuildProgress?, onClick: () -> Uni
         ) {
             KitPhotoImage(kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) }, Modifier.size(56.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+                KitCardName(kit.name)
                 KitMetadata(kit)
                 KitStatusBadge(kit.status)
                 progress?.let { BuildProgressBar(it) }

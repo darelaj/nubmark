@@ -68,6 +68,8 @@ New owned kits start as Backlog, and the forms expose fields supported by the Lo
 | 2026-12-06 | `feat(backend): add PostgreSQL migrations for accounts` | Added opt-in PostgreSQL wiring and a reversible initial account migration. Flask startup and liveness remain available without a database. |
 | 2026-12-06 | `feat(backend): report PostgreSQL readiness` | Added a separate readiness route that checks the configured PostgreSQL connection and migration version. The container opts into this check when a database URL is supplied. |
 | 2026-12-06 | `ci(backend): test with disposable PostgreSQL` | Added a socket-only database test harness and a hosted backend workflow that also builds and checks the container. |
+| 2026-12-24 | `fix(android): unify theme surfaces, buttons, and progress bars` | Replaced the default purple-tinted Material surfaces, clipped photos to their rounded corners, and added shared buttons, filter chips, and progress bars. |
+| 2026-12-24 | `fix(android): polish every screen for visual consistency` | Grouped the Profile menu, made Collection photos square, clarified the main action during a build, and aligned spacing, text styles, and fields across all screens. Static checks only; the build, lint, and tests still need CI because this machine has no JDK or Android SDK. |
 
 ## Recorded verification
 

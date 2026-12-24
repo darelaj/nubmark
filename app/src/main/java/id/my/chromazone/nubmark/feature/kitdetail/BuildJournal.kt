@@ -1,9 +1,9 @@
 package id.my.chromazone.nubmark.feature.kitdetail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
+import id.my.chromazone.nubmark.core.ui.NubmarkButton
 import id.my.chromazone.nubmark.domain.model.BuildLogEntry
 import id.my.chromazone.nubmark.domain.model.KitPhoto
 import java.time.Instant
@@ -56,9 +56,7 @@ internal fun LazyListScope.buildJournal(
 ) {
     item(key = "journalActions") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onEvent(JournalEvent.Add) }) {
-                Text(stringResource(R.string.journal_add))
-            }
+            NubmarkButton(stringResource(R.string.journal_add), onClick = { onEvent(JournalEvent.Add) })
             if (entries.isEmpty()) {
                 Text(
                     stringResource(R.string.journal_empty),

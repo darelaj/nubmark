@@ -40,6 +40,7 @@ import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkOutlinedButton
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.localizedPurchaseDate
 import id.my.chromazone.nubmark.domain.model.Kit
@@ -231,14 +232,15 @@ private fun KitDetailContent(
             )
             KitDetailTab.NOTES -> {
                 item(key = "kitExpenses") {
-                    TextButton(onClick = { onOpenExpenses(state.kit.id) }) {
-                        Text(stringResource(R.string.expense_view_kit))
-                    }
+                    NubmarkOutlinedButton(stringResource(R.string.expense_view_kit), onClick = { onOpenExpenses(state.kit.id) })
                 }
                 item(key = "kitNotes") {
                     Text(
                         state.kit.notes ?: stringResource(R.string.kit_detail_notes_empty),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = with(MaterialTheme.colorScheme) {
+                            if (state.kit.notes == null) onSurfaceVariant else onSurface
+                        },
                     )
                 }
             }

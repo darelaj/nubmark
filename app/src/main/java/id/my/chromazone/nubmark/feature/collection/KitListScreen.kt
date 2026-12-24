@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -23,8 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,18 +46,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.BuildProgressBar
+import id.my.chromazone.nubmark.core.ui.KitCardName
 import id.my.chromazone.nubmark.core.ui.KitMetadata
 import id.my.chromazone.nubmark.core.ui.KitPhotoImage
 import id.my.chromazone.nubmark.core.ui.KitPlaceholder
 import id.my.chromazone.nubmark.core.ui.KitStatusBadge
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkFilterChip
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
 import id.my.chromazone.nubmark.core.ui.formatRupiah
@@ -251,21 +250,21 @@ private fun ListControls(
             Modifier.weight(1f).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            KitFilterChip(
+            NubmarkFilterChip(
                 stringResource(R.string.kit_list_all, total),
                 filters.status == null,
                 onClick = { onEvent(KitListEvent.Filter(null)) },
             )
             if (!wishlist) {
                 ownedStatuses.forEach { status ->
-                    KitFilterChip(
+                    NubmarkFilterChip(
                         stringResource(status.label()),
                         filters.status == status,
                         onClick = { onEvent(KitListEvent.Filter(status)) },
                     )
                 }
             } else {
-                KitFilterChip(
+                NubmarkFilterChip(
                     stringResource(R.string.sort_target_price),
                     filters.sort == KitSort.TARGET_PRICE,
                     onClick = {
@@ -281,29 +280,6 @@ private fun ListControls(
 }
 
 @Composable
-private fun KitFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, maxLines = 1) },
-        shape = MaterialTheme.shapes.extraLarge,
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = colors.outlineVariant,
-            selectedBorderColor = colors.primary,
-            selectedBorderWidth = 1.dp,
-        ),
-        colors = FilterChipDefaults.filterChipColors(
-            labelColor = colors.onSurfaceVariant,
-            selectedContainerColor = colors.primaryContainer,
-            selectedLabelColor = colors.primary,
-        ),
-    )
-}
-
-@Composable
 private fun GradeMenu(grade: KitGrade?, onGrade: (KitGrade?) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val allGrades = stringResource(R.string.kit_list_all_grades)
@@ -313,7 +289,7 @@ private fun GradeMenu(grade: KitGrade?, onGrade: (KitGrade?) -> Unit) {
         else -> stringResource(R.string.kit_list_grade, grade.name)
     }
     Box {
-        KitFilterChip(label, selected = grade != null, onClick = { expanded = true })
+        NubmarkFilterChip(label, selected = grade != null, onClick = { expanded = true })
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (listOf(null) + KitGrade.entries).forEach { option ->
                 DropdownMenuItem(
@@ -353,13 +329,15 @@ private fun SortMenu(wishlist: Boolean, onSort: (KitSort) -> Unit) {
 
 @Composable
 private fun CollectionCard(kit: Kit, progress: BuildProgress?, onOpen: () -> Unit) {
+    // Cards span most of the screen at large font scales, where a square photo would push the text away.
+    val photoRatio = if (LocalDensity.current.fontScale > 1.3f) 4f / 3f else 1f
     OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             KitPhotoImage(
                 kit.coverPhotoId?.let { kitPhotoPath(it, thumbnail = true) },
-                Modifier.fillMaxWidth().height(100.dp),
+                Modifier.fillMaxWidth().aspectRatio(photoRatio),
             )
-            Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+            KitCardName(kit.name)
             KitMetadata(kit)
             KitStatusBadge(kit.status)
             progress?.let { BuildProgressBar(it) }
@@ -377,7 +355,7 @@ private fun WishlistCard(kit: Kit, onEdit: () -> Unit, onMove: () -> Unit) {
         ) {
             KitPlaceholder(Modifier.size(68.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(kit.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
+                KitCardName(kit.name)
                 KitMetadata(kit)
                 kit.targetPrice?.let { target ->
                     Text(

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +42,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.chromazone.nubmark.R
 import id.my.chromazone.nubmark.core.ui.ListMessage
+import id.my.chromazone.nubmark.core.ui.NubmarkFilterChip
 import id.my.chromazone.nubmark.core.ui.NubmarkTopBar
 import id.my.chromazone.nubmark.core.ui.PurchaseDateField
 import id.my.chromazone.nubmark.core.ui.TopBarAddButton
@@ -102,7 +103,7 @@ private fun ExpenseScreen(
                 )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(key = "total") {
@@ -114,7 +115,7 @@ private fun ExpenseScreen(
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 state.kitName?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                                 Text(stringResource(R.string.expense_total), style = MaterialTheme.typography.bodyMedium)
-                                Text(formatRupiah(state.ledger.total), style = MaterialTheme.typography.headlineSmall)
+                                Text(formatRupiah(state.ledger.total), style = MaterialTheme.typography.headlineMedium)
                             }
                         }
                     }
@@ -160,11 +161,18 @@ private fun ExpenseRow(entry: Expense, showKit: Boolean, onEdit: () -> Unit, onR
     val linkedPurchase = entry.category == ExpenseCategory.KIT && entry.kitId != null
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(stringResource(entry.category.label()), style = MaterialTheme.typography.titleMedium)
-            Text(formatRupiah(entry.amount), style = MaterialTheme.typography.titleLarge)
-            Text(localizedPurchaseDate(entry.date), style = MaterialTheme.typography.bodySmall)
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(entry.category.label()),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(formatRupiah(entry.amount), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(localizedPurchaseDate(entry.date), style = MaterialTheme.typography.bodySmall, color = muted)
             if (showKit) entry.kitName?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            entry.shop?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            entry.shop?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = muted) }
             entry.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (linkedPurchase || entry.category != ExpenseCategory.KIT) {
@@ -198,11 +206,11 @@ private fun ExpenseEditorDialog(editor: ExpenseEditor, onEvent: (ExpenseEvent) -
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ExpenseCategory.entries.filter { it != ExpenseCategory.KIT }.forEach { category ->
-                        FilterChip(
+                        NubmarkFilterChip(
+                            stringResource(category.label()),
                             selected = category == editor.category,
-                            onClick = { onEvent(ExpenseEvent.Category(category)) },
                             enabled = enabled,
-                            label = { Text(stringResource(category.label())) },
+                            onClick = { onEvent(ExpenseEvent.Category(category)) },
                         )
                     }
                 }

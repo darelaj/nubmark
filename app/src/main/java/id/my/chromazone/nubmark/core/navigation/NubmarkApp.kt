@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -141,6 +142,7 @@ internal fun NubmarkApp(modifier: Modifier = Modifier, onKitDeleted: () -> Unit 
                     TimerMiniPlayer(onOpen = {
                         navController.navigate(KitDetailDestination(it.toString())) { launchSingleTop = true }
                     })
+                    HorizontalDivider()
                     NubmarkNavigationBar(selected = selected, onTabSelected = { tab ->
                         if (tab != selected) navigateToTab(tab.route, true)
                     })
