@@ -125,6 +125,7 @@ class ScreenshotTest {
         private val strings = context.createConfigurationContext(
             Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) },
         )
+        private val vertical = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         private var number = 0
 
         fun run() {
@@ -137,8 +138,11 @@ class ScreenshotTest {
 
             openTab(R.string.tab_builds, buildingKit)
             press(buildingKit)
-            waitForText(string(R.string.kit_detail_overview))
-            val detail = compose.onNode(hasScrollToIndexAction())
+            waitForText(string(R.string.kit_detail_title))
+            // The photo pager also scrolls to an index, but sideways.
+            val page = hasScrollToIndexAction() and vertical
+            compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodes(page).fetchSemanticsNodes().size == 1 }
+            val detail = compose.onNode(page)
             detail.performScrollToKey("kitOverview")
             waitForText(string(R.string.timer_start))
             press(string(R.string.timer_start))
@@ -202,7 +206,6 @@ class ScreenshotTest {
 
         /** Saves the visible part, then scrolls down and repeats until the end or [limit]. */
         private fun capturePages(name: String, limit: Int = 4) {
-            val vertical = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
             number++
             for (page in 1..limit) {
                 save("%02d-%s-%d.png".format(Locale.ROOT, number, name, page))
