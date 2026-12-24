@@ -1,14 +1,14 @@
 # Nubmark implementation progress
 
-Snapshot updated on **2026-12-06**.
-Android has reached **Milestone A, Phase 4**. The optional Flask backend has a separate Phase 6 foundation.
+Snapshot updated on **2026-12-25**.
+Android has reached **Milestone A, Phase 5**: the Local MVP features are complete, and phone checks and Play testing remain. The optional Flask backend and debug-only Cloud Sync are in Phase 8.
 See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md) for the UI contract.
 
 ## What works today
 
 | Area | Implemented behavior | Open work |
 | --- | --- | --- |
-| Android shell | The app launches with the blue cube mark into the light Material 3 theme. It navigates between Home, Collection, Wishlist, Builds, and Profile using typed routes, bundled Figma icons, and English and Indonesian resources. Profile opens About with the installed version and explains local storage and backups. | CI and supported-device release QA. |
+| Android shell | The app launches with the blue cube mark into the light Material 3 theme. It navigates between Home, Collection, Wishlist, Builds, and Profile using typed routes, bundled Figma icons, and English and Indonesian resources. Profile opens About with the installed version and explains local storage and backups, with a link to the privacy policy. | Supported-device release QA. |
 | Home | Room supplies the owned total, Backlog, Building, and Completed counts and the three most recently updated owned kits. Status tiles open filtered Collection views, the empty state opens Add Kit, and recent kits show a cover when available and open Kit Detail. Active kits show saved checklist progress. Home also shows recorded build time and total spending and links to all four collection and statistics shortcuts. | |
 | Kit forms | Add and edit forms save to Room. Editing loads the current details and purchase data where available. Removing a kit requires confirmation and keeps its linked expenses in spending history. | Additional Figma fields such as Wishlist priority and store link. |
 | Collection | The grid shows owned kits with cover thumbnails, status badges, checklist progress for active builds, combined search, status and grade filters, and sorting by recent update, name, or grade. A card opens Kit Detail. | |
@@ -17,9 +17,9 @@ See [PLAN.md](PLAN.md) for scope and release criteria and [DESIGN.md](DESIGN.md)
 | Builds | Room supplies active builds in order of last update. Each card shows saved checklist progress, a start date when available, and a shortcut to Kit Detail. When the list is empty, users can open Collection. | |
 | Timer and sessions | DataStore keeps one running or paused timer. The app measures elapsed time within the same boot and offers duration review after a restart or clock change. Kit Detail and the mini player show the timer, and stopping it or completing its kit saves a Room session. | Optional notifications. |
 | Build journal | Users can add, edit, and delete dated entries with an optional title or attached kit photos. Room stores the entries per owned kit, newest date first. | |
-| Kit photos | The system picker imports owned-kit images into private storage, normalizes orientation, strips EXIF metadata, and saves a copy up to 1600 px and a thumbnail up to 400 px. Users can select a cover, view photos full-screen, and remove them. Room links journal attachments, and orphaned files are cleaned after kit deletion and on launch. | Photo backup and restore. |
+| Kit photos | The system picker imports owned-kit images into private storage, normalizes orientation, strips EXIF metadata, and saves a copy up to 1600 px and a thumbnail up to 400 px. Users can select a cover, view photos full-screen, and remove them. Room links journal attachments, and orphaned files are cleaned after kit deletion and on launch. | |
 | Wishlist | The list shows wanted kits and target prices. Users can search, sort by target price, edit, delete, or move a kit to Backlog. The move form allows an optional actual price, date, and store. | Priority, store links, and photos. |
-| Room and expenses | Room v5 stores kits, build stages, journal entries, photo metadata, completed build sessions, and expenses. Profile and Kit Detail expose overall and scoped ledgers with integer IDR amounts, categories, dates, stores, and notes. The same purchase record supplies the kit price and ledger totals. Users can log general or kit-linked costs, and deleting a kit retains its expense history. | |
+| Room and expenses | Room v11 stores kits, build stages, journal entries, photo metadata, completed build sessions, and expenses. Profile and Kit Detail expose overall and scoped ledgers with integer IDR amounts, categories, dates, stores, and notes. The same purchase record supplies the kit price and ledger totals. Users can log general or kit-linked costs, and deleting a kit retains its expense history. | |
 | Statistics | Profile and Home open the same statistics screen. Its status and grade counts come from owned kits. Spending includes general and kit-linked expenses, and build time includes completed sessions. | Advanced charts. |
 | Local backup | Profile exports and restores local ZIPs through Android's document picker. Restore validates the records and images before confirmation, applies Room changes transactionally, and recovers staged photo files after interruption. Android cloud backup excludes app data, and Android device transfer keeps the database and photos together. | Supported-device release testing. |
 | Flask foundation | The application factory provides liveness, database readiness, account authentication and owner-scoped kit CRUD. JSON errors carry request IDs. The local container runs Gunicorn as a non-root user, with locked dependencies and an HTTP health check. | Expired credential cleanup, related resource APIs, photo storage, and sync. Android works independently of this service. |
@@ -280,9 +280,19 @@ Checks: Android CI passed on the pull request, with all four screenshot tests am
 Checks: PR #62 CI passed on 9aeb3fe with 76 tests passed, 6 skipped (backend required) and 0 failed.
 Reviewed 19 of 83 new screenshots across both languages and text sizes. Not checked on a physical device.
 
+## 2026-12-25: Local MVP release preparation
+
+- Release builds are signed when the upload key is supplied through environment variables. The manual `Android release build` workflow produces the signed AAB and APK from GitHub secrets.
+- Android CI signs its release build with a disposable key, builds the bundle, and fails if the release APK requests internet access.
+- Added a [privacy policy](PRIVACY.md) in English and Indonesian, linked from About, and a [release guide](RELEASE.md) with the store text.
+- The screenshot tests fail when a tappable item on the main screens has no text for a screen reader. They now include About.
+- Expense, journal, and photo cards have less empty space below their buttons, and the Builds stage count no longer splits across lines.
+
+Checks: static review only. The build, tests, and signing step still need a CI run. The release workflow needs the upload key before its first run.
+
 ## Next implementation tasks
 
-1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
+1. Create the upload key, check the signed release on a phone with TalkBack, and start internal testing. Follow [RELEASE.md](RELEASE.md).
 2. Complete the remaining Cloud Beta checks on separate supported physical devices. Phase 9 requires a separately approved deployment environment.
 
 Release hardening remains in the Local MVP. The Cloud Beta phases follow the Local MVP scope in [PLAN.md](PLAN.md).
