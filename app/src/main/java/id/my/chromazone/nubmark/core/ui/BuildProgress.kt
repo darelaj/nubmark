@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,14 +23,21 @@ internal fun BuildProgress.animatedFraction(): State<Float> =
 
 @Composable
 internal fun BuildProgressBar(progress: BuildProgress, modifier: Modifier = Modifier) {
-    val fraction = progress.animatedFraction()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(progress.localizedPercent(), style = MaterialTheme.typography.labelSmall)
-        LinearProgressIndicator(
-            progress = { fraction.value },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Text(progress.localizedPercent(), style = MaterialTheme.typography.labelMedium)
+        BuildProgressIndicator(progress)
     }
+}
+
+@Composable
+internal fun BuildProgressIndicator(progress: BuildProgress, modifier: Modifier = Modifier) {
+    val fraction = progress.animatedFraction()
+    LinearProgressIndicator(
+        progress = { fraction.value },
+        modifier = modifier.fillMaxWidth().height(6.dp),
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+    )
 }
 
 @Composable

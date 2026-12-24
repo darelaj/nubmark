@@ -23,7 +23,18 @@ private val LightColorScheme = lightColorScheme(
     onSurface = NubmarkInk,
     surfaceVariant = NubmarkSoft,
     onSurfaceVariant = NubmarkOnSoft,
-    surfaceContainer = NubmarkSoft,
+    // Material falls back to purple-tinted defaults for any surface role left out.
+    surfaceTint = NubmarkBlue,
+    surfaceBright = Color.White,
+    surfaceDim = NubmarkSoft,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = NubmarkSoft,
+    inverseSurface = NubmarkInk,
+    inverseOnSurface = Color.White,
+    inversePrimary = NubmarkBlueTint,
     outline = NubmarkMuted,
     outlineVariant = NubmarkBorder,
     error = NubmarkDanger,
@@ -31,6 +42,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val NubmarkShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
     large = RoundedCornerShape(16.dp),
