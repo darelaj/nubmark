@@ -10,6 +10,9 @@
 .DS_Store
 /build
 /captures
+*.jks
+*.keystore
+*.p12
 .externalNativeBuild
 .cxx
 local.properties
