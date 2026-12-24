@@ -277,7 +277,8 @@ Checks: Android CI passed on the pull request, with all four screenshot tests am
 - Amounts use `Rp` in English too, matching the price fields.
 - Indonesian text uses "Belum dirakit" and "kamu" throughout.
 
-Checks: static review only. CI and new screenshots are pending.
+Checks: PR #62 CI passed on 9aeb3fe with 76 tests passed, 6 skipped (backend required) and 0 failed.
+Reviewed 19 of 83 new screenshots across both languages and text sizes. Not checked on a physical device.
 
 ## Next implementation tasks
 
