@@ -257,6 +257,12 @@ Home splits the collection total by status, Statistics shows each count as a sha
 
 Checks: static review only; not built, tested, or viewed on a device. This machine has no JDK or Android SDK.
 
+## 2026-12-24: Emulator tests and debug APK in CI
+
+Android CI runs the instrumented tests on an Android 15 emulator in a separate job and uploads the test report. The build job uploads the debug APK. Both artifacts are kept for 14 days. Tests that need a backend are skipped.
+
+Checks: static review of the workflow only. It has not run on GitHub yet.
+
 ## Next implementation tasks
 
 1. Complete authorized internal testing on supported devices. Retain the visual and performance results above for the verified scenarios.
