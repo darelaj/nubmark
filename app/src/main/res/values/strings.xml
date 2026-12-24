@@ -15,6 +15,8 @@
     <string name="about_local_data">Your kits, journal, photos, expenses, and completed sessions are stored on this device. Nubmark works offline without an account.</string>
     <string name="about_backups">A ZIP export creates a separate copy at the location you choose. Android cloud backup is disabled for Nubmark.</string>
     <string name="about_device_transfer">On devices that support direct Android transfer, your collection and photos can move together. An active timer stays on the original device.</string>
+    <string name="about_policy">Privacy policy</string>
+    <string name="about_policy_failed">Couldn’t open a browser. Read the policy at %1$s</string>
     <string name="home_empty_title">Your hangar is empty</string>
     <string name="home_empty_detail">Add a kit to start tracking your collection.</string>
     <string name="home_greeting_morning">Good morning!</string>
@@ -29,7 +31,7 @@
     <string name="builds_empty_detail">Open a kit in your collection to start building.</string>
     <string name="builds_browse_collection">Browse collection</string>
     <string name="builds_error_detail">Try loading your active builds again.</string>
-    <string name="builds_stages_completed">Stages completed: %1$d of %2$d</string>
+    <string name="builds_stages_completed">Stages completed: %1$d\u00A0of\u00A0%2$d</string>
     <string name="builds_started">Started %1$s</string>
     <string name="timer_title">Build timer</string>
     <string name="timer_start">Start timer</string>

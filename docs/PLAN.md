@@ -4,7 +4,7 @@
 > Android app for collecting, documenting, and building Gunpla / plastic model kits.\
 > **Application ID:** `id.my.chromazone.nubmark`\
 > **Product approach:** local-first Android application, followed by an **optional Flask-powered cloud account, backup, and synchronization service**.\
-> **Team:** one developer, part-time. **Document status:** planning; checkboxes are not implementation claims.
+> **Team:** one developer, part-time. **Document status:** Local MVP features are complete; device testing and the Play release remain.
 
 Status: `[ ]` todo · `[~]` in progress · `[x]` done
 
@@ -436,10 +436,10 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Configure Hilt for the local database, repository, and feature ViewModels.
 - [x] Configure DataStore for the persisted timer state.
 - [x] Apply the Figma light palette, typography, and corner radii to the Compose Material 3 theme.
-- [~] Add reusable cards, status badges, progress indicators, and accessible labels. Collection and Wishlist have cards and accessible list actions.
+- [x] Add reusable cards, status badges, progress indicators, and accessible labels.
 - [x] Implement five typed destinations and the Figma Material 3 navigation bar with honest starter states.
-- [~] Connect feature routes to real empty, loaded, loading, and error states. Home, Collection, and Wishlist are connected to Room.
-- [~] Set up Gradle lint, JVM tests, formatting, and CI. Gradle lint and JVM tests are available. Formatting automation and CI are pending.
+- [x] Connect feature routes to real empty, loaded, loading, and error states.
+- [~] Set up Gradle lint, JVM tests, formatting, and CI. GitHub Actions runs lint, JVM tests, both builds, and the Android 15 emulator tests. Formatting automation is not configured.
 - [x] Establish the UUID-based Room v1 schema and export it under `app/schemas/`. Add migration tests when the schema changes.
 
 **Exit:** App builds; five destinations navigate; theme and CI work; no backend required.
@@ -479,7 +479,11 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Per-kit and overall expense ledger. Kit purchase prices use the existing purchase record, and users can add, edit, or delete separately recorded paint, tool, and other expenses.
 - [x] Home and Profile statistics show owned-kit status and grade counts, spending, and recorded time from completed sessions. Home includes shortcuts to Collection, Wishlist, Builds, and Statistics.
 - [x] ZIP export and replacement restore with checksums, reference validation, staged photos, and interrupted-restore recovery.
-- [ ] Consistent currency formatting, accessibility, empty/loading/error states.
+- [~] Consistent currency formatting, accessibility, empty/loading/error states.
+  - [x] Every amount uses `Rp` and the digit grouping of the app language.
+  - [x] Home, Collection, Wishlist, Builds, Kit Detail, forms, Expenses, and Statistics have labeled loading states and errors with a retry. Lists also have empty states.
+  - [~] An emulator test checks that every tappable item on the main screens has screen reader text in both languages. Its first CI run is pending.
+  - [ ] TalkBack check on a phone.
   - [x] Collection and Wishlist show the no-results message below the filters while the keyboard is open.
 
 **Exit:** Expense totals reconcile and full local data/photos can be restored.
@@ -491,9 +495,9 @@ Estimates are **rough solo-developer planning effort**, not promises. Implement 
 - [x] Recheck Kit Detail on the Galaxy A35. Overview and Ringkasan stayed on one line at 130% and 200%. Notes and Catatan were reachable with a horizontal swipe.
 - [x] Audit Android permissions and signing for the optimized local APK. Offline Android 15 smoke testing passed with a disposable signature.
 - [x] Verify the optimized build at the Android API 26 minimum. A clean AOSP emulator opened Home and the offline Profile using a QA-only signature.
-- [ ] Internal/closed Android testing. The optimized unsigned APK is available for local QA.
+- [~] Internal/closed Android testing. The signed release workflow, privacy policy, and store text are ready in [RELEASE.md](RELEASE.md). The upload key, Play Console setup, and testers are pending.
 
-TalkBack and Android's built-in device transfer are deferred to follow-up QA. The visual large-text check and Collection timings cover the scenarios above. Internal/closed testing remains open.
+TalkBack and Android's built-in device transfer are deferred to follow-up QA. TalkBack should pass before the first public release. The visual large-text check and Collection timings cover the scenarios above.
 
 **Exit:** Milestone A definition of done is met without a server.
 
@@ -589,7 +593,7 @@ The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh A
 - [x] Counts, progress, build times and spending reconcile with persisted data in Android 15 fixtures.
 - [x] Photos and JSON records survive an export/restore; malformed input fails safely. Verified through the local document picker on a fresh Android 15 install with system backup disabled.
 - [x] App relaunch and process death preserve an active session. Injected clock and boot tests verify review after an uncertain interval.
-- [x] Required Android JVM tests, lint and builds pass in GitHub Actions. The standard Linux runner passed both variants and test APK assembly. The Android 15 emulator suite ran separately. The later cloud settings and local quality builds passed host checks. Re-run device regression on the new combined APK when a supported device is available.
+- [x] Required Android JVM tests, lint and builds pass in GitHub Actions. The standard Linux runner passed both variants and test APK assembly. The same workflow runs the Android 15 emulator suite. Re-run the short phone check in [RELEASE.md](RELEASE.md), because the design changed after the Galaxy A35 run.
 
 ### Definition of Done — Cloud Beta
 
@@ -624,4 +628,4 @@ The December 8 QA run verified a kit and cover across a Galaxy A35 and a fresh A
 - [ ] Exact conflict-resolution UI copy, based on user testing.
 - [ ] Whether dark theme and CSV export enter P2 or a later release.
 
-**Next actionable steps:** run the supported-device Local MVP checks and continue Phase 7 on disposable PostgreSQL, starting with the Android Room outbox and WorkManager sync.
+**Next actionable steps:** follow [RELEASE.md](RELEASE.md) to sign the Local MVP, check it on a phone with TalkBack, and start internal testing. Cloud Beta waits until the Local MVP has testers.

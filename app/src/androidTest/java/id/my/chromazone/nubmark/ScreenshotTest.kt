@@ -14,7 +14,9 @@ import android.os.SystemClock
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -54,7 +56,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Saves pictures of the main screens for people to review. It compares nothing.
+ * Saves pictures of the main screens for people to review. It compares nothing, but it fails when
+ * something on those screens can be tapped and has no text for a screen reader.
  *
  * Gradle passes the output directory and copies the pictures to
  * `app/build/outputs/connected_android_test_additional_output`.
@@ -127,6 +130,7 @@ class ScreenshotTest {
         )
         private val vertical = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         private var number = 0
+        private val unlabeled = mutableListOf<String>()
 
         fun run() {
             waitForText(string(R.string.home_total_kits))
@@ -174,12 +178,18 @@ class ScreenshotTest {
             waitForText(string(R.string.expense_total))
             capturePages("expenses", limit = 2)
             back()
+            waitForText(string(R.string.about_title))
+            press(string(R.string.about_title))
+            waitForText(string(R.string.about_policy))
+            capturePages("about", limit = 2)
+            back()
 
             openTab(R.string.tab_home, string(R.string.home_total_kits))
             compose.onNodeWithContentDescription(string(R.string.form_title_collection))
                 .performSemanticsAction(SemanticsActions.OnClick)
             waitForText(string(R.string.form_save_collection))
             capturePages("add-kit")
+            check(unlabeled.isEmpty()) { "No screen reader text for: ${unlabeled.joinToString()}" }
         }
 
         private fun string(id: Int) = strings.getString(id)
@@ -228,6 +238,11 @@ class ScreenshotTest {
                 compose.onAllNodes(loading).fetchSemanticsNodes().isEmpty()
             }
             compose.waitForIdle()
+            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                if (texts.all { it.isBlank() }) unlabeled += "$file at ${node.boundsInRoot}"
+            }
             // Photos load in the background, and the emulator shows a finished frame slightly later.
             SystemClock.sleep(300)
             val picture = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "No screenshot for $file" }

@@ -100,7 +100,10 @@ internal fun LazyListScope.kitPhotoGallery(
                 description = stringResource(R.string.photo_view, stringResource(photo.type.label())),
                 shape = RectangleShape,
             )
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(stringResource(photo.type.label()), style = MaterialTheme.typography.titleMedium)
                 if (photo.id == coverId) {
                     Text(

@@ -39,11 +39,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The upload key stays outside the repository. Without these variables, release builds are unsigned.
+    providers.environmentVariable("NUBMARK_KEYSTORE_FILE").orNull?.let { keystore ->
+        signingConfigs.create("upload") {
+            storeFile = file(keystore)
+            storePassword = providers.environmentVariable("NUBMARK_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("NUBMARK_KEY_ALIAS").get()
+            keyPassword = storePassword
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("String", "CLOUD_URL", "\"${localCloudUrl.get()}\"")
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

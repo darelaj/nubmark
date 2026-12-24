@@ -161,7 +161,10 @@ private fun ExpenseScreen(
 private fun ExpenseRow(entry: Expense, showKit: Boolean, onEdit: () -> Unit, onRemove: () -> Unit) {
     val linkedPurchase = entry.category == ExpenseCategory.KIT && entry.kitId != null
     OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(
+            Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
